@@ -2049,3 +2049,73 @@ html body .m-obs-table td.m-ind[class*="is-"] { color: var(--ind); font-weight: 
 .m-phrase-admin > li.is-off p { color: var(--m-muted); text-decoration: line-through; }
 .m-phrase-admin p { margin: 0; }
 .m-phrase-admin .btn { min-height: 44px; flex: none; }
+
+/* ---------- Simplificação do portal Admin (navegação, badge e rodapé da sidebar) */
+html body#admin #left-panel #sidebar { overflow-y: auto !important; display: flex; flex-direction: column; }
+html body#admin #left-panel #sidebar .sidebar-lists { display: flex; flex-direction: column; flex: 1 1 auto; padding-bottom: 16px; }
+html body#admin #left-panel #sidebar .sidebar-lists .m-side-group {
+  margin: 14px 16px 4px !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--m-muted) !important;
+}
+html body#admin #left-panel #sidebar .sidebar-lists .m-side-group:first-of-type { margin-top: 6px !important; }
+html body#admin #left-panel #sidebar .sidebar-lists .footer-panel {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--m-border);
+}
+html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li { margin: 2px 6px !important; border-radius: 16px; }
+html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li a { min-height: 44px; padding: 0 6px !important; gap: 8px !important; }
+html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { background: var(--m-surface-2) !important; }
+.m-nav-badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--m-danger, #DC2626);
+  color: #fff !important;
+  font-size: 11px !important;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+  flex: none;
+}
+.m-nav-bottom-ico { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.m-nav-badge.m-nav-badge-sm {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  margin-left: 0;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  padding: 0 5px;
+  font-size: 10px !important;
+}
+@media (min-width: 768px) {
+  body#admin.sidebar-responsive #left-panel #sidebar .sidebar-lists .m-side-group { display: none !important; }
+  body#admin.sidebar-responsive #left-panel #sidebar .sidebar-lists li { position: relative; }
+  body#admin.sidebar-responsive #left-panel #sidebar .sidebar-lists .footer-panel li { margin: 2px 10px !important; padding: 0 !important; }
+  body#admin.sidebar-responsive #left-panel #sidebar .sidebar-lists .footer-panel li a { justify-content: center; padding: 0 !important; min-height: 48px; }
+  body#admin.sidebar-responsive #left-panel #sidebar .sidebar-lists .m-nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    margin-left: 0;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    padding: 0 4px;
+    font-size: 10px !important;
+  }
+}
+@media (max-width: 767.98px) {
+  html body#admin .panel-side #left-panel #sidebar { width: min(280px, 82vw) !important; overflow-y: auto !important; padding-bottom: 84px !important; }
+  html body#admin #navbarBottom .nav-link { flex-direction: column; gap: 2px; font-size: 12px; min-height: 48px; }
+  html body#admin #navbarBottom .nav-link i { font-size: 16px; }
+}

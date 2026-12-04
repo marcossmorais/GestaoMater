@@ -1,85 +1,110 @@
-<?php 
+<?php
 require __DIR__ . '../../../../config/variables.php';
+
+$adminInboxCounts = \MF\Model\Container::getModel('Admin\\Inbox')->counts();
+$adminInboxTotal = (int) ($adminInboxCounts['total'] ?? 0);
+
+$path = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+$aba = (string) ($_GET['aba'] ?? '');
+
+$adminActiveNav = '';
+if ($path === '/admin/home') {
+    $adminActiveNav = 'painel';
+} elseif (strpos($path, '/admin/observabilidade/turma') === 0 || strpos($path, '/admin/carometro') === 0) {
+    $adminActiveNav = 'turmas';
+} elseif (strpos($path, '/admin/observabilidade/professor') === 0 || strpos($path, '/admin/professor') === 0) {
+    $adminActiveNav = 'professores';
+} elseif (strpos($path, '/admin/observabilidade/aluno') === 0 || strpos($path, '/admin/aluno') === 0) {
+    $adminActiveNav = 'alunos';
+} elseif ($path === '/admin/observabilidade') {
+    if ($aba === 'professores') {
+        $adminActiveNav = 'professores';
+    } elseif ($aba === 'disciplinas') {
+        $adminActiveNav = 'observabilidade';
+    } else {
+        $adminActiveNav = 'turmas';
+    }
+} elseif (strpos($path, '/admin/avaliacoes') === 0) {
+    $adminActiveNav = 'avaliacoes';
+} elseif (strpos($path, '/admin/pedagogico') === 0 || strpos($path, '/admin/ocorrencias') === 0) {
+    $adminActiveNav = 'pendencias';
+} elseif (strpos($path, '/admin/mural') === 0) {
+    $adminActiveNav = 'mural';
+} elseif (strpos($path, '/admin/cronograma') === 0) {
+    $adminActiveNav = 'cronograma';
+} elseif (strpos($path, '/admin/gestao') === 0) {
+    $adminActiveNav = 'estrutura';
+} elseif (strpos($path, '/admin/frases') === 0) {
+    $adminActiveNav = 'frases';
+} elseif (strpos($path, '/admin/administrador') === 0) {
+    $adminActiveNav = 'equipe';
+} elseif (strpos($path, '/admin/importacao') === 0) {
+    $adminActiveNav = 'importacao';
+} elseif (strpos($path, '/admin/auditoria') === 0) {
+    $adminActiveNav = 'auditoria';
+}
+
+$isPrincipal = (int) ($_SESSION['Admin']['hierarchyFunction'] ?? 0) === 1;
+
+$renderNavItem = function (string $key, string $href, string $icon, string $label, int $badge = 0) use ($adminActiveNav) {
+    $active = $adminActiveNav === $key;
+    $liClass = $active ? ' class="link-active"' : '';
+    $aria = $active ? ' aria-current="page"' : '';
+    $safeHref = htmlspecialchars($href, ENT_QUOTES);
+    $safeLabel = htmlspecialchars($label, ENT_QUOTES);
+    $badgeHtml = $badge > 0 ? '<span class="m-nav-badge" aria-label="' . $badge . ' pendentes">' . ($badge > 99 ? '99+' : $badge) . '</span>' : '';
+    echo '<li' . $liClass . '><a href="' . $safeHref . '" title="' . $safeLabel . '"' . $aria . '><i class="fas ' . $icon . '" aria-hidden="true"></i><span class="link-name">' . $safeLabel . '</span>' . $badgeHtml . '</a></li>' . "\n";
+};
 ?>
 
 <div id="left-panel" class="row">
 
-    <nav id="sidebar">
+    <nav id="sidebar" aria-label="Menu principal">
 
-    <div class="col-lg-12 logo d-flex justify-content-center">
-        <img class="logo-light" src="<?= $app_url ?>/assets/img/logo-components/logo-completa-480.png" alt="Mater">
-        <img class="logo-dark" src="<?= $app_url ?>/assets/img/logo-components/logo-completa-branca-480.png" alt="Mater">
-        <img class="logo-mini" src="<?= $app_url ?>/assets/img/app/icon-192.png" alt="Mater">
-    </div>
+        <div class="col-lg-12 logo d-flex justify-content-center">
+            <img class="logo-light" src="<?= $app_url ?>/assets/img/logo-components/logo-completa-480.png" alt="Mater">
+            <img class="logo-dark" src="<?= $app_url ?>/assets/img/logo-components/logo-completa-branca-480.png" alt="Mater">
+            <img class="logo-mini" src="<?= $app_url ?>/assets/img/app/icon-192.png" alt="Mater">
+        </div>
 
         <ul class="sidebar-lists">
 
-            <li id="minimize"><a  href="#"><i class="fas fa-chevron-circle-left text-white"></i><span class="link-name">Minimilizar</span></a></li>
+            <li id="minimize"><a href="#" title="Minimizar"><i class="fas fa-chevron-circle-left" aria-hidden="true"></i><span class="link-name">Minimizar</span></a></li>
 
-            <li name="home"><a href="/admin/home"><i class="fas fa-home"></i><span class="link-name">Home</span></a></li>
+            <p class="m-side-group">Menu</p>
+            <?php
+            $renderNavItem('painel', '/admin/home', 'fa-home', 'Painel');
+            $renderNavItem('turmas', '/admin/observabilidade?aba=turmas', 'fa-users', 'Turmas');
+            $renderNavItem('alunos', '/admin/aluno/lista', 'fa-user-graduate', 'Alunos');
+            $renderNavItem('professores', '/admin/observabilidade?aba=professores', 'fa-chalkboard-teacher', 'Professores');
+            $renderNavItem('avaliacoes', '/admin/avaliacoes', 'fa-marker', 'Avaliações');
+            $renderNavItem('pendencias', '/admin/pedagogico', 'fa-inbox', 'Pendências', $adminInboxTotal);
+            $renderNavItem('mural', '/admin/mural', 'fa-thumbtack', 'Mural');
+            $renderNavItem('cronograma', '/admin/cronograma', 'fa-calendar-alt', 'Cronograma');
+            $renderNavItem('observabilidade', '/admin/observabilidade?aba=disciplinas', 'fa-chart-line', 'Observabilidade');
+            ?>
 
-            <li name="gestao"><a href="/admin/gestao"><i class="fas fa-sliders-h"></i><span class="link-name">Gestão geral</span></a></li>
+            <p class="m-side-group">Escola</p>
+            <?php
+            $renderNavItem('estrutura', '/admin/gestao', 'fa-sliders-h', 'Estrutura escolar');
+            $renderNavItem('frases', '/admin/frases', 'fa-comment-dots', 'Frases prontas');
+            ?>
 
-            <li name="mural"><a href="/admin/mural"><i class="fas fa-thumbtack"></i><span class="link-name">Mural geral</span></a></li>
-            <li name="ocorrencias"><a href="/admin/ocorrencias"><i class="fas fa-flag"></i><span class="link-name">Ocorrências</span></a></li>
-            <li name="cronograma"><a href="/admin/cronograma"><i class="fas fa-calendar-alt"></i><span class="link-name">Cronograma</span></a></li>
-
-            <li name="pedagogico"><a href="/admin/pedagogico"><i class="fas fa-inbox"></i><span class="link-name">Recebidos</span></a></li>
-
-            <li name="avaliacoes"><a href="/admin/avaliacoes"><i class="fas fa-marker"></i><span class="link-name">Avaliações</span></a></li>
-            <li name="frases"><a href="/admin/frases"><i class="fas fa-comment-dots"></i><span class="link-name">Frases prontas</span></a></li>
-
-            <li name="observabilidade"><a href="/admin/observabilidade"><i class="fas fa-chart-line"></i><span class="link-name">Observabilidade</span></a></li>
-            <li name="carometro"><a href="/admin/carometro"><i class="fas fa-portrait"></i><span class="link-name">Carômetro</span></a></li>
-
-            <?php if ((int) $_SESSION['Admin']['hierarchyFunction'] === 1) { ?>
-            <!-- importação e virada de ano: só o Administrador (o roteador também bloqueia) -->
-            <li name="importacao"><a href="/admin/importacao"><i class="fas fa-file-import"></i><span class="link-name">Importação</span></a></li>
-
-            <li name="auditoria"><a href="/admin/auditoria"><i class="fas fa-history"></i><span class="link-name">Auditoria</span></a></li>
-            <?php } ?>
-
-            <hr class='bg-white col-lg-9 mx-auto'>
-
-            <p>Navegação</p>
-
-            <li data-toggle="collapse" href="#student" role="button" aria-expanded="false" aria-controls="student" class="active link-collapse" name="aluno">
-                <a><i class="fas fa-users"></i><span class="link-name">Aluno</span><i fa-angle-right class="fas fa-angle-right pr-3"></i></a>
-            </li>
-
-            <div class="collapse" id="student">
-                <li><a href='/admin/aluno/cadastro'>Cadastrar</a></li>
-                <li><a href='/admin/aluno/lista'>Buscar</a></li>
-            </div>
-
-            <li data-toggle="collapse" href="#teacher" name="professor" role="button" aria-expanded="false" aria-controls="teacher" class="active link-collapse">
-                <a><i class="fas fa-chalkboard-teacher"></i><span class="link-name">Docente</span><i fa-angle-right class="fas fa-angle-right pr-3"></i></a>
-            </li>
-
-            <div class="collapse" id="teacher">
-                <li><a href='/admin/professor/cadastro'>Cadastrar</a></li>
-                <li><a href='/admin/professor/lista'>Buscar</a></li>
-            </div>         
-
-            <?php if(($_SESSION['Admin']['hierarchyFunction'] == 1)){ ?>
-            
-            <li data-toggle="collapse" href="#administrador" role="button" aria-expanded="false" aria-controls="admin" class="active link-collapse" name="administrador">
-                <a><i class="fas fa-user-cog"></i><span class="link-name">Administrador</span><i fa-angle-right class="fas fa-angle-right pr-3"></i></a>
-            </li>
-
-            <div class="collapse" id="administrador">
-                <li><a href='/admin/administrador/cadastro'>Cadastrar</a></li>
-                <li><a href='/admin/administrador/lista'>Buscar</a></li>
-            </div>
-
+            <?php if ($isPrincipal) { ?>
+            <p class="m-side-group">Sistema</p>
+            <?php
+            $renderNavItem('equipe', '/admin/administrador/lista', 'fa-user-cog', 'Equipe');
+            $renderNavItem('importacao', '/admin/importacao', 'fa-file-import', 'Importação');
+            $renderNavItem('auditoria', '/admin/auditoria', 'fa-history', 'Auditoria');
+            ?>
             <?php } ?>
 
             <div class="footer-panel">
-                <li><a class="" href="#" id="settings"><i class="fas fa-cog"></i><span class="link-name">Configurações</span></a></li>
+                <li><a href="#" id="settings" title="Configurações"><i class="fas fa-cog" aria-hidden="true"></i><span class="link-name">Configurações</span></a></li>
+                <li><a href="/admin/sair" title="Sair"><i class="fas fa-sign-out-alt" aria-hidden="true"></i><span class="link-name">Sair</span></a></li>
             </div>
 
         </ul>
-
 
     </nav>
 

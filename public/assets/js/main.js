@@ -52,8 +52,10 @@ $(document).ready(function(){
 // Função para definir o link ativo
 
 $(document).ready(function () {
-    activeLinks('.sidebar-lists li')
-    activeLinks('#navbarBottom li a')
+    if (document.body.id !== 'admin') {
+        activeLinks('.sidebar-lists li')
+        activeLinks('#navbarBottom li a')
+    }
     activeLinks('.navbarBottomTeacher li a')
     activeLinks('#teacherPortal .sidebar-lists li')
 })
@@ -936,6 +938,7 @@ $(".sidebar-lists [data-toggle='collapse']").on("click", function (e) {
 
 
 $(".bars-xs , .sidebar-lists #minimize").on("click", function (e) {
+    e.preventDefault()
     $(".panel-side").is(":hidden") ? $(".panel-side").show() : $(".panel-side").hide()
 })
 
