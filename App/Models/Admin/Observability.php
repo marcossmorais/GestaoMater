@@ -152,6 +152,7 @@ class Observability extends Model
             "SELECT turma_disciplina.id_turma_disciplina AS id, turma.id_turma AS class_id, $label AS class_label,
                     disciplina.id_disciplina AS discipline_id, disciplina.nome_disciplina AS discipline,
                     professor.id_professor AS teacher_id, professor.nome_professor AS teacher,
+                    professor.foto_perfil_professor AS teacher_photo,
                     (curso.etapa = 'iniciais' AND turma.fk_id_professor_titular = professor.id_professor) AS homeroom,
                     avaliacoes_exigidas(turma_disciplina.id_turma_disciplina) AS required
              FROM turma_disciplina
@@ -346,7 +347,7 @@ class Observability extends Model
             $tds[(int) $td->id] = [
                 'id' => (int) $td->id, 'classId' => (int) $td->class_id, 'classLabel' => $td->class_label,
                 'disciplineId' => (int) $td->discipline_id, 'discipline' => $td->discipline,
-                'teacherId' => (int) $td->teacher_id, 'teacher' => $td->teacher, 'required' => isset($td->required) ? (int) $td->required : $rule['perBimester'],
+                'teacherId' => (int) $td->teacher_id, 'teacher' => $td->teacher, 'teacherPhoto' => $td->teacher_photo ?: null, 'required' => isset($td->required) ? (int) $td->required : $rule['perBimester'],
                 'homeroom' => !empty($td->homeroom),
                 'lessons' => 0, 'calls' => 0, 'lastCall' => null, 'lastCallDate' => null, 'expected' => 0,
                 'diary' => 0, 'exceptions' => 0, 'exams' => 0, 'pendingGrades' => 0,
@@ -682,7 +683,7 @@ class Observability extends Model
         foreach ($tds as $t) {
             $id = $t['teacherId'];
             if (!isset($rows[$id])) {
-                $rows[$id] = ['id' => $id, 'name' => $t['teacher'], 'classes' => [], 'disciplines' => [], 'assignments' => [],
+                $rows[$id] = ['id' => $id, 'name' => $t['teacher'], 'photo' => $t['teacherPhoto'] ?? null, 'classes' => [], 'disciplines' => [], 'assignments' => [],
                               'lessons' => 0, 'expected' => 0, 'calls' => 0, 'diary' => 0, 'exceptions' => 0,
                               'pendingGrades' => 0, 'missingExams' => 0, 'lastCall' => null, 'lastCallDate' => null,
                               'substitute' => $given[$id] ?? 0, 'homeroomClasses' => []];

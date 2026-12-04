@@ -20,7 +20,7 @@ $shortcuts = [
 
             <div class="m-page-head">
                 <div>
-                    <h5>Estrutura escolar</h5>
+                    <h5>Gestão escolar</h5>
                     <p>Tudo o que estrutura o ano letivo, na ordem de configuração.</p>
                 </div>
             </div>

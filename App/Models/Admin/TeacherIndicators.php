@@ -30,7 +30,8 @@ class TeacherIndicators extends Model
 
         $rows = $this->db->query(
             "SELECT td.id_turma_disciplina AS dc, td.fk_id_turma AS class_id, td.fk_id_professor AS teacher_id,
-                    professor.nome_professor AS teacher, " . self::LABEL . " AS class_label, disciplina.nome_disciplina AS discipline,
+                    professor.nome_professor AS teacher, professor.foto_perfil_professor AS teacher_photo,
+                    " . self::LABEL . " AS class_label, disciplina.nome_disciplina AS discipline,
                     (curso.etapa = 'iniciais' AND turma.fk_id_professor_titular = td.fk_id_professor) AS homeroom
              FROM turma_disciplina td
              INNER JOIN turma ON (td.fk_id_turma = turma.id_turma)
@@ -53,7 +54,7 @@ class TeacherIndicators extends Model
         $seen = [];
         foreach ($rows as $r) {
             $tid = (int) $r->teacher_id;
-            if (!isset($teachers[$tid])) $teachers[$tid] = ['id' => $tid, 'name' => $r->teacher, 'units' => [], 'exams' => []];
+            if (!isset($teachers[$tid])) $teachers[$tid] = ['id' => $tid, 'name' => $r->teacher, 'photo' => $r->teacher_photo ?: null, 'units' => [], 'exams' => []];
 
             $teachers[$tid]['exams'] = array_merge($teachers[$tid]['exams'], $exams[(int) $r->dc] ?? []);
 

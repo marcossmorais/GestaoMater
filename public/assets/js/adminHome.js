@@ -34,8 +34,10 @@
                             const tone = ['ok', 'warn', 'bad', 'info'].includes(item.tone) ? item.tone : 'info';
                             const url = typeof item.url === 'string' && item.url.startsWith('/') ? item.url : '/admin/pedagogico';
                             return '<li><a href="' + escapeHtml(url) + '">'
+                                + '<span class="m-home-att-main">'
                                 + '<span class="m-pill m-pill-' + tone + '">' + escapeHtml(item.tag) + '</span>'
                                 + '<span class="m-home-att-text"><strong>' + escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.meta) + '</small></span>'
+                                + '</span>'
                                 + '<i class="fas fa-chevron-right" aria-hidden="true"></i></a></li>';
                         }).join('') + '</ul>';
                     }

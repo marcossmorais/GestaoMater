@@ -103,10 +103,12 @@ $monthTitle = $monthNames[(int) $firstDay->format('n')] . ' ' . $firstDay->forma
                             <?php foreach ($attention as $item) { ?>
                                 <li>
                                     <a href="<?= $h($item['url']) ?>">
-                                        <span class="m-pill m-pill-<?= $h($item['tone']) ?>"><?= $h($item['tag']) ?></span>
-                                        <span class="m-home-att-text">
-                                            <strong><?= $h($item['title']) ?></strong>
-                                            <small><?= $h($item['meta']) ?></small>
+                                        <span class="m-home-att-main">
+                                            <span class="m-pill m-pill-<?= $h($item['tone']) ?>"><?= $h($item['tag']) ?></span>
+                                            <span class="m-home-att-text">
+                                                <strong><?= $h($item['title']) ?></strong>
+                                                <small><?= $h($item['meta']) ?></small>
+                                            </span>
                                         </span>
                                         <i class="fas fa-chevron-right" aria-hidden="true"></i>
                                     </a>

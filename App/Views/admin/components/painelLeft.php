@@ -32,10 +32,8 @@ if ($path === '/admin/home') {
     $adminActiveNav = 'mural';
 } elseif (strpos($path, '/admin/cronograma') === 0) {
     $adminActiveNav = 'cronograma';
-} elseif (strpos($path, '/admin/gestao') === 0) {
+} elseif (strpos($path, '/admin/gestao') === 0 || strpos($path, '/admin/frases') === 0) {
     $adminActiveNav = 'estrutura';
-} elseif (strpos($path, '/admin/frases') === 0) {
-    $adminActiveNav = 'frases';
 } elseif (strpos($path, '/admin/administrador') === 0) {
     $adminActiveNav = 'equipe';
 } elseif (strpos($path, '/admin/importacao') === 0) {
@@ -86,8 +84,7 @@ $renderNavItem = function (string $key, string $href, string $icon, string $labe
 
             <p class="m-side-group">Escola</p>
             <?php
-            $renderNavItem('estrutura', '/admin/gestao', 'fa-sliders-h', 'Estrutura escolar');
-            $renderNavItem('frases', '/admin/frases', 'fa-comment-dots', 'Frases prontas');
+            $renderNavItem('estrutura', '/admin/gestao', 'fa-sliders-h', 'Gestão escolar');
             ?>
 
             <?php if ($isPrincipal) { ?>

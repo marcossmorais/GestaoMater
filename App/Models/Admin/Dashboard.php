@@ -358,7 +358,7 @@ class Dashboard extends Model
             'monthStart' => $monthStart,
             'monthEnd' => $monthEnd,
             'days' => $days,
-            'upcoming' => array_slice($upcoming, 0, 12),
+            'upcoming' => array_slice($upcoming, 0, 6),
         ];
     }
 }
