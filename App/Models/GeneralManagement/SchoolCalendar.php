@@ -63,6 +63,26 @@ class SchoolCalendar extends Model
     }
 
 
+    /**
+     * Períodos letivos que tocam [$from, $to], para a regra de dia letivo (App\Tools\SchoolDays)
+     *
+     * @return array[] [start, finish] em Y-m-d
+     */
+    public function periodsBetween($from, $to)
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT TO_CHAR(data_inicio, 'YYYY-MM-DD') AS start, TO_CHAR(data_fim, 'YYYY-MM-DD') AS finish
+             FROM periodo_letivo
+             WHERE data_inicio <= :to AND data_fim >= :from
+             ORDER BY data_inicio"
+        );
+        $stmt->execute([':from' => $from, ':to' => $to]);
+
+        return array_map(function ($p) { return [$p->start, $p->finish]; }, $stmt->fetchAll(\PDO::FETCH_OBJ));
+    }
+
+
     public function find($id)
     {
 

@@ -1728,11 +1728,34 @@ html body #pagina .m-imp-rollover select.form-control { height: 44px; font-size:
 
 /* ---------- Cronograma escolar do admin (#21) */
 .is-ev-evento, .m-cal-pill.is-ev-evento, .m-cal-slot.is-ev-evento { --k: #7B61FF; }
-.is-ev-prova, .m-cal-pill.is-ev-prova, .m-cal-slot.is-ev-prova { --k: #E8508C; }
-.is-ev-reuniao, .m-cal-pill.is-ev-reuniao, .m-cal-slot.is-ev-reuniao { --k: #0EA5E9; }
-.is-ev-feriado, .m-cal-pill.is-ev-feriado, .m-cal-slot.is-ev-feriado { --k: #22B07D; }
-.is-ev-recesso, .m-cal-pill.is-ev-recesso, .m-cal-slot.is-ev-recesso { --k: #F59E0B; }
-.is-ev-outro, .m-cal-pill.is-ev-outro, .m-cal-slot.is-ev-outro { --k: #64748B; }
+.is-ev-prova, .m-cal-pill.is-ev-prova, .m-cal-slot.is-ev-prova { --k: #F97316; }
+.is-ev-reuniao, .m-cal-pill.is-ev-reuniao, .m-cal-slot.is-ev-reuniao { --k: #7B61FF; }
+.is-ev-feriado, .m-cal-pill.is-ev-feriado, .m-cal-slot.is-ev-feriado { --k: #E5484D; }
+.is-ev-recesso, .m-cal-pill.is-ev-recesso, .m-cal-slot.is-ev-recesso { --k: #46A758; }
+.is-ev-outro, .m-cal-pill.is-ev-outro, .m-cal-slot.is-ev-outro { --k: #7B61FF; }
+/* tipo do dia (App\Tools\SchoolDays): o card inteiro leva a cor; os eventos dentro ficam com borda branca */
+.is-day-feriado { --d: #E5484D; }
+.is-day-recesso { --d: #46A758; }
+.is-day-inicio, .is-day-fim { --d: #06B6D4; }
+.is-day-avaliacao { --d: #F97316; }
+.is-day-evento { --d: #7B61FF; }
+.is-day-fimdesemana { --d: #3B82F6; }
+.is-day-letivo { --d: #94A3B8; }
+.is-day-fora { --d: transparent; }
+.m-admin-cal .m-cal-day[class*="is-day-"], .m-admin-cal .m-cal-col[class*="is-day-"] { background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border-color: var(--d); }
+.m-admin-cal .m-cal-day.is-day-fimdesemana, .m-admin-cal .m-cal-col.is-day-fimdesemana { background: color-mix(in srgb, var(--d) 32%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 60%, var(--m-surface)); }
+.m-admin-cal .m-cal-day.is-day-letivo, .m-admin-cal .m-cal-col.is-day-letivo { background: color-mix(in srgb, var(--d) 16%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 45%, var(--m-surface)); }
+.m-admin-cal .m-cal-day.is-day-fora, .m-admin-cal .m-cal-col.is-day-fora { background: var(--m-surface); border-color: var(--m-border); }
+.m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-pill, .m-admin-cal .m-cal-col[class*="is-day-"] .m-cal-slot { background: color-mix(in srgb, var(--m-surface) 88%, transparent); border: 1.5px solid #fff; box-shadow: inset 3px 0 0 var(--k); }
+html.nightMode .m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-pill, html.nightMode .m-admin-cal .m-cal-col[class*="is-day-"] .m-cal-slot { border-color: rgba(255, 255, 255, .55); }
+.m-cal-legend i[class*="is-day-"] { background: var(--d); }
+.m-cal-legend i.is-day-fora { background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border); }
+.m-cal-daykind { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 4px 10px; font-size: 13px; font-weight: 800; border-radius: 8px; background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border: 1.5px solid var(--d); }
+.m-cal-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 6px 0 8px; }
+.m-cal-mini span, .m-cal-mini a { display: flex; align-items: center; justify-content: center; height: 22px; font-size: 10px; font-weight: 700; color: var(--m-text); text-decoration: none; border-radius: 4px; background: color-mix(in srgb, var(--d, transparent) 50%, var(--m-surface)); }
+.m-cal-mini .is-day-fimdesemana { background: color-mix(in srgb, var(--d) 32%, var(--m-surface)); }
+.m-cal-mini .is-day-letivo { background: color-mix(in srgb, var(--d) 16%, var(--m-surface)); }
+.m-cal-mini a.is-today { box-shadow: inset 0 0 0 2px var(--m-primary); }
 .m-cal-dots i[class*="is-ev-"], .m-cal-legend i[class*="is-ev-"] { background: var(--k); }
 .m-cal-slot[class*="is-ev-"] { background: color-mix(in srgb, var(--k) 12%, transparent); color: var(--m-text); text-decoration: none; }
 .m-admin-cal a.m-cal-pill, .m-admin-cal a.m-cal-slot, .m-admin-cal .m-cal-col-head a, .m-admin-cal a.m-cal-num { text-decoration: none; color: var(--m-text); }
@@ -1843,3 +1866,4 @@ html body #pagina .teacher-role-chip {
   border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-surface); color: var(--m-text); font-size: 14px;
 }
 html body #pagina .teacher-role-chip:has(input:checked) { border-color: var(--m-primary); background: var(--m-primary-soft); }
+.m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-dots i { box-shadow: 0 0 0 1.5px #fff; }

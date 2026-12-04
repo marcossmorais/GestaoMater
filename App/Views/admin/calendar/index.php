@@ -3,9 +3,13 @@
 use App\Controllers\Admin\AdminCalendarController;
 use App\Models\GeneralManagement\SchoolCalendar;
 use App\Models\TeacherStudent\GeneralBoard;
+use App\Tools\SchoolDays;
 
 $cal = $this->view->calendar;
 $events = $this->view->events;
+$days = $this->view->days;
+$dayClass = function ($ymd) use ($days) { return isset($days[$ymd]) ? 'is-day-' . $days[$ymd]['kind'] : ''; };
+$dayLabel = function ($ymd) use ($days) { return isset($days[$ymd]) ? SchoolDays::KINDS[$days[$ymd]['kind']] : ''; };
 $types = SchoolCalendar::TYPES;
 $view = $cal['view'];
 $from = $cal['from'];
@@ -122,6 +126,11 @@ $pill = function ($e) use ($types) {
                         ?>
                             <div class="m-cal-year-month">
                                 <a class="m-cal-year-name" href="<?= htmlspecialchars($url(['visao' => 'mes', 'data' => $ym . '-01'])) ?>"><?= htmlspecialchars((string) $monthNames[$m]) ?> <small><?= count($monthEvents) ?: '' ?></small></a>
+                                <div class="m-cal-mini" aria-hidden="true">
+                                    <?php $first = new \DateTimeImmutable($ym . '-01');
+                                    for ($i = 1; $i < (int) $first->format('N'); $i++) { ?><span></span><?php }
+                                    for ($d = $first; $d->format('Y-m') === $ym; $d = $d->modify('+1 day')) { $ymd = $d->format('Y-m-d'); ?><a class="<?= $dayClass($ymd) ?> <?= $ymd === $today ? 'is-today' : '' ?>" href="<?= htmlspecialchars($url(['visao' => 'dia', 'data' => $ymd])) ?>" tabindex="-1" title="<?= $d->format('d/m') ?> · <?= htmlspecialchars($dayLabel($ymd)) ?>"><?= $d->format('j') ?></a><?php } ?>
+                                </div>
                                 <?php if (!$monthEvents) { ?><p class="m-cal-free">Sem eventos</p><?php } ?>
                                 <ul>
                                     <?php foreach ($monthEvents as $e) { ?>
@@ -143,8 +152,8 @@ $pill = function ($e) use ($types) {
                             $dayEvents = $byDay[$ymd] ?? [];
                             $out = $d->format('m') !== $from->format('m');
                         ?>
-                            <div class="m-cal-day <?= $out ? 'is-out' : '' ?>">
-                                <a class="m-cal-num <?= $ymd === $today ? 'is-today' : '' ?>" href="<?= htmlspecialchars($url(['visao' => 'dia', 'data' => $ymd])) ?>" aria-label="<?= $d->format('d/m') ?><?= $dayEvents ? ', ' . count($dayEvents) . ' evento(s)' : '' ?>"><?= $d->format('j') ?></a>
+                            <div class="m-cal-day <?= $out ? 'is-out' : $dayClass($ymd) ?>" title="<?= $out ? '' : htmlspecialchars($dayLabel($ymd)) ?>">
+                                <a class="m-cal-num <?= $ymd === $today ? 'is-today' : '' ?>" href="<?= htmlspecialchars($url(['visao' => 'dia', 'data' => $ymd])) ?>" aria-label="<?= $d->format('d/m') ?><?= $out ? '' : ', ' . htmlspecialchars($dayLabel($ymd)) ?><?= $dayEvents ? ', ' . count($dayEvents) . ' evento(s)' : '' ?>"><?= $d->format('j') ?></a>
                                 <?php if (!$out && $dayEvents) { ?>
                                     <div class="m-cal-pills"><?php foreach (array_slice($dayEvents, 0, 3) as $e) echo $pill($e); ?><?php if (count($dayEvents) > 3) { ?><span class="m-cal-more">+<?= count($dayEvents) - 3 ?></span><?php } ?></div>
                                     <div class="m-cal-dots"><?php foreach (array_slice($dayEvents, 0, 4) as $e) { ?><i class="is-ev-<?= htmlspecialchars($e->type) ?>"></i><?php } ?></div>
@@ -156,7 +165,7 @@ $pill = function ($e) use ($types) {
                 <?php } elseif ($view === 'semana') { ?>
                     <div class="m-cal-week">
                         <?php for ($d = $from, $i = 0; $d <= $to; $d = $d->modify('+1 day'), $i++) { $ymd = $d->format('Y-m-d'); ?>
-                            <div class="m-cal-col">
+                            <div class="m-cal-col <?= $dayClass($ymd) ?>" title="<?= htmlspecialchars($dayLabel($ymd)) ?>">
                                 <div class="m-cal-col-head"><a href="<?= htmlspecialchars($url(['visao' => 'dia', 'data' => $ymd])) ?>"><?= htmlspecialchars((string) $weekNames[$i]) ?> <?= $d->format('d/m') ?></a><?php if ($ymd === $today) { ?><span class="m-cal-num is-today" aria-label="hoje">•</span><?php } ?></div>
                                 <?php if (empty($byDay[$ymd])) { ?><span class="m-cal-free">Sem eventos</span><?php } ?>
                                 <?php foreach ($byDay[$ymd] ?? [] as $e) { ?>
@@ -165,11 +174,14 @@ $pill = function ($e) use ($types) {
                             </div>
                         <?php } ?>
                     </div>
+                <?php } else { ?>
+                    <p class="m-cal-daykind <?= $dayClass($cal['date']) ?>"><?= htmlspecialchars($dayLabel($cal['date'])) ?><?= !empty($days[$cal['date']]['school']) ? '' : ' · sem aula' ?></p>
                 <?php } ?>
 
                 <div class="m-cal-legend" aria-hidden="true">
-                    <?php foreach ($types as $key => $t) { ?><span><i class="is-ev-<?= $key ?>"></i><?= htmlspecialchars($t['label']) ?></span><?php } ?>
+                    <?php foreach (SchoolDays::KINDS as $key => $label) { if ($key === 'fim') continue; ?><span><i class="is-day-<?= $key ?>"></i><?= $key === 'inicio' ? 'Início e fim do ano letivo' : htmlspecialchars($label) ?></span><?php } ?>
                 </div>
+                <?php if ($cal['class'] === '') { ?><p class="m-cal-free mt-2">A cor do dia considera só os eventos da escola toda. Escolha uma turma em "Mostrar" para ver os dias dela.</p><?php } ?>
             </div>
 
             <h5 class="m-section-title mt-4"><?= $view === 'dia' ? 'Eventos do dia' : 'Eventos do período' ?> <span class="m-pill m-pill-info"><?= count($events) ?></span></h5>
