@@ -4,7 +4,15 @@
 
         <div class="col-lg-11 mx-auto">
 
-            <h5 class="col-12 mb-4">Lista de alunos</h5>
+            <div class="m-page-head">
+                <div>
+                    <h5>Alunos</h5>
+                    <p>Toque no aluno para abrir a ficha completa ou edite o cadastro.</p>
+                </div>
+                <div class="m-actions">
+                    <a href="/admin/aluno/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo aluno</a>
+                </div>
+            </div>
 
             <div class="col-lg-12 ">
 
@@ -111,6 +119,7 @@
                                     <th scope="col">Email</th>
                                     <th scope="col">Turma</th>
                                     <th scope="col">Situação Atual</th>
+                                    <th scope="col" class="text-right">Ações</th>
                                 </tr>
                             </thead>
 

@@ -67,7 +67,11 @@ $indexCard = function () use ($index, $tones) {
                     <p><?= htmlspecialchars($this->view->classLabel) ?><?= $occ->total ? ' · ' . (int) $occ->total . ' ocorrência' . ($occ->total > 1 ? 's' : '') : '' ?></p>
                 </div>
                 <?php if ($admin) { ?>
-                    <a class="btn btn-primary ml-auto" href="/admin/observabilidade/aluno/boletim?id=<?= (int) $student->id ?>" target="_blank" rel="noopener"><i class="fas fa-file-pdf mr-2"></i>Boletim</a>
+                    <div class="m-actions ml-auto m-student-admin-actions">
+                        <button type="button" class="btn btn-light" data-student-profile="<?= (int) $student->id ?>"><i class="fas fa-user-edit mr-2" aria-hidden="true"></i>Editar cadastro, responsáveis e documentos</button>
+                        <a class="btn btn-primary" href="/admin/observabilidade/aluno/boletim?id=<?= (int) $student->id ?>" target="_blank" rel="noopener"><i class="fas fa-file-pdf mr-2" aria-hidden="true"></i>Boletim</a>
+                        <a class="btn btn-light" href="#student-occurrences" data-open-occurrences><i class="fas fa-flag mr-2" aria-hidden="true"></i>Ocorrências</a>
+                    </div>
                 <?php } ?>
             </div>
 
@@ -274,9 +278,9 @@ $indexCard = function () use ($index, $tones) {
                 <?php if (!$this->view->notes) { ?><p class="m-empty mb-0" data-notes-empty>Nenhuma observação ainda.</p><?php } ?>
             </div>
 
-            <div class="card m-panel mb-3">
+            <div class="card m-panel mb-3" id="student-occurrences">
                 <div class="m-panel-head"><h6><i class="fas fa-flag mr-2"></i>Ocorrência</h6></div>
-                <p class="m-muted-note"><?= $admin ? 'Pedidos de ocorrência enviados pelos professores. Para responder, use Recebidos.' : 'Para algo mais sério, positivo ou negativo. A coordenação analisa e decide se vira ocorrência; a observação rápida continua para o dia a dia.' ?></p>
+                <p class="m-muted-note"><?= $admin ? 'Pedidos de ocorrência enviados pelos professores. Para responder, use <a href="/admin/pedagogico?ver=ocorrencias">Pendências</a>.' : 'Para algo mais sério, positivo ou negativo. A coordenação analisa e decide se vira ocorrência; a observação rápida continua para o dia a dia.' ?></p>
 
                 <?php if ($own) { ?>
                     <details class="m-lesson-exception" data-occ-box>
@@ -339,6 +343,8 @@ $indexCard = function () use ($index, $tones) {
 
         </div>
     </div>
+
+    <?php if ($admin) { require __DIR__ . '/../admin/observability/components/profileModals.php'; } ?>
 
 </section>
 

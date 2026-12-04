@@ -563,23 +563,39 @@ $(document).on("click", "#admin-table tr", function () {
 })
 
 
-$(document).on("click", "#student-table tbody tr", function () {
-    application.showModal(this.id, "/admin/aluno/lista/perfil-aluno", "containerStudentProfileModal", "#profileStudentModal", "profile")
+$(document).on("click", "#student-table tbody tr", function (e) {
+    if ($(e.target).closest("a, button").length) return
+    const url = $(this).attr("data-student-url")
+    if (url) {
+        window.location.href = url
+        return
+    }
+    if (this.id && this.id !== "aluno0") {
+        application.showModal(this.id, "/admin/aluno/lista/perfil-aluno", "containerStudentProfileModal", "#profileStudentModal", "profile")
+    }
 })
 
 
-$(document).on("click", "#teacher-table tbody tr", function () {
+$(document).on("click", "#teacher-table tbody tr", function (e) {
+    if ($(e.target).closest("a, button").length) return
+    const url = $(this).attr("data-teacher-url")
+    if (url) {
+        window.location.href = url
+        return
+    }
     application.showModal(this.id, "/admin/professor/lista/perfil-professor", "containerTeacherProfileModal", "#profileTeacherModal", "profile")
 })
 
 
 // observabilidade: abre os mesmos perfis das listas
-$(document).on("click", "[data-student-profile]", function () {
+$(document).on("click", "[data-student-profile]", function (e) {
+    e.stopPropagation()
     application.showModal('aluno' + this.dataset.studentProfile, "/admin/aluno/lista/perfil-aluno", "containerStudentProfileModal", "#profileStudentModal", "profile")
 })
 
 
-$(document).on("click", "[data-teacher-profile]", function () {
+$(document).on("click", "[data-teacher-profile]", function (e) {
+    e.stopPropagation()
     application.showModal('teacher' + this.dataset.teacherProfile, "/admin/professor/lista/perfil-professor", "containerTeacherProfileModal", "#profileTeacherModal", "profile")
 })
 
