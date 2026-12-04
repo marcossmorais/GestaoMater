@@ -113,7 +113,8 @@ require __DIR__ . '/components/classCards.php';
                     <div class="m-att-subjects-list" data-ls-subjects-list></div>
                 </div>
 
-                <p class="m-saved-banner" data-ls-plan-note hidden></p>
+                <!-- etapa 5: o plano do dia vem pronto, só leitura; o lápis abre os campos para ajustar o que mudou -->
+                <div class="card m-panel m-ls-plan" data-ls-plan-card hidden></div>
 
                 <div class="card m-panel m-lesson-form">
 
@@ -124,6 +125,7 @@ require __DIR__ . '/components/classCards.php';
                         </label>
                     </div>
 
+                    <div data-ls-details>
                     <div class="m-att-field m-bncc">
                         <label class="m-att-label" for="bnccSearch">Habilidade BNCC <small>(busque por palavra ou código)</small></label>
                         <input type="search" id="bnccSearch" class="form-control" data-bncc-search placeholder="Ex.: função, equação, EM13MAT…" autocomplete="off" aria-controls="bnccResults">
@@ -144,9 +146,10 @@ require __DIR__ . '/components/classCards.php';
                             <?php } ?>
                         </div>
                     </div>
+                    </div>
 
                     <label class="m-att-field">
-                        <span class="m-att-label">Observação da aula</span>
+                        <span class="m-att-label" data-ls-notes-label>Observação da aula</span>
                         <textarea class="form-control" name="notes" rows="3" maxlength="2000" placeholder="Como foi a aula, o que ficou pendente…"></textarea>
                     </label>
 

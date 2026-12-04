@@ -44,6 +44,9 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
      `data_postagem`). O titular do Fund. 1 conta a chamada diária uma vez por turma.
 5. **Registro de aula pré-preenchido** — após a chamada, cards compactos do plano do dia (disciplinas, BNCC, objetivos,
    atividades) travados; caneta libera edição. Professor escreve o resumo/observações. Editar no registro não altera o plano.
+   - Feito: cartão do plano em `lessons.js` (especialista) e em `components/dailyLog.php` (Fund. 1, todos os planos do
+     dia); `LessonPlan::openFor` liga o registro vindo da chamada ao plano do dia; `LessonPlan::forClassDay` traz os planos
+     do titular. Registrar só liga a aula ao plano (`fk_id_aula`); o conteúdo e a revisão do plano não mudam.
 6. **Área de avaliações** (unifica roteiro, dias de prova e notas) — professor envia roteiro, marca dias de avaliação e
    lança notas. Coordenação vê quem lançou, solicita alteração ou altera a nota; cada alteração grava quem, de quem, quando.
    Ícone "i" mostra o histórico das últimas edições.

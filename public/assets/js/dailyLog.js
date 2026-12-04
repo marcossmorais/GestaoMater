@@ -129,6 +129,20 @@
         if (!box.contains(event.target)) results.hidden = true;
     });
 
+    // ---------- planos do dia (etapa 5): o lápis mostra as habilidades do registro para ajustar
+    const planned = $('[data-dlog-planned]');
+    if (planned) {
+        planned.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-dlog-edit]');
+            if (!button) return;
+            $('[data-dlog-bncc]').hidden = false;
+            button.remove();
+            planned.classList.add('is-editing');
+            $('[data-dlog-planned-foot]').textContent = 'Ajuste abaixo as habilidades trabalhadas de fato. Só o registro muda; o plano continua como estava.';
+            input.focus();
+        });
+    }
+
     // ---------- trocar o dia
     const text = form.querySelector('[name="text"]');
     text.addEventListener('input', () => { state.dirty = true; });

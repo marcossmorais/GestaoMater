@@ -77,7 +77,7 @@
 
         form.reset();
         bncc.reset();
-        $('[data-ls-plan-note]').hidden = true;
+        showPlan(null);
         $$('[data-activity]').forEach((b) => chip(b, false));
         $('[data-ls-exception]').open = false;
 
@@ -201,6 +201,68 @@
         tag: $('[data-bncc-tag]')
     });
 
+    // ---------- Plano do dia (etapa 5): cartão só leitura; o lápis abre os campos. O plano não muda com o registro.
+    const planCard = $('[data-ls-plan-card]');
+    const details = $('[data-ls-details]');
+    const notesLabel = $('[data-ls-notes-label]');
+    const notes = form.querySelector('[name="notes"]');
+    const hint = $('[data-ls-hint]');
+
+    function showPlan(plan) {
+        planCard.hidden = !plan;
+        details.hidden = !!plan;
+        notesLabel.textContent = plan ? 'Resumo da aula' : 'Observação da aula';
+        notes.placeholder = plan ? 'Como foi a aula: o que a turma fez, dúvidas, o que ficou para a próxima…' : 'Como foi a aula, o que ficou pendente…';
+        hint.textContent = plan ? 'O plano já vai no registro. Escreva o resumo e salve' : 'Preencha a habilidade, uma atividade ou a observação';
+        if (!plan) { planCard.innerHTML = ''; return; }
+
+        const acts = (plan.activities || []).map((key) => `<span>${escapeHtml(config.activities[key] || key)}</span>`).join('');
+        planCard.innerHTML = `
+            <div class="m-ls-plan-head">
+                <span class="m-att-label"><i class="fas fa-clipboard-check mr-1" aria-hidden="true"></i>Planejado para esta aula</span>
+                <button type="button" class="m-icon-btn" data-ls-plan-edit aria-label="Editar o que foi dado na aula" title="Editar o que foi dado"><i class="fas fa-pen"></i></button>
+            </div>
+            <p class="m-ls-plan-title">${escapeHtml(plan.title)}</p>
+            ${plan.bnccCode || plan.bnccSkill ? `<p class="m-ls-plan-bncc"><span class="m-lesson-code-tag">${escapeHtml(plan.bnccCode || 'BNCC')}</span> ${escapeHtml(plan.bnccSkill || '')}</p>` : ''}
+            ${plan.objectives ? `<p class="m-ls-plan-line"><b>Objetivos:</b> ${escapeHtml(plan.objectives)}</p>` : ''}
+            ${acts ? `<div class="m-lesson-tags">${acts}</div>` : ''}
+            <p class="m-ls-plan-foot" data-ls-plan-foot>Tudo isso entra no registro. Mudou algo na aula? Toque no lápis. O plano continua como estava.</p>`;
+    }
+
+    planCard.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-ls-plan-edit]');
+        if (!button) return;
+        details.hidden = false;
+        button.remove();
+        planCard.classList.add('is-editing');
+        planCard.querySelector('[data-ls-plan-foot]').textContent = 'Ajuste abaixo o que foi dado de fato. Só o registro muda; o plano continua como estava.';
+        details.querySelector('[data-bncc-search]').focus();
+    });
+
+    // preenche o registro com o plano (habilidade e atividades); o resumo fica para o professor
+    function applyPlan(plan) {
+        state.planId = plan.id;
+        bncc.reset(plan.bnccCode, plan.bnccSkill || '');
+        state.activities = new Set();
+        $$('[data-activity]').forEach((b) => chip(b, false));
+        (plan.activities || []).forEach((key) => {
+            state.activities.add(key);
+            const button = $(`[data-activity="${key}"]`);
+            if (button) chip(button, true);
+        });
+        showPlan(plan);
+    }
+
+    // vindo da chamada: busca o plano do dia desta turma/disciplina
+    async function loadPlan(date) {
+        try {
+            const response = await fetch(`/portal-docente/diario/calendario?inicio=${date}&fim=${date}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await response.json();
+            const plan = (data.plans || []).find((p) => p.date === date && p.dc === state.cls.id && !p.given);
+            if (plan && !notes.value) applyPlan(plan);
+        } catch (e) { /* sem plano: segue com o formulário aberto */ }
+    }
+
     $('[data-ls-back]').addEventListener('click', () => show('pick'));
     $('[data-ls-again]').addEventListener('click', () => show('pick'));
 
@@ -225,7 +287,8 @@
         };
 
         if (!payload.bnccCode && !payload.bnccSkill && !payload.notes && payload.activities.length === 0) {
-            toast(errors['aula-vazia'], 'error');
+            toast(state.planId ? 'Escreva o resumo da aula.' : errors['aula-vazia'], 'error');
+            notes.focus();
             return;
         }
         if ((payload.substitute || payload.taughtDisciplineClass) && !payload.reason) {
@@ -273,18 +336,7 @@
             openClass(id);
             if (!state.cls) return;
             form.querySelector('[name="date"]').value = date;
-            if (!plan) return;
-            state.planId = plan.id;
-            bncc.reset(plan.bnccCode, plan.bnccSkill || '');
-            form.querySelector('[name="notes"]').value = plan.title;
-            plan.activities.forEach((key) => {
-                state.activities.add(key);
-                const button = $(`[data-activity="${key}"]`);
-                if (button) chip(button, true);
-            });
-            const note = $('[data-ls-plan-note]');
-            note.textContent = `Preenchido com o plano "${plan.title}". Ajuste o que mudou na aula.`;
-            note.hidden = false;
+            if (plan) applyPlan(plan);
         }
     };
 
@@ -294,6 +346,7 @@
     if (preselect) {
         openClass(preselect, (params.get('disciplinas') || '').split(',').map((n) => parseInt(n, 10)).filter(Boolean));
         if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('data') || '')) form.querySelector('[name="date"]').value = params.get('data');
+        if (state.cls) loadPlan(form.querySelector('[name="date"]').value);
 
         // vindo direto da chamada: confirma a chamada aqui mesmo e segue para o registro da aula
         let saved = null;

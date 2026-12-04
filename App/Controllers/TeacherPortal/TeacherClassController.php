@@ -589,6 +589,8 @@ class TeacherClassController extends Action
             $this->view->logDate = $date;
             $this->view->log = $DailyLog->find($classId, $date);
             $this->view->recentLogs = $DailyLog->recent($classId);
+            // planos do dia nas disciplinas do titular: vêm prontos no diário (etapa 5)
+            $this->view->dayPlans = Container::getModel('TeacherStudent\\LessonPlan')->forClassDay($classId, $date);
         }
         $this->view->roster = $tab === 'notas' ? [] : Container::getModel('TeacherStudent\\StudentFile')->classRoster($classId, $ownIds, $unity);
         $this->view->quickNotes = \App\Models\TeacherStudent\StudentFile::QUICK_NOTES;

@@ -1,13 +1,19 @@
 <?php
-// Fund. 1: diário do dia da turma (titular). Usa $this->view->logDate, log, recentLogs e daily.
+// Fund. 1: diário do dia da turma (titular). Usa $this->view->logDate, log, recentLogs, dayPlans e daily.
+// Etapa 5: os planos do dia aparecem em cartões só leitura e as habilidades deles já vão no registro; o lápis abre a edição.
 $log = $this->view->log;
 $logDate = $this->view->logDate;
+$dayPlans = $this->view->dayPlans ?? [];
+$planCodes = array_values(array_unique(array_filter(array_map(function ($p) {
+    return preg_match('/^(EI|EF|EM)\d{2}[A-Z]{2,3}\d{2,3}$/', (string) $p->bncc_code) ? $p->bncc_code : null;
+}, $dayPlans))));
+$planCodes = array_slice($planCodes, 0, \App\Models\TeacherStudent\DailyLog::MAX_CODES);
 $weekdayNames = [1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta', 5 => 'sexta', 6 => 'sábado', 7 => 'domingo'];
 $logLink = function ($date) { return '/portal-docente/turma?id=' . (int) $this->view->classId . '&ver=diario&data=' . rawurlencode($date); };
 ?>
 
 <div class="m-dlog" data-dlog data-class-id="<?= (int) $this->view->classId ?>" data-date="<?= htmlspecialchars($logDate) ?>"
-     data-codes="<?= htmlspecialchars(json_encode($log ? $log->codes : [])) ?>">
+     data-codes="<?= htmlspecialchars(json_encode($log ? $log->codes : $planCodes)) ?>">
 
     <form class="card m-panel m-lesson-form" data-dlog-form novalidate>
 
@@ -25,13 +31,32 @@ $logLink = function ($date) { return '/portal-docente/turma?id=' . (int) $this->
             </p>
         </div>
 
+        <?php if ($dayPlans) { ?>
+            <div class="m-ls-plan m-dlog-planned" data-dlog-planned>
+                <div class="m-ls-plan-head">
+                    <span class="m-att-label"><i class="fas fa-clipboard-check mr-1" aria-hidden="true"></i>Planejado para o dia</span>
+                    <button type="button" class="m-icon-btn" data-dlog-edit aria-label="Editar as habilidades do registro" title="Editar as habilidades do registro"><i class="fas fa-pen"></i></button>
+                </div>
+                <div class="m-dlog-plans">
+                    <?php foreach ($dayPlans as $p) { ?>
+                        <div class="m-dlog-plan">
+                            <strong><?= htmlspecialchars($p->discipline) ?></strong>
+                            <p><b><?= htmlspecialchars($p->title) ?></b></p>
+                            <?php if ($p->bncc_code || $p->bncc_skill) { ?><p><span class="m-lesson-code-tag"><?= htmlspecialchars($p->bncc_code ?: 'BNCC') ?></span> <?= htmlspecialchars((string) $p->bncc_skill) ?></p><?php } ?>
+                        </div>
+                    <?php } ?>
+                </div>
+                <p class="m-ls-plan-foot" data-dlog-planned-foot><?= $log ? 'As habilidades salvas estão no registro.' : 'As habilidades do plano já vão no registro.' ?> Mudou algo? Toque no lápis. O plano continua como estava.</p>
+            </div>
+        <?php } ?>
+
         <label class="m-att-field">
-            <span class="m-att-label">O que foi trabalhado no dia</span>
+            <span class="m-att-label"><?= $dayPlans ? 'Resumo do dia' : 'O que foi trabalhado no dia' ?></span>
             <textarea class="form-control" name="text" rows="7" maxlength="<?= \App\Models\TeacherStudent\DailyLog::MAX_TEXT ?>" required
                 placeholder="Ex.: Português — leitura do conto e reconto oral; Matemática — problemas de adição com reagrupamento; Ciências — ciclo da água com experimento."><?= htmlspecialchars($log ? $log->text : '') ?></textarea>
         </label>
 
-        <div class="m-att-field m-bncc">
+        <div class="m-att-field m-bncc" data-dlog-bncc <?= $dayPlans ? 'hidden' : '' ?>>
             <label class="m-att-label" for="dailyBnccSearch">Habilidades BNCC <small>(opcional, até <?= \App\Models\TeacherStudent\DailyLog::MAX_CODES ?>; busque por palavra ou código)</small></label>
             <input type="search" id="dailyBnccSearch" class="form-control" data-bncc-search placeholder="Ex.: leitura, adição, EF03MA…" autocomplete="off" aria-controls="dailyBnccResults">
             <ul class="m-bncc-results" id="dailyBnccResults" data-bncc-results hidden></ul>

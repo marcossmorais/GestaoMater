@@ -928,11 +928,14 @@ class TeacherPortalController extends Action
                     'reason' => $reason,
                 ]);
             }
-            // aula dada a partir de um plano do próprio professor, na mesma turma/disciplina
+            // aula dada a partir de um plano do próprio professor, na mesma turma/disciplina; sem plano escolhido (vindo
+            // da chamada), liga ao plano do dia. Só liga: o conteúdo do plano não muda com o registro.
             $Plan = Container::getModel('TeacherStudent\\LessonPlan');
             $plan = $Plan->find((int) ($input['plan'] ?? 0));
             if ($plan && (int) $plan->teacher_id === $teacherId && (int) $plan->discipline_class_id === (int) $targets[0]->discipline_class_id) {
                 $Plan->markGiven($plan->id, $ids[0]);
+            } elseif (!$plan && ($open = $Plan->openFor($teacherId, $targets[0]->discipline_class_id, $date))) {
+                $Plan->markGiven($open, $ids[0]);
             }
 
             $db->commit();

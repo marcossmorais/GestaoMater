@@ -109,6 +109,45 @@ class LessonPlan extends Model
 
 
     /**
+     * Plano do professor para a turma/disciplina no dia que ainda não virou aula (o registro vindo da chamada se liga a ele)
+     */
+    public function openFor($teacherId, $disciplineClassId, $date)
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT id_plano AS id FROM plano_aula
+             WHERE fk_id_professor = :teacher AND fk_id_turma_disciplina = :dc AND data_aula = :date AND fk_id_aula IS NULL
+             ORDER BY id_plano LIMIT 1"
+        );
+        $stmt->execute([':teacher' => (int) $teacherId, ':dc' => (int) $disciplineClassId, ':date' => $date]);
+
+        return $stmt->fetchColumn() ?: null;
+    }
+
+
+    /**
+     * Fund. 1: planos do dia nas disciplinas do titular da turma (base do diário do dia)
+     */
+    public function forClassDay($classId, $date)
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT p.id_plano AS id, disciplina.nome_disciplina AS discipline, p.titulo AS title,
+                    p.habilidade_bncc_codigo AS bncc_code, p.habilidade_bncc AS bncc_skill, p.objetivos AS objectives
+             FROM plano_aula p
+             INNER JOIN turma_disciplina td ON (p.fk_id_turma_disciplina = td.id_turma_disciplina)
+             INNER JOIN turma ON (td.fk_id_turma = turma.id_turma)
+             INNER JOIN disciplina ON (td.fk_id_disciplina = disciplina.id_disciplina)
+             WHERE td.fk_id_turma = :class AND td.fk_id_professor = turma.fk_id_professor_titular AND p.data_aula = :date
+             ORDER BY disciplina.nome_disciplina, p.id_plano"
+        );
+        $stmt->execute([':class' => (int) $classId, ':date' => $date]);
+
+        return $stmt->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
+    /**
      * Planos do professor nas turmas/disciplinas e no período informados
      *
      * @param int[] $disciplineClassIds
