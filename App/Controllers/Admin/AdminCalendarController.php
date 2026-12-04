@@ -6,6 +6,7 @@ use MF\Controller\Action;
 use MF\Model\Container;
 use App\Models\GeneralManagement\SchoolCalendar;
 use App\Models\TeacherStudent\GeneralBoard;
+use App\Tools\SchoolDays;
 
 /**
  * Admin: cronograma escolar com visões anual, mensal, semanal e diária, cadastro de eventos
@@ -97,6 +98,14 @@ class AdminCalendarController extends Action
             'title' => $title,
         ];
         $this->view->events = $Calendar->between($from->format('Y-m-d'), $to->format('Y-m-d'), $class);
+        // cor de cada dia: eventos da escola toda e, com uma turma escolhida, os daquela turma
+        $this->view->days = SchoolDays::classify(
+            $this->view->events,
+            $Calendar->periodsBetween($from->format('Y-m-d'), $to->format('Y-m-d')),
+            $from->format('Y-m-d'),
+            $to->format('Y-m-d'),
+            ctype_digit($class) ? (int) $class : null
+        );
         $this->view->classes = Container::getModel('TeacherStudent\\GeneralBoard')->classes();
 
         $this->render('calendar/index', 'AdminLayout');

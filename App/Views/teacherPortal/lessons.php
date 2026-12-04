@@ -113,7 +113,8 @@ require __DIR__ . '/components/classCards.php';
                     <div class="m-att-subjects-list" data-ls-subjects-list></div>
                 </div>
 
-                <p class="m-saved-banner" data-ls-plan-note hidden></p>
+                <!-- etapa 5: o plano do dia vem pronto, só leitura; o lápis abre os campos para ajustar o que mudou -->
+                <div class="card m-panel m-ls-plan" data-ls-plan-card hidden></div>
 
                 <div class="card m-panel m-lesson-form">
 
@@ -124,6 +125,7 @@ require __DIR__ . '/components/classCards.php';
                         </label>
                     </div>
 
+                    <div data-ls-details>
                     <div class="m-att-field m-bncc">
                         <label class="m-att-label" for="bnccSearch">Habilidade BNCC <small>(busque por palavra ou código)</small></label>
                         <input type="search" id="bnccSearch" class="form-control" data-bncc-search placeholder="Ex.: função, equação, EM13MAT…" autocomplete="off" aria-controls="bnccResults">
@@ -144,9 +146,10 @@ require __DIR__ . '/components/classCards.php';
                             <?php } ?>
                         </div>
                     </div>
+                    </div>
 
                     <label class="m-att-field">
-                        <span class="m-att-label">Observação da aula</span>
+                        <span class="m-att-label" data-ls-notes-label>Observação da aula</span>
                         <textarea class="form-control" name="notes" rows="3" maxlength="2000" placeholder="Como foi a aula, o que ficou pendente…"></textarea>
                     </label>
 
@@ -280,6 +283,28 @@ require __DIR__ . '/components/classCards.php';
                 </div>
             </form>
 
+            <!-- Fund. 1: plano do dia do titular, com as matérias do dia (um tema por matéria marcada) -->
+            <form data-ls-step="day" hidden novalidate>
+                <div class="m-att-head">
+                    <button type="button" class="m-icon-btn" data-day-back aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
+                    <div class="m-att-head-title">
+                        <h5 data-day-title>Plano do dia</h5>
+                        <p>Marque as matérias do dia e escreva o tema de cada uma. O resto é opcional.</p>
+                    </div>
+                </div>
+                <div class="card m-att-toolbar m-att-subjects">
+                    <span class="m-att-label">Matérias do dia</span>
+                    <div class="m-att-subjects-list" data-day-subjects></div>
+                </div>
+                <div data-day-blocks></div>
+                <div class="m-att-bar">
+                    <div class="m-att-bar-count"><span class="m-att-count" data-day-hint>Todas as matérias marcadas precisam de tema</span></div>
+                    <button type="submit" class="btn btn-primary m-att-save" data-day-save>
+                        <i class="fas fa-check mr-2"></i><span>Salvar plano do dia</span>
+                    </button>
+                </div>
+            </form>
+
             <!-- Passo 3: confirmação -->
             <div data-ls-step="done" hidden>
                 <div class="card m-att-done">
@@ -315,5 +340,6 @@ require __DIR__ . '/components/classCards.php';
         window.history.replaceState(null, '', tab === 'horario' ? '?aba=horario' : window.location.pathname);
     }));
 </script>
+<script src="<?= asset('/assets/js/phraseSuggest.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/lessons.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/lessonCalendar.js') ?>" defer></script>

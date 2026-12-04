@@ -1728,11 +1728,34 @@ html body #pagina .m-imp-rollover select.form-control { height: 44px; font-size:
 
 /* ---------- Cronograma escolar do admin (#21) */
 .is-ev-evento, .m-cal-pill.is-ev-evento, .m-cal-slot.is-ev-evento { --k: #7B61FF; }
-.is-ev-prova, .m-cal-pill.is-ev-prova, .m-cal-slot.is-ev-prova { --k: #E8508C; }
-.is-ev-reuniao, .m-cal-pill.is-ev-reuniao, .m-cal-slot.is-ev-reuniao { --k: #0EA5E9; }
-.is-ev-feriado, .m-cal-pill.is-ev-feriado, .m-cal-slot.is-ev-feriado { --k: #22B07D; }
-.is-ev-recesso, .m-cal-pill.is-ev-recesso, .m-cal-slot.is-ev-recesso { --k: #F59E0B; }
-.is-ev-outro, .m-cal-pill.is-ev-outro, .m-cal-slot.is-ev-outro { --k: #64748B; }
+.is-ev-prova, .m-cal-pill.is-ev-prova, .m-cal-slot.is-ev-prova { --k: #F97316; }
+.is-ev-reuniao, .m-cal-pill.is-ev-reuniao, .m-cal-slot.is-ev-reuniao { --k: #7B61FF; }
+.is-ev-feriado, .m-cal-pill.is-ev-feriado, .m-cal-slot.is-ev-feriado { --k: #E5484D; }
+.is-ev-recesso, .m-cal-pill.is-ev-recesso, .m-cal-slot.is-ev-recesso { --k: #46A758; }
+.is-ev-outro, .m-cal-pill.is-ev-outro, .m-cal-slot.is-ev-outro { --k: #7B61FF; }
+/* tipo do dia (App\Tools\SchoolDays): o card inteiro leva a cor; os eventos dentro ficam com borda branca */
+.is-day-feriado { --d: #E5484D; }
+.is-day-recesso { --d: #46A758; }
+.is-day-inicio, .is-day-fim { --d: #06B6D4; }
+.is-day-avaliacao { --d: #F97316; }
+.is-day-evento { --d: #7B61FF; }
+.is-day-fimdesemana { --d: #3B82F6; }
+.is-day-letivo { --d: #94A3B8; }
+.is-day-fora { --d: transparent; }
+.m-admin-cal .m-cal-day[class*="is-day-"], .m-admin-cal .m-cal-col[class*="is-day-"] { background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border-color: var(--d); }
+.m-admin-cal .m-cal-day.is-day-fimdesemana, .m-admin-cal .m-cal-col.is-day-fimdesemana { background: color-mix(in srgb, var(--d) 32%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 60%, var(--m-surface)); }
+.m-admin-cal .m-cal-day.is-day-letivo, .m-admin-cal .m-cal-col.is-day-letivo { background: color-mix(in srgb, var(--d) 16%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 45%, var(--m-surface)); }
+.m-admin-cal .m-cal-day.is-day-fora, .m-admin-cal .m-cal-col.is-day-fora { background: var(--m-surface); border-color: var(--m-border); }
+.m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-pill, .m-admin-cal .m-cal-col[class*="is-day-"] .m-cal-slot { background: color-mix(in srgb, var(--m-surface) 88%, transparent); border: 1.5px solid #fff; box-shadow: inset 3px 0 0 var(--k); }
+html.nightMode .m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-pill, html.nightMode .m-admin-cal .m-cal-col[class*="is-day-"] .m-cal-slot { border-color: rgba(255, 255, 255, .55); }
+.m-cal-legend i[class*="is-day-"] { background: var(--d); }
+.m-cal-legend i.is-day-fora { background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border); }
+.m-cal-daykind { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 4px 10px; font-size: 13px; font-weight: 800; border-radius: 8px; background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border: 1.5px solid var(--d); }
+.m-cal-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 6px 0 8px; }
+.m-cal-mini span, .m-cal-mini a { display: flex; align-items: center; justify-content: center; height: 22px; font-size: 10px; font-weight: 700; color: var(--m-text); text-decoration: none; border-radius: 4px; background: color-mix(in srgb, var(--d, transparent) 50%, var(--m-surface)); }
+.m-cal-mini .is-day-fimdesemana { background: color-mix(in srgb, var(--d) 32%, var(--m-surface)); }
+.m-cal-mini .is-day-letivo { background: color-mix(in srgb, var(--d) 16%, var(--m-surface)); }
+.m-cal-mini a.is-today { box-shadow: inset 0 0 0 2px var(--m-primary); }
 .m-cal-dots i[class*="is-ev-"], .m-cal-legend i[class*="is-ev-"] { background: var(--k); }
 .m-cal-slot[class*="is-ev-"] { background: color-mix(in srgb, var(--k) 12%, transparent); color: var(--m-text); text-decoration: none; }
 .m-admin-cal a.m-cal-pill, .m-admin-cal a.m-cal-slot, .m-admin-cal .m-cal-col-head a, .m-admin-cal a.m-cal-num { text-decoration: none; color: var(--m-text); }
@@ -1843,3 +1866,186 @@ html body #pagina .teacher-role-chip {
   border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-surface); color: var(--m-text); font-size: 14px;
 }
 html body #pagina .teacher-role-chip:has(input:checked) { border-color: var(--m-primary); background: var(--m-primary-soft); }
+.m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-dots i { box-shadow: 0 0 0 1.5px #fff; }
+
+/* ---------- Planejamento em sequência (portal docente, docs/PLANO_COORDENACAO.md) */
+.m-cal-seq { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--m-border); border-left: 4px solid var(--m-primary); border-radius: 10px; background: var(--m-surface); }
+.m-cal-seq[hidden] { display: none; }
+.m-cal-seq-title { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--m-muted); }
+.m-cal-seq-ok { margin: 0; font-size: 14px; font-weight: 700; color: var(--m-text); }
+.m-cal-seq ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.m-cal-seq li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.m-cal-seq li > span { flex: 1 1 200px; min-width: 0; }
+.m-cal-seq li + li { padding-top: 6px; border-top: 1px solid var(--m-border); }
+.m-cal-seq li > i { color: var(--m-primary); }
+html body .m-cal-seq .btn.m-cal-seq-late { color: #fff; background: #E5484D; border-color: #E5484D; }
+html body .m-cal-seq .btn.m-cal-seq-late:hover { color: #fff; background: #C93B40; }
+.m-cal-seq .btn { min-height: 44px; }
+.m-cal-wait { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--m-muted); }
+.m-cal-wait .btn { min-height: 44px; }
+.m-cal-entry.is-noclass { opacity: .85; }
+.m-cal-entry.is-noclass .m-cal-status { color: var(--m-muted); }
+
+/* ---------- Coordenação: revisão do planejamento do professor (etapa 3) */
+.m-review-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.m-review-head-actions .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-review-attention { margin-bottom: 16px; }
+.m-review-attention[hidden] { display: none; }
+.m-review-seq h6 { font-weight: 900; margin-bottom: 8px; }
+.m-review-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.m-review-week .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-review-day { margin: 18px 0 8px; font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--m-muted); }
+.m-review-plan { margin-bottom: 10px; border-left: 4px solid var(--m-border) !important; }
+.m-review-plan.is-aguardando { border-left-color: var(--m-primary) !important; }
+.m-review-plan.is-aprovado { border-left-color: #22B07D !important; }
+.m-review-plan.is-pendencia { border-left-color: #F2643D !important; }
+.m-review-plan.is-record { border-left-style: dashed !important; }
+.m-review-plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m-review-plan-head .m-pill { margin-left: auto; }
+.m-review-plan-title { margin: 6px 0 4px; font-size: 16px; font-weight: 800; }
+.m-review-plan-title small { font-weight: 700; color: var(--m-muted); }
+.m-review-note { margin: 4px 0; padding: 6px 10px; font-size: 14px; border-radius: 8px; background: color-mix(in srgb, #F2643D 12%, transparent); }
+.m-review-meta { margin: 0 0 4px; font-size: 12px; color: var(--m-muted); }
+.m-review-record { margin: 8px 0 0; font-size: 14px; color: var(--m-text); }
+.m-review-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border); }
+.m-review-plan .m-plan-actions .btn { min-height: 44px; }
+.m-review-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.m-review-notes li { display: flex; gap: 10px; font-size: 14px; }
+.m-review-notes li > i { margin-top: 3px; color: var(--m-primary); }
+.m-review-notes small { color: var(--m-muted); }
+
+/* ---------- Notificações do professor (sininho) */
+.m-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.m-bell-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; color: #fff; background: #E5484D; border-radius: 9px; }
+.m-notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.m-notes-list .card.m-note { display: flex; flex-direction: row; gap: 12px; align-items: flex-start; }
+.m-note > i { margin-top: 4px; font-size: 18px; color: var(--m-primary); }
+.m-note.is-plano_aprovado > i { color: #22B07D; }
+.m-note.is-plano_pendencia > i, .m-note[class*="is-atraso"] > i { color: #F2643D; }
+.m-note.is-unread { border-left: 4px solid var(--m-primary) !important; }
+.m-note p { margin: 0 0 4px; }
+.m-note-meta { font-size: 12px; color: var(--m-muted); }
+.m-note .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-cal-review { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; }
+.m-cal-review.is-aprovado { color: #0D6B49; }
+.m-cal-review.is-pendencia { color: #B42328; }
+.m-cal-review-note { margin: 4px 0; padding: 6px 10px; font-size: 14px; border-radius: 8px; background: color-mix(in srgb, #F2643D 12%, transparent); }
+
+/* ---------- Indicadores do professor (etapa 4): cor por faixa, sem índice */
+.m-ind.is-ok { --ind: var(--m-success); }
+.m-ind.is-warn { --ind: #B7791F; }
+.m-ind.is-bad { --ind: var(--m-danger); }
+.card.m-kpi.m-ind[class*="is-"] { border-left: 4px solid var(--ind); }
+.m-kpi.m-ind[class*="is-"] .m-kpi-value { color: var(--ind); }
+.m-kpi.m-ind[class*="is-"] .m-kpi-icon { color: var(--ind); }
+html body .m-obs-table td.m-ind[class*="is-"] { color: var(--ind); font-weight: 700; }
+.m-ind-kpis .m-kpi-extra { display: block; font-size: 12px; color: var(--m-muted); font-weight: 500; margin-top: 2px; }
+.m-review-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.m-review-subnav .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-review-missing { border-left: 4px solid var(--m-danger) !important; }
+.m-review-missing ul { margin: 0; padding-left: 18px; }
+.m-review-missing li { margin-bottom: 4px; }
+.m-ind-table th button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; min-height: 32px; }
+.m-ind-table th button[aria-sort] i { margin-left: 4px; }
+.m-review-seq .m-obs-table td:first-child { min-width: 190px; }
+.m-ind-table td:first-child, .m-ind-table th:first-child { min-width: 200px; }
+.m-class-teachers { list-style: none; margin: 0; padding: 0; }
+.m-class-teachers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--m-border, rgba(0,0,0,.06)); min-height: 52px; }
+.m-class-teachers li:last-child { border-bottom: 0; }
+.m-class-teachers .btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Registro pré-preenchido pelo plano (etapa 5): cartão compacto, só leitura */
+.m-ls-plan { border-left: 4px solid var(--m-primary) !important; padding: 12px 14px; }
+.m-ls-plan.is-editing { border-left-color: #B7791F !important; }
+.m-ls-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.m-ls-plan-head .m-icon-btn { min-width: 44px; min-height: 44px; }
+.m-ls-plan-title { font-weight: 700; margin: 2px 0 4px; }
+.m-ls-plan-bncc, .m-ls-plan-line { margin: 0 0 4px; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.m-ls-plan-foot { margin: 6px 0 0; font-size: 12px; color: var(--m-muted); }
+.m-ls-plan .m-lesson-tags { margin: 4px 0 0; }
+.m-dlog-plans { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 6px; }
+.m-dlog-plan { border: 1px solid var(--m-border, rgba(0,0,0,.08)); border-radius: 12px; padding: 10px 12px; }
+.m-dlog-plan strong { display: block; font-size: 13px; color: var(--m-muted); text-transform: uppercase; letter-spacing: .02em; }
+.m-dlog-plan p { margin: 2px 0 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- Plano do dia do titular do Fund. 1 */
+.m-day-subject { margin-top: 12px; border-left: 4px solid var(--m-primary) !important; }
+.m-day-legend { font-size: 15px; font-weight: 700; margin: 0 0 6px; width: auto; }
+.m-day-subject .m-day-title { flex: 1 1 260px; }
+.m-day-subject .m-day-lessons { flex: 0 0 120px; }
+.m-cal-day-plans { list-style: none; margin: 6px 0 0; padding: 0; }
+.m-cal-day-plans > li { padding: 4px 0; border-bottom: 1px dashed var(--m-border, rgba(0,0,0,.08)); }
+.m-cal-day-plans > li:last-child { border-bottom: 0; }
+
+/* ---------- Área de avaliações da coordenação (etapa 6) */
+.m-pill-muted { background: rgba(0,0,0,.06); color: var(--m-muted); }
+.m-asm-filters select.form-control { min-height: 44px; min-width: 180px; }
+.m-asm-link { font-weight: 600; }
+.m-asm-table th, .m-asm-table td { vertical-align: middle; text-align: left; }
+.m-asm-table td:nth-child(1), .m-asm-table td:nth-child(7) { white-space: nowrap; }
+.m-asm-table td:nth-child(2) { min-width: 170px; }
+.m-asm-table td:nth-child(3) { min-width: 170px; }
+.m-asm-table td:nth-child(4) { min-width: 160px; }
+.m-asm-open { text-align: right; }
+.m-asm-open .btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.m-asm-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.m-asm-topics { margin: 0 0 8px; padding-left: 20px; }
+.m-asm-requests { list-style: none; margin: 0; padding: 0; }
+.m-asm-requests > li { padding: 10px 0; border-bottom: 1px solid var(--m-border, rgba(0,0,0,.08)); }
+.m-asm-requests > li:last-child { border-bottom: 0; }
+.m-asm-requests p { margin: 6px 0 2px; }
+.m-asm-grades { list-style: none; margin: 0; padding: 0; }
+.m-asm-grade { border-bottom: 1px solid var(--m-border, rgba(0,0,0,.08)); padding: 6px 0; }
+.m-asm-grade:last-child { border-bottom: 0; }
+.m-asm-grade.is-dirty { background: rgba(183,121,31,.08); }
+.m-asm-grade-row { display: flex; align-items: center; gap: 10px; }
+.m-asm-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.m-asm-name .m-pill { margin-left: 6px; }
+.m-asm-input { flex: 0 0 110px; width: 110px; height: 44px; text-align: center; }
+.m-asm-na { flex: 0 0 110px; font-size: 12px; color: var(--m-muted); text-align: center; }
+.m-asm-grade .m-icon-btn { width: 44px; height: 44px; }
+.m-asm-grade .m-icon-btn:disabled { opacity: .35; cursor: default; }
+.m-asm-history { margin: 6px 0 4px; padding: 8px 12px 8px 30px; background: var(--m-surface-2, rgba(0,0,0,.03)); border-radius: 10px; font-size: 14px; }
+.m-asm-history li { margin: 2px 0; }
+.m-asm-history small { display: block; }
+.m-asm-save { position: sticky; bottom: 0; background: var(--m-surface); border-top: 1px solid var(--m-border, rgba(0,0,0,.08)); padding: 12px 0 4px; margin-top: 8px; }
+.m-asm-save-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.m-asm-save-row .btn { min-height: 44px; }
+.m-asm-save .form-control { height: 44px; }
+@media (max-width: 767px) {
+  .m-asm-input, .m-asm-na { flex-basis: 88px; width: 88px; }
+  .m-asm-open { text-align: left; }
+  .m-asm-save { position: static; }
+  .m-asm-table td { min-width: 0 !important; }
+  .m-asm-table td > span { text-align: right; }
+}
+.m-asm-tabs { margin: 0 0 12px; }
+.m-asm-tabs .btn { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- Mural: o mesmo aviso em várias turmas do professor (etapa 7) */
+.m-bd-also-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.m-bd-also-head .btn-link { min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
+.m-bd-also { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Frases prontas no registro de aula (etapa 8) */
+.m-phrases { position: relative; }
+.m-phrase-list { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--m-border, rgba(0,0,0,.1)); border-radius: 12px; background: var(--m-surface); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.m-phrase-list button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 10px; border: 0; background: none; text-align: left; border-radius: 8px; color: inherit; }
+.m-phrase-list li.is-active button, .m-phrase-list button:hover { background: rgba(37,99,235,.08); }
+.m-phrase-list small, .m-phrase-chip small { font-size: 11px; color: var(--m-muted); }
+.m-phrase-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.m-phrase-bar .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-phrase-panel { margin-top: 6px; }
+.m-phrase-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-phrase-chip { display: inline-flex; align-items: stretch; border: 1px solid var(--m-border, rgba(0,0,0,.1)); border-radius: 22px; background: var(--m-surface); overflow: hidden; }
+.m-phrase-chip button { border: 0; background: none; color: inherit; min-height: 44px; padding: 6px 12px; text-align: left; font-size: 14px; }
+.m-phrase-chip button:hover { background: rgba(37,99,235,.08); }
+.m-phrase-chip .m-phrase-del { min-width: 44px; padding: 0; color: var(--m-muted); border-left: 1px solid var(--m-border, rgba(0,0,0,.1)); }
+.m-phrase-empty { margin: 0; font-size: 14px; color: var(--m-muted); }
+.m-phrase-text-field { flex: 1 1 360px; }
+.m-phrase-admin { list-style: none; margin: 0; padding: 0; }
+.m-phrase-admin > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--m-border, rgba(0,0,0,.08)); }
+.m-phrase-admin > li:last-child { border-bottom: 0; }
+.m-phrase-admin > li.is-off p { color: var(--m-muted); text-decoration: line-through; }
+.m-phrase-admin p { margin: 0; }
+.m-phrase-admin .btn { min-height: 44px; flex: none; }

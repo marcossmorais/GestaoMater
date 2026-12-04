@@ -5,6 +5,7 @@ namespace App\Controllers\TeacherPortal;
 use MF\Controller\Action;
 use MF\Model\Container;
 use App\Tools\Audit;
+use App\Models\TeacherStudent\Gradebook;
 
 /**
  * Portal do docente: mural da turma, avaliações/roteiro de avaliações, notas e desempenho geral da turma.
@@ -136,6 +137,10 @@ class TeacherClassController extends Action
     }
 
 
+    /**
+     * Publica o aviso na turma/disciplina e, com "alsoTo", nas outras turmas do professor (etapa 7): um aviso por
+     * turma/disciplina, todos ou nenhum. Cada uma precisa ser editável por ele; turma de outro professor = 403 + auditoria.
+     */
     public function boardPost()
     {
         if (($input = $this->input()) === null) return;
@@ -144,19 +149,34 @@ class TeacherClassController extends Action
         $text = trim((string) ($input['text'] ?? ''));
         $pinned = !empty($input['pinned']);
         $type = (string) ($input['type'] ?? 'aviso');
+        $targets = array_values(array_unique(array_merge([$disciplineClassId], array_map('intval', array_filter((array) ($input['alsoTo'] ?? []), 'is_numeric')))));
 
-        if (!$this->canEdit($disciplineClassId)) return $this->deny('aviso_turma', $disciplineClassId);
+        if (count($targets) > 30) return $this->json(['error' => 'turmas-demais'], 422);
+        foreach ($targets as $dc) {
+            if (!$this->canEdit($dc)) return $this->deny('aviso_turma', $dc);
+        }
         if ($text === '' || mb_strlen($text) > 2000) return $this->json(['error' => 'texto-invalido'], 422);
         if (!isset(\App\Models\TeacherStudent\ClassBoard::TYPES[$type])) return $this->json(['error' => 'tipo-invalido'], 422);
 
+        $Board = Container::getModel('TeacherStudent\\ClassBoard');
+        $db = \App\Connection::getDb();
+        $ids = [];
+        $current = null;
+
         try {
-            $id = Container::getModel('TeacherStudent\\ClassBoard')->post($disciplineClassId, $this->teacherId(), $text, $pinned, $type);
+            $db->beginTransaction();
+            foreach ($targets as $dc) {
+                $current = $dc;
+                $ids[] = $Board->post($dc, $this->teacherId(), $text, $pinned, $type);
+            }
+            $db->commit();
         } catch (\PDOException $e) {
-            if (strpos($e->getMessage(), 'limite-fixados') !== false) return $this->json(['error' => 'limite-fixados'], 422);
+            if ($db->inTransaction()) $db->rollBack();
+            if (strpos($e->getMessage(), 'limite-fixados') !== false) return $this->json(['error' => 'limite-fixados', 'disciplineClass' => $current], 422);
             throw $e;
         }
 
-        $this->json(['id' => $id]);
+        $this->json(['id' => $ids[0], 'ids' => $ids]);
     }
 
 
@@ -415,9 +435,7 @@ class TeacherClassController extends Action
 
         if (!$exam || !$this->canEdit($exam->discipline_class_id)) return $this->json(['error' => 'sem-permissao'], 403);
 
-        $rule = Container::getModel('Student\\StudentPerformance')->rule();
-        // quantas avaliações esta disciplina tem por bimestre (no Fund. 1 varia por disciplina)
-        $rule['perBimester'] = $Gradebook->disciplineRule($exam->discipline_class_id)['perBimester'];
+        $rule = $Gradebook->examRule($exam);
 
         $this->json([
             'exam' => ['id' => (int) $exam->id, 'value' => (float) $exam->value, 'unity' => (int) $exam->unity, 'description' => $exam->description, 'recovery' => (bool) $exam->recovery],
@@ -425,7 +443,7 @@ class TeacherClassController extends Action
             'passing' => $rule['passing'],
             'perBimester' => $rule['perBimester'],
             'students' => array_map(function ($s) use ($exam, $rule) {
-                $eligible = $this->recoveryEligible($s, $exam, $rule);
+                $eligible = Gradebook::recoveryEligible($s, $exam, $rule);
                 return [
                     'id' => (int) $s->enrollment_id,
                     'name' => $s->name,
@@ -442,22 +460,6 @@ class TeacherClassController extends Action
     }
 
 
-    /**
-     * Na recuperação só lança nota quem fechou o bimestre abaixo da média; nas demais avaliações, todos
-     */
-    private function recoveryEligible($student, $exam, array $rule)
-    {
-        if (!$exam->recovery) return true;
-
-        $b = \App\Tools\GradeSimulator::bimester(
-            $student->bimester_average === null ? null : (float) $student->bimester_average,
-            (int) $student->bimester_graded, $rule['perBimester'], null, $rule['passing']
-        );
-
-        return $b['closed'] && $b['average'] < $rule['passing'];
-    }
-
-
     public function gradesSave()
     {
         if (($input = $this->input()) === null) return;
@@ -468,27 +470,9 @@ class TeacherClassController extends Action
         if (!$exam || !$this->canEdit($exam->discipline_class_id)) return $this->deny('nota_avaliacao', $input['exam'] ?? null);
         if (!in_array((int) $exam->unity, $this->openUnits(), true)) return $this->json(['error' => 'unidade-fechada'], 422);
 
-        $rule = Container::getModel('Student\\StudentPerformance')->rule();
-        $enrolled = [];
-        foreach ($Gradebook->students($exam->id) as $s) $enrolled[(int) $s->enrollment_id] = $this->recoveryEligible($s, $exam, $rule);
-        $grades = [];
-
-        foreach ((array) ($input['grades'] ?? []) as $enrollment => $grade) {
-            $enrollment = (int) $enrollment;
-            if (!isset($enrolled[$enrollment])) return $this->json(['error' => 'aluno-fora-da-turma'], 422);
-            if (!$enrolled[$enrollment] && $grade !== null && $grade !== '') return $this->json(['error' => 'sem-recuperacao', 'student' => $enrollment], 422);
-
-            if ($grade === null || $grade === '') {
-                $grades[$enrollment] = null;
-                continue;
-            }
-
-            if (!is_numeric($grade)) return $this->json(['error' => 'nota-invalida', 'student' => $enrollment], 422);
-            $grade = round((float) $grade, 2);
-            if ($grade < 0 || $grade > (float) $exam->value + 0.001) return $this->json(['error' => 'nota-acima-do-valor', 'student' => $enrollment], 422);
-
-            $grades[$enrollment] = $grade;
-        }
+        $checked = Gradebook::validateGrades($exam, (array) ($input['grades'] ?? []), $Gradebook->students($exam->id), $Gradebook->examRule($exam));
+        if (isset($checked['error'])) return $this->json($checked, 422);
+        $grades = $checked['grades'];
 
         $db = \App\Connection::getDb();
 
@@ -589,6 +573,9 @@ class TeacherClassController extends Action
             $this->view->logDate = $date;
             $this->view->log = $DailyLog->find($classId, $date);
             $this->view->recentLogs = $DailyLog->recent($classId);
+            // planos do dia nas disciplinas do titular: vêm prontos no diário (etapa 5)
+            $this->view->dayPlans = Container::getModel('TeacherStudent\\LessonPlan')->forClassDay($classId, $date);
+            $this->view->homeroomDisciplines = Container::getModel('TeacherStudent\\Phrase')->homeroomDisciplines($classId);
         }
         $this->view->roster = $tab === 'notas' ? [] : Container::getModel('TeacherStudent\\StudentFile')->classRoster($classId, $ownIds, $unity);
         $this->view->quickNotes = \App\Models\TeacherStudent\StudentFile::QUICK_NOTES;

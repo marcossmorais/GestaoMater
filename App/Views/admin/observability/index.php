@@ -222,6 +222,42 @@ $low = function ($grade) use ($passing) {
 
             <?php } else { ?>
 
+                <?php if ($this->view->indicators) {
+                    $lvl = function ($kind, $value) { $l = \App\Tools\TeacherIndicators::level($kind, $value); return $l ? 'is-' . $l : ''; };
+                ?>
+                    <div class="card m-panel">
+                        <div class="m-panel-head"><h6>Painel dos professores</h6><small class="m-obs-note">Ano letivo ativo · toque no título da coluna para ordenar</small></div>
+                        <div class="m-obs-scroll"><table class="m-obs-table m-ind-table" data-ind-table>
+                            <thead>
+                                <tr>
+                                    <th><button type="button" data-sort="text">Professor</button></th>
+                                    <th><button type="button" data-sort="num">Chamadas</button></th>
+                                    <th><button type="button" data-sort="num">Planejamento em dia</button></th>
+                                    <th><button type="button" data-sort="num">Dias sem plano</button></th>
+                                    <th><button type="button" data-sort="num">Aulas sem registro</button></th>
+                                    <th><button type="button" data-sort="num">Notas pendentes</button></th>
+                                    <th><button type="button" data-sort="num">Dias para lançar notas</button></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($this->view->indicators as $ind) { $i = $ind['total']; ?>
+                                    <tr>
+                                        <td data-label="Professor" data-value="<?= htmlspecialchars($ind['name']) ?>"><a class="m-obs-link" href="/admin/observabilidade/professor?id=<?= (int) $ind['id'] ?>"><?= htmlspecialchars($ind['name']) ?></a></td>
+                                        <td data-label="Chamadas" data-value="<?= $i['callShare'] ?? -1 ?>" class="m-ind <?= $lvl('share', $i['callShare']) ?>"><?= obsPct($i['callShare']) ?></td>
+                                        <td data-label="Planejamento em dia" data-value="<?= $i['planShare'] ?? -1 ?>" class="m-ind <?= $lvl('share', $i['planShare']) ?>"><?= obsPct($i['planShare']) ?></td>
+                                        <td data-label="Dias sem plano" data-value="<?= (int) $i['planLate'] ?>" class="m-ind <?= $lvl('late', $i['planLate']) ?>"><?= (int) $i['planLate'] ?></td>
+                                        <td data-label="Aulas sem registro" data-value="<?= (int) $i['recordLate'] ?>" class="m-ind <?= $lvl('late', $i['recordLate']) ?>"><?= (int) $i['recordLate'] ?></td>
+                                        <td data-label="Notas pendentes" data-value="<?= (int) $i['pendingGrades'] ?>" class="m-ind <?= $lvl('late', $i['openExams']) ?>"><?= (int) $i['pendingGrades'] ?><?= $i['openExams'] ? ' <small class="m-obs-note">em ' . (int) $i['openExams'] . ' aval.</small>' : '' ?></td>
+                                        <td data-label="Dias para lançar notas" data-value="<?= $i['avgEntryDays'] ?? -1 ?>" class="m-ind <?= $lvl('days', $i['avgEntryDays']) ?>"><?= $i['avgEntryDays'] === null ? '—' : htmlspecialchars(number_format($i['avgEntryDays'], 1, ',', '')) ?></td>
+                                    </tr>
+                                <?php } ?>
+                            </tbody>
+                        </table></div>
+                        <p class="m-obs-help mb-0">Não é um índice: cada coluna vale por si. Chamadas contam os dias letivos com aula na grade até ontem (sem feriado e recesso); planejamento e registro, desde o início da sequência; dias para lançar notas = média da data da prova ao lançamento. Verde, amarelo e vermelho: 90% e 70% nas porcentagens; até 3 dias de atraso; até 7 e 14 dias para lançar notas.</p>
+                    </div>
+                    <script src="<?= asset('/assets/js/adminIndicators.js') ?>" defer></script>
+                <?php } ?>
+
                 <p class="m-obs-help">Chamadas = aulas registradas ÷ aulas previstas pela grade semanal até hoje (feriados não são descontados). Em dia: 90% ou mais e nenhuma nota pendente.</p>
 
                 <?php foreach ($summary['teachers'] as $t) {
@@ -244,6 +280,7 @@ $low = function ($grade) use ($passing) {
                             <span>Avaliações a criar: <b><?= htmlspecialchars((string) $t['missingExams']) ?></b></span>
                             <span>Aulas como substituto: <b><?= htmlspecialchars((string) $t['substitute']) ?></b></span>
                             <span>Aulas suas com troca: <b><?= htmlspecialchars((string) $t['exceptions']) ?></b></span>
+                            <a class="btn btn-primary btn-sm" href="/admin/observabilidade/professor?id=<?= (int) $t['id'] ?>"><i class="fas fa-clipboard-check mr-2"></i>Planejamento e revisão</a>
                             <button type="button" class="btn btn-light btn-sm" data-teacher-profile="<?= (int) $t['id'] ?>"><i class="fas fa-id-card mr-2"></i>Abrir perfil</button>
                             <a class="btn btn-light btn-sm" href="/admin/mural?professor=<?= (int) $t['id'] ?>"><i class="fas fa-envelope mr-2"></i>Mensagem direta</a>
                         </div>

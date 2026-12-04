@@ -11,7 +11,7 @@ class LessonPlan extends Model
 {
 
     /**
-     * Grava o plano (novo ou existente) e as atividades previstas
+     * Grava o plano (novo ou existente) e as atividades previstas. Alterar o plano o devolve para "aguardando revisão".
      *
      * @param array $data id?, disciplineClassId, teacherId, date, title, lessons, bnccCode, bnccSkill,
      *                    objectives, development, resources, assessment, homework, activities[]
@@ -34,7 +34,8 @@ class LessonPlan extends Model
             ':homework' => $data['homework'] ?: null,
         ];
 
-        $this->db->beginTransaction();
+        $own = !$this->db->inTransaction();
+        if ($own) $this->db->beginTransaction();
 
         try {
             if (!empty($data['id'])) {
@@ -42,7 +43,8 @@ class LessonPlan extends Model
                 $stmt = $this->db->prepare(
                     "UPDATE plano_aula SET fk_id_turma_disciplina = :disciplineClass, data_aula = :date, titulo = :title, quantidade_aulas = :lessons,
                         habilidade_bncc_codigo = :bnccCode, habilidade_bncc = :bnccSkill, objetivos = :objectives, desenvolvimento = :development,
-                        recursos = :resources, avaliacao = :assessment, tarefa = :homework, atualizado_em = CURRENT_TIMESTAMP
+                        recursos = :resources, avaliacao = :assessment, tarefa = :homework, atualizado_em = CURRENT_TIMESTAMP,
+                        revisao = 'aguardando', revisao_nota = NULL, revisado_por = NULL, revisado_em = NULL
                      WHERE id_plano = :id"
                 );
                 $stmt->execute($params + [':id' => $id]);
@@ -64,9 +66,9 @@ class LessonPlan extends Model
                 $activity->execute([':id' => $id, ':type' => $type]);
             }
 
-            $this->db->commit();
+            if ($own) $this->db->commit();
         } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($own && $this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
 
@@ -78,7 +80,8 @@ class LessonPlan extends Model
     {
 
         $stmt = $this->db->prepare(
-            "SELECT id_plano AS id, fk_id_turma_disciplina AS discipline_class_id, fk_id_professor AS teacher_id, fk_id_aula AS lesson_id
+            "SELECT id_plano AS id, fk_id_turma_disciplina AS discipline_class_id, fk_id_professor AS teacher_id, fk_id_aula AS lesson_id,
+                    TO_CHAR(data_aula, 'YYYY-MM-DD') AS date
              FROM plano_aula WHERE id_plano = :id"
         );
 
@@ -107,6 +110,45 @@ class LessonPlan extends Model
 
 
     /**
+     * Plano do professor para a turma/disciplina no dia que ainda não virou aula (o registro vindo da chamada se liga a ele)
+     */
+    public function openFor($teacherId, $disciplineClassId, $date)
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT id_plano AS id FROM plano_aula
+             WHERE fk_id_professor = :teacher AND fk_id_turma_disciplina = :dc AND data_aula = :date AND fk_id_aula IS NULL
+             ORDER BY id_plano LIMIT 1"
+        );
+        $stmt->execute([':teacher' => (int) $teacherId, ':dc' => (int) $disciplineClassId, ':date' => $date]);
+
+        return $stmt->fetchColumn() ?: null;
+    }
+
+
+    /**
+     * Fund. 1: planos do dia nas disciplinas do titular da turma (base do diário do dia)
+     */
+    public function forClassDay($classId, $date)
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT p.id_plano AS id, disciplina.nome_disciplina AS discipline, td.fk_id_disciplina AS discipline_id, p.titulo AS title,
+                    p.habilidade_bncc_codigo AS bncc_code, p.habilidade_bncc AS bncc_skill, p.objetivos AS objectives
+             FROM plano_aula p
+             INNER JOIN turma_disciplina td ON (p.fk_id_turma_disciplina = td.id_turma_disciplina)
+             INNER JOIN turma ON (td.fk_id_turma = turma.id_turma)
+             INNER JOIN disciplina ON (td.fk_id_disciplina = disciplina.id_disciplina)
+             WHERE td.fk_id_turma = :class AND td.fk_id_professor = turma.fk_id_professor_titular AND p.data_aula = :date
+             ORDER BY disciplina.nome_disciplina, p.id_plano"
+        );
+        $stmt->execute([':class' => (int) $classId, ':date' => $date]);
+
+        return $stmt->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
+    /**
      * Planos do professor nas turmas/disciplinas e no período informados
      *
      * @param int[] $disciplineClassIds
@@ -123,6 +165,7 @@ class LessonPlan extends Model
                     TO_CHAR(data_aula, 'YYYY-MM-DD') AS date, titulo AS title, quantidade_aulas AS lessons,
                     habilidade_bncc_codigo AS bncc_code, habilidade_bncc AS bncc_skill, objetivos AS objectives,
                     desenvolvimento AS development, recursos AS resources, avaliacao AS assessment, tarefa AS homework,
+                    revisao AS review, revisao_nota AS review_note,
                     COALESCE((SELECT string_agg(tipo, ',' ORDER BY tipo) FROM plano_aula_atividade WHERE fk_id_plano = plano_aula.id_plano), '') AS activities
              FROM plano_aula
              WHERE fk_id_professor = :teacher AND fk_id_turma_disciplina IN ($ids) AND data_aula BETWEEN :from AND :to

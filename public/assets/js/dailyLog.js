@@ -23,9 +23,18 @@
         'diario-vazio': 'Escreva o que foi trabalhado no dia.',
         'texto-muito-longo': 'Texto longo demais.',
         'codigo-bncc-invalido': 'Código BNCC inválido. Ex.: EF03MA01.',
+        'bncc-de-outra-materia': 'Há habilidade BNCC de outra matéria ou de outro ano. Use só as das suas matérias, do ano da turma.',
         'codigos-demais': `No máximo ${MAX_CODES} habilidades por dia.`,
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.',
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
+    };
+
+    // sequência (docs/PLANO_COORDENACAO.md): o servidor diz qual dia falta
+    const sequenceText = (r) => {
+        const day = r && r.pending ? r.pending.split('-').reverse().slice(0, 2).join('/') : '';
+        if (r && r.error === 'sem-planejamento') return 'Planeje este dia antes de registrar a aula.';
+        if (r && r.error === 'registro-fora-de-ordem') return `Registre antes a aula de ${day}: o registro vai dia a dia, na ordem.`;
+        return null;
     };
 
     function escapeHtml(text) {
@@ -121,8 +130,28 @@
         if (!box.contains(event.target)) results.hidden = true;
     });
 
+    // ---------- planos do dia (etapa 5): o lápis mostra as habilidades do registro para ajustar
+    const planned = $('[data-dlog-planned]');
+    if (planned) {
+        planned.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-dlog-edit]');
+            if (!button) return;
+            $('[data-dlog-bncc]').hidden = false;
+            button.remove();
+            planned.classList.add('is-editing');
+            $('[data-dlog-planned-foot]').textContent = 'Ajuste abaixo as habilidades trabalhadas de fato. Só o registro muda; o plano continua como estava.';
+            input.focus();
+        });
+    }
+
     // ---------- trocar o dia
     const text = form.querySelector('[name="text"]');
+    // etapa 8: frases prontas das disciplinas do dia (as dos planos; sem plano, as do titular)
+    if (window.MaterPhrases) {
+        let disciplines = [];
+        try { disciplines = JSON.parse(text.dataset.phraseDisciplines || '[]'); } catch (e) { disciplines = []; }
+        window.MaterPhrases.attach(text, { disciplines: () => disciplines, discipline: () => null });
+    }
     text.addEventListener('input', () => { state.dirty = true; });
 
     $('[data-dlog-date]').addEventListener('change', (event) => {
@@ -162,13 +191,13 @@
                 body: JSON.stringify(body)
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || 'falha-ao-salvar');
+            if (!response.ok) throw Object.assign(new Error(data.error || 'falha-ao-salvar'), { text: sequenceText(data) });
 
             state.dirty = false;
             try { sessionStorage.setItem('mater-diario-salvo', data.corrected ? 'Diário corrigido' : 'Diário salvo'); } catch (e) { /* sem armazenamento: só recarrega */ }
             window.location.href = link(body.date);
         } catch (e) {
-            toast(errors[e.message] || errors['falha-ao-salvar'], 'error');
+            toast(e.text || errors[e.message] || errors['falha-ao-salvar'], 'error');
             state.saving = false;
             button.disabled = false;
         }

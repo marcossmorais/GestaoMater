@@ -737,6 +737,9 @@ class TeacherPortalController extends Action
 
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date) || $date > date('Y-m-d')) return $fail('data-invalida');
 
+        // sequência: só registra dia planejado, na ordem (o substituto cobre o titular e fica de fora da trava)
+        if ($class->substitute_from === null && ($this->recordBlocked(Container::getModel('TeacherStudent\\PlanSequence')->unitForClass($classId), $date))) return;
+
         $text = trim(str_replace("\r\n", "\n", (string) ($input['text'] ?? '')));
         if ($text === '') return $fail('diario-vazio');
         if (mb_strlen($text) > \App\Models\TeacherStudent\DailyLog::MAX_TEXT) return $fail('texto-muito-longo');
@@ -748,6 +751,12 @@ class TeacherPortalController extends Action
             $codes[$code] = $code;
         }
         if (count($codes) > \App\Models\TeacherStudent\DailyLog::MAX_CODES) return $fail('codigos-demais');
+        // cada habilidade tem de ser de uma disciplina do titular, do ano da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
+        $homeroomDisciplines = $Bncc->homeroomDisciplineNames($classId);
+        foreach ($codes as $code) {
+            if (!$Bncc->belongs($code, \App\Models\TeacherStudent\DailyAttendance::STAGE, (int) $class->series_acronym, $homeroomDisciplines)) return $fail('bncc-de-outra-materia');
+        }
 
         $corrected = $DailyLog->find($classId, $date) !== null;
 
@@ -783,9 +792,29 @@ class TeacherPortalController extends Action
         }
 
         $query = mb_substr((string) ($_GET['q'] ?? ''), 0, 80);
-        $skills = Container::getModel('TeacherStudent\\Bncc')->search($query, \App\Models\TeacherStudent\DailyAttendance::STAGE, (int) $class->series_acronym, '');
+        // só as habilidades das disciplinas do titular, do ano da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
+        $skills = $Bncc->search($query, \App\Models\TeacherStudent\DailyAttendance::STAGE, (int) $class->series_acronym, $Bncc->homeroomDisciplineNames($class->class_id));
 
         echo json_encode(['skills' => $skills], JSON_UNESCAPED_UNICODE);
+    }
+
+
+    /**
+     * Notificações da coordenação (revisão do planejamento, chamada de atenção); abrir a página marca todas como lidas
+     */
+    public function notifications()
+    {
+
+        if (!isset($_SESSION)) session_start();
+
+        $Notification = Container::getModel('Teacher\\Notification');
+        $teacherId = (int) $_SESSION['Teacher']['id'];
+
+        $this->view->notifications = $Notification->recent($teacherId, 100);
+        $Notification->markAllRead($teacherId);
+
+        $this->render('notifications', 'TeacherPortalLayout', 'teacherPortal');
     }
 
 
@@ -855,8 +884,16 @@ class TeacherPortalController extends Action
         $date = trim($input['date'] ?? '') ?: date('Y-m-d');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > date('Y-m-d')) return $fail('data-invalida');
 
+        // sequência: só registra dia planejado, na ordem
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        foreach ($targets as $target) {
+            if ($this->recordBlocked($Sequence->unitFor($target->discipline_class_id), $date)) return;
+        }
+
         $bnccCode = strtoupper(preg_replace('/\s+/', '', (string) ($input['bnccCode'] ?? '')));
         if ($bnccCode !== '' && !preg_match(\App\Models\TeacherStudent\Lesson::BNCC_CODE, $bnccCode)) return $fail('codigo-bncc-invalido');
+        // a habilidade é da disciplina (de uma delas, se a aula vale para várias) e do ano/segmento da turma
+        if ($bnccCode !== '' && !Container::getModel('TeacherStudent\\Bncc')->belongsToAny($bnccCode, $targets)) return $fail('bncc-de-outra-materia');
 
         $bnccSkill = trim((string) ($input['bnccSkill'] ?? ''));
         $notes = trim((string) ($input['notes'] ?? ''));
@@ -901,11 +938,14 @@ class TeacherPortalController extends Action
                     'reason' => $reason,
                 ]);
             }
-            // aula dada a partir de um plano do próprio professor, na mesma turma/disciplina
+            // aula dada a partir de um plano do próprio professor, na mesma turma/disciplina; sem plano escolhido (vindo
+            // da chamada), liga ao plano do dia. Só liga: o conteúdo do plano não muda com o registro.
             $Plan = Container::getModel('TeacherStudent\\LessonPlan');
             $plan = $Plan->find((int) ($input['plan'] ?? 0));
             if ($plan && (int) $plan->teacher_id === $teacherId && (int) $plan->discipline_class_id === (int) $targets[0]->discipline_class_id) {
                 $Plan->markGiven($plan->id, $ids[0]);
+            } elseif (!$plan && ($open = $Plan->openFor($teacherId, $targets[0]->discipline_class_id, $date))) {
+                $Plan->markGiven($open, $ids[0]);
             }
 
             $db->commit();
@@ -923,6 +963,20 @@ class TeacherPortalController extends Action
             'formattedDate' => date('d/m/Y', strtotime($date)),
             'isoDate' => $date,
         ]);
+    }
+
+
+    /**
+     * Regra da sequência para registrar a aula; se bloquear, responde 422 com o dia pendente e retorna true
+     */
+    private function recordBlocked($unit, $date)
+    {
+        $blocked = Container::getModel('TeacherStudent\\PlanSequence')->recordBlocker($unit, $date);
+        if (!$blocked) return false;
+
+        http_response_code(422);
+        echo json_encode($blocked);
+        return true;
     }
 
 

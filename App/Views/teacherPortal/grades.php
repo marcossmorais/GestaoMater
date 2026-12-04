@@ -18,11 +18,13 @@ require __DIR__ . '/components/classCards.php';
 
                 <div class="m-page-head">
                     <div>
-                        <h5>Notas</h5>
+                        <h5>Avaliações</h5>
                         <p>Por bimestre: 1ª, 2ª e 3ª avaliação, de 0 a 10. Média abaixo de 7 vai para a recuperação.</p>
                     </div>
                     <span class="m-pill m-pill-info"><?= max($openUnits) ?>º bimestre aberto</span>
                 </div>
+
+                <?php $assessmentTab = 'notas'; require __DIR__ . '/components/assessmentTabs.php'; ?>
 
                 <?php if (count($disciplineClasses) === 0) { ?>
                     <div class="card m-panel m-empty">

@@ -18,7 +18,7 @@ require __DIR__ . '/components/classCards.php';
                 <div class="m-page-head">
                     <div>
                         <h5>Mural da turma</h5>
-                        <p>Avisos para os alunos. Fixe até 3 no topo do mural da turma.</p>
+                        <p>Avisos para os alunos. Fixe até 3 no topo do mural da turma. Dá para publicar o mesmo aviso em várias turmas suas de uma vez.</p>
                     </div>
                 </div>
 
@@ -75,6 +75,14 @@ require __DIR__ . '/components/classCards.php';
                         <span class="m-att-label">Disciplina</span>
                         <select class="form-control" name="disciplineClass" data-bd-discipline></select>
                     </label>
+                    <!-- etapa 7: o mesmo aviso em outras turmas do professor (só as dele; o servidor confere) -->
+                    <div class="m-att-field" data-bd-also-field hidden>
+                        <div class="m-bd-also-head">
+                            <span class="m-att-label">Publicar também em</span>
+                            <button type="button" class="btn btn-link btn-sm" data-bd-also-all>Marcar todas</button>
+                        </div>
+                        <div class="m-att-subjects m-bd-also" data-bd-also role="group" aria-label="Outras turmas suas"></div>
+                    </div>
                     <div class="m-post-form-actions">
                         <div class="custom-control custom-switch">
                             <input type="checkbox" class="custom-control-input" id="bdPinned" name="pinned">

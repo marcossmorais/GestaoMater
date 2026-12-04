@@ -137,6 +137,7 @@ class AdminController extends Action
         $this->view->unitControlCurrent = $Settings->unitControlCurrent();
         $this->view->currentStatusRematrium = $Settings->currentStatusRematrium();
         $this->view->registrationControlOptions = $Settings->registrationControlOptions();
+        $this->view->planningLock = $Settings->planningLock();
         $this->view->data = $Admin->dataGeneral();
         $this->view->availableSex = $Admin->availableSex();
         $this->view->pcd = $Admin->pcd();
@@ -241,6 +242,13 @@ class AdminController extends Action
         $Settings->__set('fk_id_control_rematrug', $_POST['controlRematrug']);
 
         $Settings->update();
+
+        // trava do planejamento em sequência: liga/desliga e data a partir da qual vale
+        if (isset($_POST['planningLock'])) {
+            $since = (string) ($_POST['planningSince'] ?? '');
+            $valid = \DateTime::createFromFormat('!Y-m-d', $since);
+            $Settings->updatePlanningLock($_POST['planningLock'] === '1', $valid && $valid->format('Y-m-d') === $since ? $since : null);
+        }
     }
 
 

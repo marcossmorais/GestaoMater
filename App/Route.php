@@ -71,6 +71,68 @@ class Route extends Bootstrap
 			'action' => 'bulletin'
 		);
 
+		// Página do professor: planejamento com revisão (aprovar, pendência, editar) e chamada de atenção
+		$routes['adminObservabilityTeacher'] = array(
+			'route' => '/admin/observabilidade/professor',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'teacher'
+		);
+
+		// área de avaliações da coordenação (etapa 6): roteiro, dia da prova e notas
+		$routes['adminAssessments'] = array(
+			'route' => '/admin/avaliacoes',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'index'
+		);
+
+		$routes['adminAssessmentExam'] = array(
+			'route' => '/admin/avaliacoes/avaliacao',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'exam'
+		);
+
+		$routes['adminAssessmentGradesSave'] = array(
+			'route' => '/admin/avaliacoes/notas/salvar',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'gradesSave',
+			'method' => 'POST'
+		);
+
+		$routes['adminAssessmentRequest'] = array(
+			'route' => '/admin/avaliacoes/solicitar',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'request',
+			'method' => 'POST'
+		);
+
+		$routes['adminPlanReview'] = array(
+			'route' => '/admin/observabilidade/professor/plano/revisar',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'review',
+			'method' => 'POST'
+		);
+
+		$routes['adminPlanApproveMany'] = array(
+			'route' => '/admin/observabilidade/professor/plano/aprovar-todos',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'approveMany',
+			'method' => 'POST'
+		);
+
+		$routes['adminPlanEdit'] = array(
+			'route' => '/admin/observabilidade/professor/plano/editar',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'edit',
+			'method' => 'POST'
+		);
+
+		$routes['adminTeacherNotify'] = array(
+			'route' => '/admin/observabilidade/professor/notificar',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'notify',
+			'method' => 'POST'
+		);
+
 		$routes['adminFaceBook'] = array(
 			'route' => '/admin/carometro',
 			'controller' => 'Admin\\AdminObservabilityController',
@@ -1131,11 +1193,40 @@ class Route extends Bootstrap
 			'method' => 'POST'
 		);
 
+		$routes['lessonPlanDaySaveTeacherPortal'] = array(
+			'route' => '/portal-docente/planejamento/dia',
+			'controller' => 'TeacherPortal\\TeacherPlanningController',
+			'action' => 'planDaySave',
+			'method' => 'POST'
+		);
+
 		$routes['lessonPlanDeleteTeacherPortal'] = array(
 			'route' => '/portal-docente/planejamento/excluir',
 			'controller' => 'TeacherPortal\\TeacherPlanningController',
 			'action' => 'planDelete',
 			'method' => 'POST'
+		);
+
+		// dia letivo sem aula (passeio, evento): conta como planejado e registrado na sequência
+		$routes['noClassSaveTeacherPortal'] = array(
+			'route' => '/portal-docente/planejamento/sem-aula',
+			'controller' => 'TeacherPortal\\TeacherPlanningController',
+			'action' => 'noClassSave',
+			'method' => 'POST'
+		);
+
+		$routes['noClassDeleteTeacherPortal'] = array(
+			'route' => '/portal-docente/planejamento/sem-aula/excluir',
+			'controller' => 'TeacherPortal\\TeacherPlanningController',
+			'action' => 'noClassDelete',
+			'method' => 'POST'
+		);
+
+		// notificações do professor (sininho): revisão do planejamento e chamada de atenção da coordenação
+		$routes['teacherNotifications'] = array(
+			'route' => '/portal-docente/notificacoes',
+			'controller' => 'TeacherPortal\\TeacherPortalController',
+			'action' => 'notifications'
 		);
 
 		$routes['lessonSaveTeacherPortal'] = array(
@@ -1240,6 +1331,54 @@ class Route extends Bootstrap
 			'route' => '/portal-docente/aluno/observacao',
 			'controller' => 'TeacherPortal\TeacherClassController',
 			'action' => 'studentNoteSave',
+			'method' => 'POST'
+		);
+
+		// frases prontas do registro de aula (etapa 8)
+		$routes['teacherPhrases'] = array(
+			'route' => '/portal-docente/frases',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'phrases'
+		);
+
+		$routes['teacherPhraseSave'] = array(
+			'route' => '/portal-docente/frases/salvar',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'save',
+			'method' => 'POST'
+		);
+
+		$routes['teacherPhraseDelete'] = array(
+			'route' => '/portal-docente/frases/excluir',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'delete',
+			'method' => 'POST'
+		);
+
+		$routes['teacherPhraseUsed'] = array(
+			'route' => '/portal-docente/frases/usar',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'used',
+			'method' => 'POST'
+		);
+
+		$routes['adminPhrases'] = array(
+			'route' => '/admin/frases',
+			'controller' => 'Admin\\AdminPhraseController',
+			'action' => 'index'
+		);
+
+		$routes['adminPhraseSave'] = array(
+			'route' => '/admin/frases/salvar',
+			'controller' => 'Admin\\AdminPhraseController',
+			'action' => 'save',
+			'method' => 'POST'
+		);
+
+		$routes['adminPhraseToggle'] = array(
+			'route' => '/admin/frases/ativar',
+			'controller' => 'Admin\\AdminPhraseController',
+			'action' => 'toggle',
 			'method' => 'POST'
 		);
 

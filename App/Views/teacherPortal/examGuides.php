@@ -15,10 +15,12 @@ require __DIR__ . '/components/classCards.php';
 
             <div class="m-page-head">
                 <div>
-                    <h5>Roteiro de Avaliações</h5>
-                    <p>Escolha a turma, o bimestre e a avaliação. Ao salvar, a coordenação recebe e o aluno vê no mural.</p>
+                    <h5>Avaliações</h5>
+                    <p>Escolha a turma, o bimestre e a avaliação; marque o dia da prova e escreva o roteiro. Ao salvar, a coordenação recebe e o aluno vê no mural.</p>
                 </div>
             </div>
+
+            <?php $assessmentTab = 'roteiros'; require __DIR__ . '/components/assessmentTabs.php'; ?>
 
             <?php if (!$classesJson) { ?>
 

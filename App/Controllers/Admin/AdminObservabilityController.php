@@ -26,6 +26,8 @@ class AdminObservabilityController extends Action
         $this->load($Observability, $filters);
 
         $this->view->tab = in_array($_GET['aba'] ?? '', self::TABS, true) ? $_GET['aba'] : 'turmas';
+        // painel de indicadores dos professores (ano letivo ativo; não depende dos filtros de período)
+        $this->view->indicators = $this->view->tab === 'professores' ? Container::getModel('Admin\\TeacherIndicators')->forTeachers() : [];
 
         $this->render('observability/index', 'AdminLayout');
     }
