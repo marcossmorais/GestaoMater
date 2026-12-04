@@ -105,8 +105,8 @@ class Dashboard extends Model
     {
         $pcts = [];
         foreach ($teachers as $t) {
-            if (isset($t['total']['planPct']) && $t['total']['planPct'] !== null) {
-                $pcts[] = (float) $t['total']['planPct'];
+            if (isset($t['total']['planShare']) && $t['total']['planShare'] !== null) {
+                $pcts[] = (float) $t['total']['planShare'];
             }
         }
 
