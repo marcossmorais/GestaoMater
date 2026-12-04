@@ -1,0 +1,41 @@
+# Plano — Coordenação: planejamento, registro, observabilidade e avaliações
+
+Decisões combinadas com o cliente em 03/12/2026. Cada etapa vira um PR. Coordenador e Administrador fazem tudo
+o que está aqui (nenhuma rota `'role' => 'principal'`).
+
+## Regras de base
+
+- **Dia letivo**: segunda a sexta, dentro do período letivo (`periodo_letivo.data_inicio`–`data_fim`), sem feriado
+  nem recesso no cronograma (da escola ou da turma). Fonte única: `App/Models/GeneralManagement/SchoolDays.php`.
+- **Cronograma** (`evento_escolar`) é um só: sem turma = escola toda; com turma = só aquela turma.
+- **Cores do dia** (o card inteiro, borda fina, eventos dentro com borda branca), por prioridade:
+  feriado vermelho (também no sábado/domingo) › recesso verde claro › início/fim do ano letivo ciano ›
+  avaliação laranja › evento/reunião/outro roxo › sábado e domingo azul › dia letivo cinza.
+  Fora do ano letivo: sem cor.
+
+## Etapas
+
+1. **Cronograma: cores e dias letivos** — card do dia inteiro colorido; início/fim do ano automáticos pelo período letivo;
+   `SchoolDays` classifica cada data (base das etapas seguintes). Semana de avaliação = evento "Avaliação" com início e fim.
+2. **Planejamento e registro em sequência**
+   - Planeja o dia D da turma/disciplina só se todos os dias letivos anteriores com aula dela já tiverem plano.
+   - Registra a aula do dia D só se houver plano do dia D e o dia letivo anterior já estiver registrado.
+   - Feriado/recesso não precisam de plano. "Sem aula neste dia" (com motivo) conta como preenchido.
+   - Especialista: plano e registro por turma (cada turma tem sua sequência); botão "copiar plano para outras turmas".
+   - Polivalente (Fund. 1): um planejamento e um registro por dia para a turma, com todas as disciplinas do dia.
+   - Editar sempre pode; excluir só o último da sequência. Quem entra no meio do ano começa na data da atribuição.
+   - Configuração do admin **"Travar sequência"** (liga/desliga) para a fase de apresentação; em produção fica fixa.
+3. **Revisão do planejamento e notificações** — coordenação aprova ✔, abre pendência ⚠ (texto) ou edita ✏ o plano;
+   o professor recebe notificação no sininho (fora do mural). Chamada de atenção: atraso no planejamento, no registro,
+   nas notas, ou texto livre. Professor alterou plano aprovado → volta a "aguardando revisão". Tudo auditado.
+4. **Observabilidade** — Professores › professor: resumo, planejamento (calendário dele com revisão), registro de aulas,
+   notas/boletins, notificações. Turmas › turma: professores e alunos (perfil igual ao do professor). Painel do professor
+   com indicadores (não é índice): % de chamadas feitas, % de planejamento em dia, dias de atraso no planejamento e no
+   registro, prazo médio para lançar notas.
+5. **Registro de aula pré-preenchido** — após a chamada, cards compactos do plano do dia (disciplinas, BNCC, objetivos,
+   atividades) travados; caneta libera edição. Professor escreve o resumo/observações. Editar no registro não altera o plano.
+6. **Área de avaliações** (unifica roteiro, dias de prova e notas) — professor envia roteiro, marca dias de avaliação e
+   lança notas. Coordenação vê quem lançou, solicita alteração ou altera a nota; cada alteração grava quem, de quem, quando.
+   Ícone "i" mostra o histórico das últimas edições.
+7. **Mural** — professor seleciona várias turmas, só as dele (o servidor já recusa turma que não é dele).
+8. **Frases prontas** no registro (depois): pesquisar abordagem; sugestões ao digitar, filtradas pelas disciplinas do dia.
