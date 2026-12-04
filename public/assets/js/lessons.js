@@ -9,7 +9,7 @@
     const $ = (sel) => root.querySelector(sel);
     const $$ = (sel) => Array.from(root.querySelectorAll(sel));
 
-    const steps = { pick: $('[data-ls-step="pick"]'), form: $('[data-ls-step="form"]'), plan: $('[data-ls-step="plan"]'), done: $('[data-ls-step="done"]') };
+    const steps = { pick: $('[data-ls-step="pick"]'), form: $('[data-ls-step="form"]'), plan: $('[data-ls-step="plan"]'), day: $('[data-ls-step="day"]'), done: $('[data-ls-step="done"]') };
     const form = steps.form;
     const saveButton = $('[data-ls-save]');
 
@@ -39,7 +39,7 @@
 
     function show(step) {
         Object.keys(steps).forEach((k) => { steps[k].hidden = k !== step; });
-        document.body.classList.toggle('m-att-marking', step === 'form' || step === 'plan');
+        document.body.classList.toggle('m-att-marking', step === 'form' || step === 'plan' || step === 'day');
         window.scrollTo(0, 0);
     }
 

@@ -283,6 +283,28 @@ require __DIR__ . '/components/classCards.php';
                 </div>
             </form>
 
+            <!-- Fund. 1: plano do dia do titular, com as matérias do dia (um tema por matéria marcada) -->
+            <form data-ls-step="day" hidden novalidate>
+                <div class="m-att-head">
+                    <button type="button" class="m-icon-btn" data-day-back aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
+                    <div class="m-att-head-title">
+                        <h5 data-day-title>Plano do dia</h5>
+                        <p>Marque as matérias do dia e escreva o tema de cada uma. O resto é opcional.</p>
+                    </div>
+                </div>
+                <div class="card m-att-toolbar m-att-subjects">
+                    <span class="m-att-label">Matérias do dia</span>
+                    <div class="m-att-subjects-list" data-day-subjects></div>
+                </div>
+                <div data-day-blocks></div>
+                <div class="m-att-bar">
+                    <div class="m-att-bar-count"><span class="m-att-count" data-day-hint>Todas as matérias marcadas precisam de tema</span></div>
+                    <button type="submit" class="btn btn-primary m-att-save" data-day-save>
+                        <i class="fas fa-check mr-2"></i><span>Salvar plano do dia</span>
+                    </button>
+                </div>
+            </form>
+
             <!-- Passo 3: confirmação -->
             <div data-ls-step="done" hidden>
                 <div class="card m-att-done">

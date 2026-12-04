@@ -74,6 +74,16 @@ class Bncc extends Model
 
 
     /**
+     * O código é desta disciplina e desta turma? (plano do dia do Fund. 1: uma habilidade por matéria)
+     */
+    public function belongs($code, $stage, $series, $discipline)
+    {
+        $components = self::COMPONENTS[self::normalize($discipline)][$stage === 'medio' ? 'EM' : 'EF'] ?? [];
+        return self::fits((string) $code, $stage, (int) $series, $components);
+    }
+
+
+    /**
      * @param string $stage      curso.etapa da turma ('iniciais', 'medio'…)
      * @param int    $series     série/ano da turma (Anos Iniciais: 1 a 5)
      * @param string $discipline nome da disciplina

@@ -1967,3 +1967,12 @@ html body .m-obs-table td.m-ind[class*="is-"] { color: var(--ind); font-weight: 
 .m-dlog-plan { border: 1px solid var(--m-border, rgba(0,0,0,.08)); border-radius: 12px; padding: 10px 12px; }
 .m-dlog-plan strong { display: block; font-size: 13px; color: var(--m-muted); text-transform: uppercase; letter-spacing: .02em; }
 .m-dlog-plan p { margin: 2px 0 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- Plano do dia do titular do Fund. 1 */
+.m-day-subject { margin-top: 12px; border-left: 4px solid var(--m-primary) !important; }
+.m-day-legend { font-size: 15px; font-weight: 700; margin: 0 0 6px; width: auto; }
+.m-day-subject .m-day-title { flex: 1 1 260px; }
+.m-day-subject .m-day-lessons { flex: 0 0 120px; }
+.m-cal-day-plans { list-style: none; margin: 6px 0 0; padding: 0; }
+.m-cal-day-plans > li { padding: 4px 0; border-bottom: 1px dashed var(--m-border, rgba(0,0,0,.08)); }
+.m-cal-day-plans > li:last-child { border-bottom: 0; }

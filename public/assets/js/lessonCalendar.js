@@ -28,6 +28,9 @@
         'dia-ja-planejado': 'Este dia já tem plano ou aula registrada.',
         'dia-ja-marcado': 'Este dia já está marcado como sem aula.',
         'data-fora-do-periodo': 'A data está fora do ano letivo.',
+        'materias-obrigatorias': 'Marque pelo menos uma matéria do dia.',
+        'materias-repetidas': 'Uma matéria apareceu duas vezes. Recarregue a página.',
+        'bncc-de-outra-materia': 'A habilidade BNCC é de outra matéria. Escolha uma habilidade desta matéria.',
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.',
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
     };
@@ -35,7 +38,9 @@
     // erro do servidor com o dia que falta (planejamento-fora-de-ordem)
     function errorText(e) {
         if (e.message === 'planejamento-fora-de-ordem' && e.pending) return `Planeje antes o dia ${short(e.pending)}: o planejamento vai dia a dia, na ordem.`;
-        return errors[e.message] || errors['falha-ao-salvar'];
+        const text = errors[e.message] || errors['falha-ao-salvar'];
+        const subject = e.subject && classOf(e.subject);
+        return subject ? `${subject.discipline}: ${text}` : text;
     }
 
     async function post(url, body) {
@@ -45,7 +50,7 @@
             body: JSON.stringify(body)
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw Object.assign(new Error(result.error || 'falha-ao-salvar'), { pending: result.pending });
+        if (!response.ok) throw Object.assign(new Error(result.error || 'falha-ao-salvar'), { pending: result.pending, subject: result.subject });
         return result;
     }
 
@@ -101,6 +106,8 @@
     // ---------- Sequência: o professor planeja e registra dia a dia, na ordem
     const locked = () => state.data.sequence && state.data.sequence.enabled;
     const unitOf = (dc) => (state.data.sequence.units || []).find((u) => u.dcs.includes(dc));
+    // Fund. 1: o titular planeja o dia da turma (todas as matérias dele num plano só)
+    const homeroomOf = (dc) => (state.data.sequence.units || []).find((u) => u.homeroom && u.dcs.includes(dc));
     function noClassOf(dc, date) {
         const unit = unitOf(dc);
         return state.data.noClass.find((n) => n.date === date && (n.dc === dc || (n.dc === null && unit && unit.homeroom && n.classId === unit.classId)));
@@ -278,7 +285,7 @@
             ${exception}`;
     }
 
-    function planDetails(p) {
+    function planDetails(p, homeroom) {
         const activities = p.activities.map((a) => config.activities[a] || a);
         return `
             ${p.bnccCode || p.bnccSkill ? `<p><span class="m-lesson-code-tag">${escapeHtml(p.bnccCode || 'BNCC')}</span> ${escapeHtml(p.bnccSkill || '')}</p>` : ''}
@@ -288,11 +295,11 @@
             ${detail('Recursos', p.resources)}
             ${detail('Como avaliar', p.assessment)}
             ${detail('Tarefa de casa', p.homework)}
-            <div class="m-plan-actions">
+            ${homeroom ? '' : `<div class="m-plan-actions">
                 <button type="button" class="btn btn-light" data-cal-action="plan-edit" data-id="${p.id}"><i class="fas fa-pen mr-2"></i>Editar</button>
                 <button type="button" class="btn btn-light" data-cal-action="plan-copy" data-id="${p.id}"><i class="fas fa-copy mr-2"></i>Copiar para outra turma ou data</button>
                 <button type="button" class="btn btn-light" data-cal-action="plan-delete" data-id="${p.id}"><i class="fas fa-trash mr-2"></i>Excluir</button>
-            </div>`;
+            </div>`}`;
     }
 
     // Uma linha por aula do dia: juntas a aula do horário, o plano e o registro
@@ -304,18 +311,62 @@
             return i < 0 ? null : list.splice(i, 1)[0];
         };
         const entries = items.slots.map((s) => ({ dc: s.dc, slot: s, plan: take(plans, s.dc), lesson: take(lessons, s.dc) }));
-        // titular do Fund. 1 sem horário das disciplinas de base: uma linha para o dia da turma
-        const wd = weekday(parse(date));
-        (state.data.sequence.units || []).filter((u) => u.homeroom && wd <= 5 && (!state.filter || u.dcs.includes(state.filter))).forEach((u) => {
-            const dcs = u.dcs.filter((dc) => !entries.some((e) => e.dc === dc));
-            if (dcs.length === u.dcs.length && !plans.some((p) => dcs.includes(p.dc)) && !lessons.some((l) => dcs.includes(l.dc))) {
-                entries.push({ dc: dcs[0], slot: null, plan: null, lesson: null });
-            }
-        });
         // reposição ou troca: aula ou plano fora do horário fixo
         lessons.forEach((l) => entries.push({ dc: l.dc, slot: null, plan: take(plans, l.dc), lesson: l }));
         plans.forEach((p) => entries.push({ dc: p.dc, slot: null, plan: p, lesson: null }));
-        return entries;
+        // matérias do titular do Fund. 1 aparecem no cartão do dia da turma
+        return entries.filter((e) => !homeroomOf(e.dc));
+    }
+
+    // Fund. 1: um cartão por turma do titular, com o plano do dia (todas as matérias) e o atalho do diário do dia
+    function homeroomUnits(date, items) {
+        const wd = weekday(parse(date));
+        return (state.data.sequence.units || []).filter((u) => u.homeroom && (!state.filter || u.dcs.includes(state.filter))
+            && (wd <= 5 || items.plans.some((p) => u.dcs.includes(p.dc))));
+    }
+
+    function homeroomCard(unit, date, items) {
+        const c = classOf(unit.dcs[0]) || {};
+        const plans = items.plans.filter((p) => unit.dcs.includes(p.dc));
+        const noClass = !plans.length ? noClassOf(unit.dcs[0], date) : null;
+        const status = noClass ? 'noclass' : plans.length ? 'plan' : date < config.today ? 'missing' : 'open';
+        const label = { noclass: 'Sem aula', plan: 'Dia planejado', missing: 'Sem plano', open: 'Sem plano' }[status];
+        const waitPlan = !plans.length && !noClass ? planBlocker(unit.dcs[0], date) : null;
+
+        const actions = [];
+        if (plans.length) {
+            if (date <= config.today) actions.push(`<a class="btn btn-primary" href="/portal-docente/turma?id=${unit.classId}&ver=diario&data=${date}"><i class="fas fa-book-open mr-2"></i>Diário do dia</a>`);
+            actions.push(`<button type="button" class="btn btn-light" data-cal-action="day-plan" data-class="${unit.classId}"><i class="fas fa-pen mr-2"></i>Editar o plano do dia</button>`);
+        } else if (noClass) {
+            actions.push(`<button type="button" class="btn btn-light" data-cal-action="noclass-undo" data-id="${noClass.id}"><i class="fas fa-undo mr-2"></i>Desfazer "sem aula"</button>`);
+        } else if (!waitPlan) {
+            actions.push(`<button type="button" class="btn btn-primary" data-cal-action="day-plan" data-class="${unit.classId}"><i class="fas fa-pen mr-2"></i>Planejar o dia</button>`);
+            actions.push(`<button type="button" class="btn btn-light" data-cal-action="noclass" data-dc="${unit.dcs[0]}"><i class="fas fa-ban mr-2"></i>Sem aula neste dia</button>`);
+        }
+
+        const list = plans.map((p) => `
+            <li>
+                <b>${escapeHtml((classOf(p.dc) || {}).discipline || '')}</b> ${escapeHtml(p.title)} ${reviewTag(p)}
+                ${p.review === 'pendencia' && p.reviewNote ? `<p class="m-cal-review-note"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>Coordenação: ${escapeHtml(p.reviewNote)} <small>(edite o plano do dia para corrigir)</small></p>` : ''}
+                <details class="m-cal-more-info"><summary>Ver plano</summary>${planDetails(p, true)}</details>
+            </li>`).join('');
+
+        return `
+            <li class="m-cal-entry is-${status === 'plan' ? 'plan' : status}">
+                <div class="m-cal-entry-time"><span>Dia da turma</span></div>
+                <div class="m-cal-entry-body">
+                    <div class="m-cal-entry-head">
+                        <span class="m-att-class-badge m-badge-sm">${escapeHtml(c.label || '')}</span>
+                        <strong>Fund. 1 · plano do dia</strong>
+                        <span class="m-cal-status"><i class="fas ${statuses[status === 'plan' ? 'plan' : status][1]}" aria-hidden="true"></i>${label}</span>
+                    </div>
+                    ${list ? `<ul class="m-cal-day-plans">${list}</ul>` : ''}
+                    ${noClass ? `<p class="m-cal-entry-theme">${escapeHtml(noClass.reason)}</p>` : ''}
+                    ${waitPlan ? `<p class="m-cal-wait"><i class="fas fa-lock mr-1" aria-hidden="true"></i>Planeje antes o dia ${short(waitPlan)}.
+                        <button type="button" class="btn btn-light btn-sm" data-cal-goto="${waitPlan}">Ir para ${short(waitPlan)}</button></p>` : ''}
+                    ${actions.length ? `<div class="m-plan-actions">${actions.join('')}</div>` : ''}
+                </div>
+            </li>`;
     }
 
     const statuses = {
@@ -391,6 +442,9 @@
         const items = dayItems(date);
         const dayName = date === config.today ? 'Hoje' : weekdays[weekday(day) - 1];
         const entries = dayEntries(date, items);
+        const homerooms = homeroomUnits(date, items);
+        const cards = homerooms.map((u) => homeroomCard(u, date, items)).join('') + entries.map((entry) => entryCard(entry, date)).join('');
+        const total = entries.length + homerooms.length;
 
         const events = items.events.map((e) => `<li>${pill('event', eventTypes[e.type] || 'Evento')} ${escapeHtml(e.title)}</li>`).join('');
         const exams = items.exams.map((e) => `<li>${pill('exam', 'Avaliação')} ${escapeHtml(classLabel(e.dc))}: ${escapeHtml(e.description)}</li>`).join('');
@@ -401,8 +455,8 @@
                 <button type="button" class="btn btn-light" data-cal-action="plan-new"><i class="fas fa-plus mr-2"></i>Planejar outra aula</button>
             </div>
             ${events || exams ? `<ul class="m-cal-notes">${events}${exams}</ul>` : ''}
-            ${entries.length ? `<ul class="m-cal-entries">${entries.map((entry) => entryCard(entry, date)).join('')}</ul>` : ''}
-            ${!entries.length && !events && !exams ? '<div class="m-empty">Nenhuma aula neste dia.</div>' : ''}`;
+            ${total ? `<ul class="m-cal-entries">${cards}</ul>` : ''}
+            ${!total && !events && !exams ? '<div class="m-empty">Nenhuma aula neste dia.</div>' : ''}`;
     }
 
     function renderFilter() {
@@ -512,8 +566,9 @@
         switch (button.dataset.calAction) {
             case 'lesson-new': return diary.openLesson(dc, state.selected);
             case 'lesson-from-plan': { const plan = planOf(id); return diary.openLesson(plan.dc, plan.date, plan); }
-            case 'plan-new': return openPlan({ dc: dc || state.filter, date: state.selected });
-            case 'plan-edit': return openPlan(planOf(id));
+            case 'day-plan': return openDay(parseInt(button.dataset.class, 10), state.selected);
+            case 'plan-new': { const unit = homeroomOf(dc || state.filter); return unit ? openDay(unit.classId, state.selected) : openPlan({ dc: dc || state.filter, date: state.selected }); }
+            case 'plan-edit': { const plan = planOf(id); const unit = homeroomOf(plan.dc); return unit ? openDay(unit.classId, plan.date) : openPlan(plan); }
             case 'plan-copy': { const plan = planOf(id); return openPlan(Object.assign({}, plan, { id: null, given: false }), true); }
             case 'plan-delete': return removePlan(id);
             case 'noclass': return markNoClass(dc, state.selected);
@@ -677,6 +732,143 @@
             toast(errorText(e), 'error');
         } finally {
             planState.saving = false;
+            save.disabled = false;
+        }
+    });
+
+    // ---------- Plano do dia do titular (Fund. 1): matérias do dia marcadas, um tema para cada
+    const dayForm = $('[data-ls-step="day"]');
+    const dayState = { classId: 0, date: null, dcs: [], checked: new Set(), activities: {}, saving: false };
+    const PLAN_TEXT = [['objectives', 'Objetivos', 2000, 'Ao final da aula, o aluno será capaz de…'], ['development', 'Passo a passo', 4000, ''], ['resources', 'Recursos e materiais', 1000, ''], ['assessment', 'Como avaliar', 1000, ''], ['homework', 'Tarefa de casa', 1000, '']];
+
+    function dayBlock(dc, plan) {
+        const c = classOf(dc) || {};
+        const acts = Object.keys(config.activities).map((key) => `<button type="button" class="m-att-subject" data-day-activity="${key}" aria-pressed="false"><i class="fas fa-square"></i>${escapeHtml(config.activities[key])}</button>`).join('');
+        const more = PLAN_TEXT.map(([name, label, max, hint]) => `<label class="m-att-field"><span class="m-att-label">${label}</span><textarea class="form-control" name="${name}" rows="2" maxlength="${max}" placeholder="${escapeHtml(hint)}">${escapeHtml((plan && plan[name]) || '')}</textarea></label>`).join('');
+        return `
+            <fieldset class="card m-panel m-lesson-form m-day-subject" data-day-block="${dc}">
+                <legend class="m-day-legend">${escapeHtml(c.discipline || '')}${plan && plan.review === 'aprovado' ? ' <span class="m-cal-review is-aprovado"><i class="fas fa-check-circle" aria-hidden="true"></i>Aprovado</span>' : ''}</legend>
+                ${plan && plan.review === 'pendencia' && plan.reviewNote ? `<p class="m-cal-review-note"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>Coordenação: ${escapeHtml(plan.reviewNote)}</p>` : ''}
+                <div class="m-lesson-row">
+                    <label class="m-att-field m-day-title"><span class="m-att-label">Tema</span>
+                        <input type="text" class="form-control" name="title" maxlength="160" value="${escapeHtml((plan && plan.title) || '')}" placeholder="Tema de ${escapeHtml(c.discipline || 'matéria')}"></label>
+                    <label class="m-att-field m-day-lessons"><span class="m-att-label">Nº de aulas</span>
+                        <input type="number" class="form-control" name="lessons" min="1" max="10" value="${(plan && plan.lessons) || 1}" inputmode="numeric"></label>
+                </div>
+                <div class="m-att-field m-bncc">
+                    <label class="m-att-label">Habilidade BNCC <small>(busque por palavra ou código)</small></label>
+                    <input type="search" class="form-control" data-bncc-search placeholder="Ex.: leitura, adição, EF03MA…" autocomplete="off" aria-label="Buscar habilidade BNCC de ${escapeHtml(c.discipline || '')}">
+                    <ul class="m-bncc-results" data-bncc-results hidden></ul>
+                    <input type="hidden" name="bnccCode">
+                </div>
+                <label class="m-att-field"><span class="m-att-label">Habilidade trabalhada <span class="m-lesson-code-tag" data-day-bncc-tag hidden></span></span>
+                    <textarea class="form-control" name="bnccSkill" rows="2" maxlength="1000"></textarea></label>
+                <div class="m-att-field"><span class="m-att-label">O que você vai fazer <small>(marque se quiser)</small></span>
+                    <div class="m-att-subjects-list" data-day-activities>${acts}</div></div>
+                <details class="m-lesson-exception"><summary><i class="fas fa-list-ul mr-2"></i>Detalhar: objetivos, passo a passo, tarefa</summary>${more}</details>
+            </fieldset>`;
+    }
+
+    function renderDaySubjects() {
+        $('[data-day-subjects]').innerHTML = dayState.dcs.map((dc) => {
+            const active = dayState.checked.has(dc);
+            return `<button type="button" class="m-att-subject${active ? ' is-active' : ''}" data-day-subject="${dc}" aria-pressed="${active}"><i class="fas ${active ? 'fa-check-square' : 'fa-square'}"></i>${escapeHtml((classOf(dc) || {}).discipline || '')}</button>`;
+        }).join('');
+        dayForm.querySelectorAll('[data-day-block]').forEach((block) => { block.hidden = !dayState.checked.has(parseInt(block.dataset.dayBlock, 10)); });
+        $('[data-day-hint]').textContent = dayState.checked.size ? `${dayState.checked.size} matéria${dayState.checked.size > 1 ? 's' : ''} · todas precisam de tema` : 'Marque as matérias do dia';
+    }
+
+    function openDay(classId, date) {
+        const unit = (state.data.sequence.units || []).find((u) => u.homeroom && u.classId === classId);
+        if (!unit) return;
+        const items = dayItems(date);
+        const plans = state.data.plans.filter((p) => p.date === date && unit.dcs.includes(p.dc));
+        const byDc = {};
+        plans.forEach((p) => { if (!byDc[p.dc]) byDc[p.dc] = p; });
+
+        dayState.classId = classId;
+        dayState.date = date;
+        dayState.dcs = unit.dcs.slice();
+        // marcadas: as que já têm plano; senão as do horário do dia; senão todas
+        const inSlots = unit.dcs.filter((dc) => items.slots.some((s) => s.dc === dc));
+        dayState.checked = new Set(plans.length ? Object.keys(byDc).map(Number) : inSlots.length ? inSlots : unit.dcs);
+
+        const blocks = $('[data-day-blocks]');
+        blocks.innerHTML = unit.dcs.map((dc) => dayBlock(dc, byDc[dc])).join('');
+        dayState.activities = {};
+        unit.dcs.forEach((dc) => {
+            const block = blocks.querySelector(`[data-day-block="${dc}"]`);
+            const plan = byDc[dc];
+            dayState.activities[dc] = new Set(plan ? plan.activities : []);
+            block.querySelectorAll('[data-day-activity]').forEach((b) => chip(b, dayState.activities[dc].has(b.dataset.dayActivity)));
+            const widget = diary.bnccWidget(block.querySelector('.m-bncc'), {
+                disciplineClass: () => dc,
+                code: block.querySelector('[name="bnccCode"]'),
+                skill: block.querySelector('[name="bnccSkill"]'),
+                tag: block.querySelector('[data-day-bncc-tag]')
+            });
+            widget.reset(plan ? plan.bnccCode : '', plan ? plan.bnccSkill || '' : '');
+            if (plan && PLAN_TEXT.some(([name]) => plan[name])) block.querySelector('details').open = true;
+        });
+
+        $('[data-day-title]').textContent = `${(classOf(unit.dcs[0]) || {}).label || ''} · plano do dia ${short(date)}`;
+        renderDaySubjects();
+        diary.show('day');
+    }
+
+    dayForm.addEventListener('click', (event) => {
+        const subject = event.target.closest('[data-day-subject]');
+        if (subject) {
+            const dc = parseInt(subject.dataset.daySubject, 10);
+            dayState.checked.has(dc) ? dayState.checked.delete(dc) : dayState.checked.add(dc);
+            renderDaySubjects();
+            const block = dayForm.querySelector(`[data-day-block="${dc}"]`);
+            if (dayState.checked.has(dc)) block.querySelector('[name="title"]').focus();
+            return;
+        }
+        const activity = event.target.closest('[data-day-activity]');
+        if (activity) {
+            const dc = parseInt(activity.closest('[data-day-block]').dataset.dayBlock, 10);
+            const key = activity.dataset.dayActivity;
+            dayState.activities[dc].has(key) ? dayState.activities[dc].delete(key) : dayState.activities[dc].add(key);
+            chip(activity, dayState.activities[dc].has(key));
+        }
+    });
+
+    $('[data-day-back]').addEventListener('click', () => diary.show('pick'));
+
+    dayForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (dayState.saving) return;
+        if (!dayState.checked.size) return toast(errors['materias-obrigatorias'], 'error');
+
+        const subjects = [];
+        for (const dc of dayState.dcs.filter((d) => dayState.checked.has(d))) {
+            const block = dayForm.querySelector(`[data-day-block="${dc}"]`);
+            const value = (name) => block.querySelector(`[name="${name}"]`).value.trim();
+            if (!value('title')) {
+                block.querySelector('[name="title"]').focus();
+                return toast(`Escreva o tema de ${(classOf(dc) || {}).discipline || 'cada matéria marcada'}.`, 'error');
+            }
+            const subject = { disciplineClass: dc, title: value('title'), lessons: parseInt(value('lessons'), 10) || 1, bnccCode: value('bnccCode').toUpperCase(), bnccSkill: value('bnccSkill'), activities: Array.from(dayState.activities[dc]) };
+            PLAN_TEXT.forEach(([name]) => { subject[name] = value(name); });
+            subjects.push(subject);
+        }
+
+        dayState.saving = true;
+        const save = $('[data-day-save]');
+        save.disabled = true;
+        try {
+            const result = await post('/portal-docente/planejamento/dia', { classId: dayState.classId, date: dayState.date, subjects });
+            state.selected = result.date;
+            state.anchor = parse(result.date);
+            diary.show('pick');
+            toast('Plano do dia salvo');
+            load();
+        } catch (e) {
+            toast(errorText(e), 'error');
+        } finally {
+            dayState.saving = false;
             save.disabled = false;
         }
     });

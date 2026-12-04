@@ -34,7 +34,8 @@ class LessonPlan extends Model
             ':homework' => $data['homework'] ?: null,
         ];
 
-        $this->db->beginTransaction();
+        $own = !$this->db->inTransaction();
+        if ($own) $this->db->beginTransaction();
 
         try {
             if (!empty($data['id'])) {
@@ -65,9 +66,9 @@ class LessonPlan extends Model
                 $activity->execute([':id' => $id, ':type' => $type]);
             }
 
-            $this->db->commit();
+            if ($own) $this->db->commit();
         } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($own && $this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
 

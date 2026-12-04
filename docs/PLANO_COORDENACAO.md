@@ -23,6 +23,11 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
    - Feriado/recesso não precisam de plano. "Sem aula neste dia" (com motivo) conta como preenchido.
    - Especialista: plano e registro por turma (cada turma tem sua sequência); botão "copiar plano para outras turmas".
    - Polivalente (Fund. 1): um planejamento e um registro por dia para a turma, com todas as disciplinas do dia.
+     Feito: o **plano do dia** é um formulário só; o titular marca as matérias do dia e cada matéria marcada precisa de
+     tema; cada matéria tem a sua habilidade BNCC, do componente dela (o servidor recusa código de outra matéria); atividades e o resto são opcionais. Grava um plano por matéria (`POST /portal-docente/planejamento/dia`,
+     numa transação); matéria desmarcada perde o plano do dia (recusado se já registrada com a trava ligada) e plano sem
+     mudança não é regravado, então mantém a revisão da coordenação. O calendário mostra um cartão "plano do dia" por
+     turma, antes das aulas dos especialistas.
    - Editar sempre pode; excluir só o último da sequência. Quem entra no meio do ano começa na data da atribuição.
    - Configuração do admin **"Travar sequência"** (liga/desliga) e data a partir da qual conta; em produção fica fixa.
    - Feito: `App/Tools/PlanSequence.php` (regra), `App/Models/TeacherStudent/PlanSequence.php`, migração 44. O substituto

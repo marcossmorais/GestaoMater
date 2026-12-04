@@ -1166,6 +1166,13 @@ class Route extends Bootstrap
 			'method' => 'POST'
 		);
 
+		$routes['lessonPlanDaySaveTeacherPortal'] = array(
+			'route' => '/portal-docente/planejamento/dia',
+			'controller' => 'TeacherPortal\\TeacherPlanningController',
+			'action' => 'planDaySave',
+			'method' => 'POST'
+		);
+
 		$routes['lessonPlanDeleteTeacherPortal'] = array(
 			'route' => '/portal-docente/planejamento/excluir',
 			'controller' => 'TeacherPortal\\TeacherPlanningController',

@@ -196,35 +196,15 @@ class TeacherPlanningController extends Action
         }
         if ($pending = $Sequence->planBlocker($unit, $date, $plan ? $plan->id : 0)) return $this->sequenceError($pending);
 
-        $title = trim((string) ($input['title'] ?? ''));
-        if ($title === '') return $this->json(['error' => 'titulo-obrigatorio'], 422);
-
-        $lessons = (int) ($input['lessons'] ?? 1);
-        if ($lessons < 1 || $lessons > 10) return $this->json(['error' => 'quantidade-invalida'], 422);
-
-        $bnccCode = strtoupper(preg_replace('/\s+/', '', (string) ($input['bnccCode'] ?? '')));
-        if ($bnccCode !== '' && !preg_match(Lesson::BNCC_CODE, $bnccCode)) return $this->json(['error' => 'codigo-bncc-invalido'], 422);
-
-        $text = [];
-        foreach (['bnccSkill' => 1000, 'objectives' => 2000, 'development' => 4000, 'resources' => 1000, 'assessment' => 1000, 'homework' => 1000] as $key => $max) {
-            $text[$key] = trim((string) ($input[$key] ?? ''));
-            if (mb_strlen($text[$key]) > $max) return $this->json(['error' => 'texto-muito-longo'], 422);
-        }
-        if (mb_strlen($title) > 160) return $this->json(['error' => 'texto-muito-longo'], 422);
-
-        $activities = array_values(array_unique(array_filter((array) ($input['activities'] ?? []), 'is_string')));
-        if (array_diff($activities, array_keys(Lesson::ACTIVITIES))) return $this->json(['error' => 'atividade-invalida'], 422);
+        $fields = self::planFields($input);
+        if (is_string($fields)) return $this->json(['error' => $fields], 422);
 
         try {
-            $savedId = $Plan->save($text + [
+            $savedId = $Plan->save($fields + [
                 'id' => $id,
                 'disciplineClassId' => $disciplineClassId,
                 'teacherId' => $teacherId,
                 'date' => $date,
-                'title' => $title,
-                'lessons' => $lessons,
-                'bnccCode' => $bnccCode,
-                'activities' => $activities,
             ]);
         } catch (\Throwable $e) {
             error_log('Plano de aula: ' . $e->getMessage());
@@ -232,6 +212,124 @@ class TeacherPlanningController extends Action
         }
 
         $this->json(['id' => $savedId, 'date' => $date]);
+    }
+
+
+    /**
+     * Conteúdo de um plano validado: array com os campos ou o código do erro (string)
+     */
+    private static function planFields(array $input)
+    {
+        $title = trim((string) ($input['title'] ?? ''));
+        if ($title === '') return 'titulo-obrigatorio';
+        if (mb_strlen($title) > 160) return 'texto-muito-longo';
+
+        $lessons = (int) ($input['lessons'] ?? 1);
+        if ($lessons < 1 || $lessons > 10) return 'quantidade-invalida';
+
+        $bnccCode = strtoupper(preg_replace('/\s+/', '', (string) ($input['bnccCode'] ?? '')));
+        if ($bnccCode !== '' && !preg_match(Lesson::BNCC_CODE, $bnccCode)) return 'codigo-bncc-invalido';
+
+        $text = [];
+        foreach (['bnccSkill' => 1000, 'objectives' => 2000, 'development' => 4000, 'resources' => 1000, 'assessment' => 1000, 'homework' => 1000] as $key => $max) {
+            $text[$key] = trim((string) ($input[$key] ?? ''));
+            if (mb_strlen($text[$key]) > $max) return 'texto-muito-longo';
+        }
+
+        $activities = array_values(array_unique(array_filter((array) ($input['activities'] ?? []), 'is_string')));
+        if (array_diff($activities, array_keys(Lesson::ACTIVITIES))) return 'atividade-invalida';
+        sort($activities);
+
+        return $text + ['title' => $title, 'lessons' => $lessons, 'bnccCode' => $bnccCode, 'activities' => $activities];
+    }
+
+
+    /**
+     * Fund. 1: plano do dia do titular (POST JSON: classId, date, subjects[] com disciplineClass e os campos do plano).
+     * Um plano por matéria marcada, todas com tema; matéria desmarcada perde o plano do dia. Plano sem mudança não é
+     * regravado (assim não volta para "aguardando revisão").
+     */
+    public function planDaySave()
+    {
+        if (($input = $this->input()) === null) return;
+
+        $teacherId = $this->teacherId();
+        $classId = (int) ($input['classId'] ?? 0);
+        $date = trim((string) ($input['date'] ?? ''));
+        if (!$this->validDate($date)) return $this->json(['error' => 'data-invalida'], 422);
+
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        $unit = $Sequence->unitForClass($classId);
+        $subjects = array_values(array_filter((array) ($input['subjects'] ?? []), 'is_array'));
+        $dcs = array_map(function ($s) { return (int) ($s['disciplineClass'] ?? 0); }, $subjects);
+
+        if (!$unit || !$dcs) return $this->json(['error' => $unit ? 'materias-obrigatorias' : 'sem-permissao'], $unit ? 422 : 403);
+        if (count(array_unique($dcs)) !== count($dcs)) return $this->json(['error' => 'materias-repetidas'], 422);
+        foreach ($dcs as $dc) {
+            if (!in_array($dc, $unit->dcs, true) || !$this->canEdit($dc)) return $this->deny(null, ['classId' => $classId, 'disciplineClass' => $dc, 'acao' => 'plano do dia']);
+        }
+
+        // uma habilidade BNCC por matéria: o código tem de ser do componente daquela matéria
+        $classes = [];
+        foreach (Container::getModel('TeacherStudent\Attendance')->disciplineClassesByTeacher($teacherId) as $c) $classes[(int) $c->discipline_class_id] = $c;
+        $Bncc = Container::getModel('TeacherStudent\Bncc');
+
+        $fields = [];
+        foreach ($subjects as $i => $s) {
+            $f = self::planFields($s);
+            if (is_string($f)) return $this->json(['error' => $f, 'subject' => $dcs[$i]], 422);
+            $c = $classes[$dcs[$i]] ?? null;
+            if ($f['bnccCode'] !== '' && $c && !$Bncc->belongs($f['bnccCode'], $c->stage, (int) $c->series_acronym, $c->discipline_name)) {
+                return $this->json(['error' => 'bncc-de-outra-materia', 'subject' => $dcs[$i]], 422);
+            }
+            $fields[$dcs[$i]] = $f;
+        }
+
+        $Plan = Container::getModel('TeacherStudent\\LessonPlan');
+        $existing = [];
+        foreach ($Plan->between($teacherId, $unit->dcs, $date, $date) as $p) $existing[(int) $p->discipline_class_id] = $p;
+
+        // dia ainda sem plano: segue a sequência; desmarcar matéria já registrada não pode
+        if (!in_array($date, $Sequence->planned($unit), true) && ($pending = $Sequence->planBlocker($unit, $date))) return $this->sequenceError($pending);
+        $remove = array_diff_key($existing, array_flip($dcs));
+        foreach ($remove as $p) {
+            if ($Sequence->enabled() && $p->lesson_id) return $this->json(['error' => 'plano-ja-registrado'], 422);
+        }
+
+        $db = \App\Connection::getDb();
+        $ids = [];
+        try {
+            $db->beginTransaction();
+            foreach ($fields as $dc => $f) {
+                $old = $existing[$dc] ?? null;
+                if ($old && !self::planChanged($old, $f)) {
+                    $ids[] = (int) $old->id;
+                    continue;
+                }
+                $ids[] = $Plan->save($f + ['id' => $old ? (int) $old->id : 0, 'disciplineClassId' => $dc, 'teacherId' => $teacherId, 'date' => $date]);
+            }
+            foreach ($remove as $p) $Plan->delete($p->id);
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            error_log('Plano do dia: ' . $e->getMessage());
+            return $this->json(['error' => 'falha-ao-salvar'], 500);
+        }
+
+        $this->json(['ids' => $ids, 'date' => $date]);
+    }
+
+
+    private static function planChanged($old, array $f)
+    {
+        $activities = array_values(array_filter(explode(',', (string) $old->activities)));
+        sort($activities);
+
+        return $old->title !== $f['title'] || (int) $old->lessons !== $f['lessons'] || (string) $old->bncc_code !== $f['bnccCode']
+            || (string) $old->bncc_skill !== $f['bnccSkill'] || (string) $old->objectives !== $f['objectives']
+            || (string) $old->development !== $f['development'] || (string) $old->resources !== $f['resources']
+            || (string) $old->assessment !== $f['assessment'] || (string) $old->homework !== $f['homework']
+            || $activities !== $f['activities'];
     }
 
 
