@@ -214,7 +214,8 @@ class PlanReview extends Model
     public function find($planId)
     {
         $stmt = $this->db->prepare(
-            "SELECT p.id_plano AS id, p.fk_id_professor AS teacher_id, TO_CHAR(p.data_aula, 'YYYY-MM-DD') AS date, p.titulo AS title,
+            "SELECT p.id_plano AS id, p.fk_id_professor AS teacher_id, p.fk_id_turma_disciplina AS discipline_class_id,
+                    TO_CHAR(p.data_aula, 'YYYY-MM-DD') AS date, p.titulo AS title,
                     " . self::LABEL . " || ' · ' || disciplina.nome_disciplina AS label
              FROM plano_aula p
              INNER JOIN turma_disciplina td ON (p.fk_id_turma_disciplina = td.id_turma_disciplina)

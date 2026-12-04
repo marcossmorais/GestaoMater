@@ -59,16 +59,18 @@ class Settings extends Model
     public function planningLock()
     {
         $row = $this->db->query(
-            "SELECT planejamento_sequencial AS enabled, TO_CHAR(planejamento_sequencial_desde, 'YYYY-MM-DD') AS since FROM configuracao WHERE id_configuracao = 1"
+            "SELECT planejamento_sequencial AS enabled, TO_CHAR(planejamento_sequencial_desde, 'YYYY-MM-DD') AS since FROM configuracao ORDER BY id_configuracao LIMIT 1"
         )->fetch(\PDO::FETCH_OBJ);
 
-        return (object) ['enabled' => $row ? (bool) $row->enabled : true, 'since' => $row ? $row->since : null];
+        // mesma linha e mesmo padrão de App\Models\TeacherStudent\PlanSequence::settings (sem configuração = destravado)
+        return (object) ['enabled' => $row ? (bool) $row->enabled : false, 'since' => $row ? $row->since : null];
     }
 
 
     public function updatePlanningLock($enabled, $since)
     {
-        $stmt = $this->db->prepare("UPDATE configuracao SET planejamento_sequencial = :enabled, planejamento_sequencial_desde = :since WHERE id_configuracao = 1");
+        $stmt = $this->db->prepare("UPDATE configuracao SET planejamento_sequencial = :enabled, planejamento_sequencial_desde = :since
+             WHERE id_configuracao = (SELECT MIN(id_configuracao) FROM configuracao)");
         $stmt->bindValue(':enabled', (bool) $enabled, \PDO::PARAM_BOOL);
         $stmt->bindValue(':since', $since ?: null);
         $stmt->execute();

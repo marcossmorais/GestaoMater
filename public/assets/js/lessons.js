@@ -19,6 +19,7 @@
         'sem-permissao': 'Você não tem permissão para registrar aula nesta turma/disciplina.',
         'data-invalida': 'Data inválida (não pode ser futura).',
         'codigo-bncc-invalido': 'Código BNCC inválido. Ex.: EF05MA01 ou EM13LGG101.',
+        'bncc-de-outra-materia': 'A habilidade BNCC é de outra matéria ou de outro ano. Escolha uma desta matéria, do ano da turma.',
         'texto-muito-longo': 'Texto longo demais.',
         'atividade-invalida': 'Atividade inválida.',
         'aula-vazia': 'Preencha a habilidade, uma atividade ou a observação.',

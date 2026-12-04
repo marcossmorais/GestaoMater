@@ -23,6 +23,7 @@
         'texto-muito-longo': 'Texto longo demais.',
         'atividade-invalida': 'Atividade inválida.',
         'plano-no-meio': 'Este plano está no meio da sequência: exclua antes os planos dos dias seguintes.',
+        'registro-no-meio': 'Os dias seguintes já foram registrados: este dia não pode ficar sem registro no meio da sequência.',
         'plano-ja-registrado': 'A aula deste plano já foi registrada; edite o plano em vez de excluir.',
         'motivo-obrigatorio': 'Informe o motivo (até 255 caracteres).',
         'dia-ja-planejado': 'Este dia já tem plano ou aula registrada.',
@@ -30,7 +31,7 @@
         'data-fora-do-periodo': 'A data está fora do ano letivo.',
         'materias-obrigatorias': 'Marque pelo menos uma matéria do dia.',
         'materias-repetidas': 'Uma matéria apareceu duas vezes. Recarregue a página.',
-        'bncc-de-outra-materia': 'A habilidade BNCC é de outra matéria. Escolha uma habilidade desta matéria.',
+        'bncc-de-outra-materia': 'A habilidade BNCC é de outra matéria ou de outro ano. Escolha uma desta matéria, do ano da turma.',
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.',
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
     };
@@ -120,6 +121,11 @@
     function recordBlocker(dc, date) {
         const unit = locked() && unitOf(dc);
         return unit && unit.nextRecord && date >= unit.start && date > unit.nextRecord ? unit.nextRecord : null;
+    }
+    // aula sem plano não se registra (com a trava ligada ou não); antes do início da sequência o registro é livre
+    function needsPlan(dc, date) {
+        const unit = unitOf(dc);
+        return Boolean(unit && date >= unit.start);
     }
     function unitLabel(unit) {
         const c = classOf(unit.dcs[0]) || {};
@@ -395,7 +401,7 @@
         const waitRecord = canRegister && !lesson && plan && !plan.given ? recordBlocker(entry.dc, date) : null;
 
         const actions = [];
-        if (!lesson && canRegister && !(plan && plan.given) && !noClass && (plan || !locked()) && !waitRecord) {
+        if (!lesson && canRegister && !(plan && plan.given) && !noClass && (plan || !needsPlan(entry.dc, date)) && !waitRecord) {
             actions.push(`<button type="button" class="btn btn-primary" data-cal-action="${plan ? 'lesson-from-plan' : 'lesson-new'}" data-id="${plan ? plan.id : ''}" data-dc="${entry.dc}"><i class="fas fa-check mr-2"></i>Registrar aula</button>`);
         }
         if (waitRecord) actions.push(`<button type="button" class="btn btn-light" data-cal-goto="${waitRecord}"><i class="fas fa-exclamation mr-2"></i>Registre antes ${short(waitRecord)}</button>`);

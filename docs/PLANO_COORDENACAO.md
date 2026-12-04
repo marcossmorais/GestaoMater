@@ -11,7 +11,7 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
 - **Cores do dia** (o card inteiro, borda fina, eventos dentro com borda branca), por prioridade:
   feriado vermelho (também no sábado/domingo) › recesso verde claro › início/fim do ano letivo ciano ›
   avaliação laranja › evento/reunião/outro roxo › sábado e domingo azul › dia letivo cinza.
-  Fora do ano letivo: sem cor.
+  Fora do ano letivo: sem cor (sábado e domingo continuam azuis; feriado continua vermelho).
 
 ## Etapas
 
@@ -30,6 +30,13 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
      turma, antes das aulas dos especialistas.
    - Editar sempre pode; excluir só o último da sequência. Quem entra no meio do ano começa na data da atribuição.
    - Configuração do admin **"Travar sequência"** (liga/desliga) e data a partir da qual conta; em produção fica fixa.
+     A trava cuida só da ordem: aula sem plano nunca é registrada, com a trava ligada ou não (antes da data de início o
+     registro é livre). A migração 48 põe a data de início no dia da implantação, para quem já usa o sistema não ficar
+     travado pelos dias passados. Desfazer "sem aula" não pode deixar buraco antes de dias já planejados ou registrados.
+   - **BNCC por matéria e segmento** (`App/Models/TeacherStudent/Bncc.php`, testes em `tests/BnccTest.php`): o código tem
+     de ser do componente da disciplina e do ano da turma (Fund. 1 e 2: `EF` + anos + componente; Médio: `EM13` + área, sem
+     série). Disciplina sem componente na BNCC (Filosofia e Espanhol no Fundamental) não aceita código. O servidor confere
+     no plano, no plano do dia, no registro da aula, no diário do dia (das matérias do titular) e na edição da coordenação.
    - Feito: `App/Tools/PlanSequence.php` (regra), `App/Models/TeacherStudent/PlanSequence.php`, migração 44. O substituto
      do titular fica fora da trava; a data de início de quem assume no meio do ano é a da troca de professor.
 3. **Revisão do planejamento e notificações** — coordenação aprova ✔, abre pendência ⚠ (texto) ou edita ✏ o plano;

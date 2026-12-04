@@ -198,6 +198,11 @@ class TeacherPlanningController extends Action
 
         $fields = self::planFields($input);
         if (is_string($fields)) return $this->json(['error' => $fields], 422);
+        // uma habilidade BNCC por matéria, do ano/segmento da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
+        if ($fields['bnccCode'] !== '' && !$Bncc->belongsToAny($fields['bnccCode'], $Bncc->contexts([$disciplineClassId]))) {
+            return $this->json(['error' => 'bncc-de-outra-materia'], 422);
+        }
 
         try {
             $savedId = $Plan->save($fields + [
@@ -269,17 +274,14 @@ class TeacherPlanningController extends Action
             if (!in_array($dc, $unit->dcs, true) || !$this->canEdit($dc)) return $this->deny(null, ['classId' => $classId, 'disciplineClass' => $dc, 'acao' => 'plano do dia']);
         }
 
-        // uma habilidade BNCC por matéria: o código tem de ser do componente daquela matéria
-        $classes = [];
-        foreach (Container::getModel('TeacherStudent\Attendance')->disciplineClassesByTeacher($teacherId) as $c) $classes[(int) $c->discipline_class_id] = $c;
-        $Bncc = Container::getModel('TeacherStudent\Bncc');
+        // uma habilidade BNCC por matéria: o código tem de ser do componente daquela matéria, do ano da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
 
         $fields = [];
         foreach ($subjects as $i => $s) {
             $f = self::planFields($s);
             if (is_string($f)) return $this->json(['error' => $f, 'subject' => $dcs[$i]], 422);
-            $c = $classes[$dcs[$i]] ?? null;
-            if ($f['bnccCode'] !== '' && $c && !$Bncc->belongs($f['bnccCode'], $c->stage, (int) $c->series_acronym, $c->discipline_name)) {
+            if ($f['bnccCode'] !== '' && !$Bncc->belongsToAny($f['bnccCode'], $Bncc->contexts([$dcs[$i]]))) {
                 return $this->json(['error' => 'bncc-de-outra-materia', 'subject' => $dcs[$i]], 422);
             }
             $fields[$dcs[$i]] = $f;
@@ -405,6 +407,8 @@ class TeacherPlanningController extends Action
         }
 
         if ($Sequence->removeBlocked($unit, $mark->date, 0, $mark->id)) return $this->json(['error' => 'plano-no-meio'], 422);
+        // o dia sem aula também conta como registrado: desfazer não pode deixar buraco antes de dias já registrados
+        if ($Sequence->removeBreaksRecords($unit, $mark->date, $mark->id)) return $this->json(['error' => 'registro-no-meio'], 422);
 
         $Sequence->deleteNoClass($id);
 

@@ -10,6 +10,7 @@
         'nota-obrigatoria': 'Escreva qual é a pendência (até 500 caracteres).',
         'titulo-obrigatorio': 'O plano precisa de um título.',
         'codigo-bncc-invalido': 'Código BNCC inválido. Ex.: EF05MA01 ou EM13LGG101.',
+        'bncc-de-outra-materia': 'A habilidade BNCC é de outra matéria ou de outro ano. Use uma da matéria deste plano, do ano da turma.',
         'texto-muito-longo': 'Texto longo demais.',
         'texto-invalido': 'Escreva a mensagem (até 500 caracteres).',
         'plano-inexistente': 'Esse plano não existe mais. Recarregue a página.',

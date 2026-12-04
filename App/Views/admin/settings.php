@@ -202,7 +202,7 @@ require __DIR__ . '../../../config/variables.php';
 
                                         <select class="custom-select form-control" disabled name="planningLock" id="planningLock">
                                             <option value="1" <?= $this->view->planningLock->enabled ? 'selected' : '' ?>>Travado: planeja e registra dia a dia, na ordem</option>
-                                            <option value="0" <?= $this->view->planningLock->enabled ? '' : 'selected' ?>>Livre: qualquer dia</option>
+                                            <option value="0" <?= $this->view->planningLock->enabled ? '' : 'selected' ?>>Livre: qualquer ordem (registrar ainda exige o plano do dia)</option>
                                         </select>
 
                                     </div>
@@ -211,7 +211,7 @@ require __DIR__ . '../../../config/variables.php';
 
                                 <div class="form-group d-flex align-items-center p-0">
 
-                                    <label class="col-lg-5 p-0" for="planningSince">Sequência conta a partir de: <small class="d-block text-muted">vazio = início do ano letivo</small></label>
+                                    <label class="col-lg-5 p-0" for="planningSince">Sequência conta a partir de: <small class="d-block text-muted">vazio = início do ano letivo; antes desta data o registro é livre</small></label>
 
                                     <div class="col-lg-7">
 

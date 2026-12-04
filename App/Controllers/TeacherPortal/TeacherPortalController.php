@@ -751,6 +751,12 @@ class TeacherPortalController extends Action
             $codes[$code] = $code;
         }
         if (count($codes) > \App\Models\TeacherStudent\DailyLog::MAX_CODES) return $fail('codigos-demais');
+        // cada habilidade tem de ser de uma disciplina do titular, do ano da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
+        $homeroomDisciplines = $Bncc->homeroomDisciplineNames($classId);
+        foreach ($codes as $code) {
+            if (!$Bncc->belongs($code, \App\Models\TeacherStudent\DailyAttendance::STAGE, (int) $class->series_acronym, $homeroomDisciplines)) return $fail('bncc-de-outra-materia');
+        }
 
         $corrected = $DailyLog->find($classId, $date) !== null;
 
@@ -786,7 +792,9 @@ class TeacherPortalController extends Action
         }
 
         $query = mb_substr((string) ($_GET['q'] ?? ''), 0, 80);
-        $skills = Container::getModel('TeacherStudent\\Bncc')->search($query, \App\Models\TeacherStudent\DailyAttendance::STAGE, (int) $class->series_acronym, '');
+        // só as habilidades das disciplinas do titular, do ano da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
+        $skills = $Bncc->search($query, \App\Models\TeacherStudent\DailyAttendance::STAGE, (int) $class->series_acronym, $Bncc->homeroomDisciplineNames($class->class_id));
 
         echo json_encode(['skills' => $skills], JSON_UNESCAPED_UNICODE);
     }
@@ -884,6 +892,8 @@ class TeacherPortalController extends Action
 
         $bnccCode = strtoupper(preg_replace('/\s+/', '', (string) ($input['bnccCode'] ?? '')));
         if ($bnccCode !== '' && !preg_match(\App\Models\TeacherStudent\Lesson::BNCC_CODE, $bnccCode)) return $fail('codigo-bncc-invalido');
+        // a habilidade é da disciplina (de uma delas, se a aula vale para várias) e do ano/segmento da turma
+        if ($bnccCode !== '' && !Container::getModel('TeacherStudent\\Bncc')->belongsToAny($bnccCode, $targets)) return $fail('bncc-de-outra-materia');
 
         $bnccSkill = trim((string) ($input['bnccSkill'] ?? ''));
         $notes = trim((string) ($input['notes'] ?? ''));

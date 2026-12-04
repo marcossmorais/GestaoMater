@@ -219,6 +219,11 @@ class AdminTeacherReviewController extends Action
 
         $f['bnccCode'] = strtoupper(preg_replace('/\s+/', '', (string) ($input['bnccCode'] ?? '')));
         if ($f['bnccCode'] !== '' && !preg_match(Lesson::BNCC_CODE, $f['bnccCode'])) return $this->json(['error' => 'codigo-bncc-invalido'], 422);
+        // a mesma regra do professor: uma habilidade da matéria do plano, do ano/segmento da turma
+        $Bncc = Container::getModel('TeacherStudent\\Bncc');
+        if ($f['bnccCode'] !== '' && !$Bncc->belongsToAny($f['bnccCode'], $Bncc->contexts([$plan->discipline_class_id]))) {
+            return $this->json(['error' => 'bncc-de-outra-materia'], 422);
+        }
 
         $text = "A coordenação editou seu planejamento de {$plan->label} de " . self::br($plan->date) . '.' . ($f['message'] !== '' ? " {$f['message']}" : '');
 

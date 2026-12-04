@@ -12,12 +12,17 @@ use App\Tools\PlanSequence as Rule;
  *
  * Unidade da sequência: a turma/disciplina do especialista; para o titular do Fund. 1, o dia da turma com todas as
  * disciplinas dele (basta um plano no dia). O dia letivo sem aula (dia_sem_aula) conta como planejado e registrado.
- * Com a trava desligada em configuracao, nada é bloqueado.
+ * Com a trava desligada em configuracao, a ordem não é cobrada; registrar ainda exige o plano do dia.
  */
 class PlanSequence extends Model
 {
 
     private static $settings = null;
+
+    // por requisição: período e dias classificados de cada turma (o painel dos professores monta muitas unidades da
+    // mesma turma; o cronograma não muda no meio da requisição)
+    private static $terms = [];
+    private static $days = [];
 
 
     /**
@@ -91,13 +96,17 @@ class PlanSequence extends Model
     {
         $ids = implode(',', $dcs);
 
-        $term = $this->db->prepare(
-            "SELECT TO_CHAR(pl.data_inicio, 'YYYY-MM-DD') AS start, TO_CHAR(pl.data_fim, 'YYYY-MM-DD') AS finish
-             FROM turma INNER JOIN periodo_letivo pl ON (pl.id_ano_letivo = turma.fk_id_periodo_letivo)
-             WHERE turma.id_turma = :class"
-        );
-        $term->execute([':class' => (int) $classId]);
-        $term = $term->fetch(\PDO::FETCH_OBJ);
+        $classKey = (int) $classId;
+        if (!array_key_exists($classKey, self::$terms)) {
+            $stmt = $this->db->prepare(
+                "SELECT TO_CHAR(pl.data_inicio, 'YYYY-MM-DD') AS start, TO_CHAR(pl.data_fim, 'YYYY-MM-DD') AS finish
+                 FROM turma INNER JOIN periodo_letivo pl ON (pl.id_ano_letivo = turma.fk_id_periodo_letivo)
+                 WHERE turma.id_turma = :class"
+            );
+            $stmt->execute([':class' => $classKey]);
+            self::$terms[$classKey] = $stmt->fetch(\PDO::FETCH_OBJ) ?: null;
+        }
+        $term = self::$terms[$classKey];
         if (!$term) return null;
 
         $assigned = $this->db->query("SELECT TO_CHAR(MIN(atribuida_em), 'YYYY-MM-DD') FROM turma_disciplina WHERE id_turma_disciplina IN ($ids)")->fetchColumn();
@@ -106,8 +115,11 @@ class PlanSequence extends Model
 
         $weekdays = $this->db->query("SELECT DISTINCT dia_semana - 1 FROM grade_horario WHERE fk_id_turma_disciplina IN ($ids)")->fetchAll(\PDO::FETCH_COLUMN);
 
-        $Calendar = Container::getModel('GeneralManagement\\SchoolCalendar');
-        $days = SchoolDays::classify($Calendar->between($term->start, $term->finish, (int) $classId), [[$term->start, $term->finish]], $term->start, $term->finish, (int) $classId);
+        if (!isset(self::$days[$classKey])) {
+            $Calendar = Container::getModel('GeneralManagement\\SchoolCalendar');
+            self::$days[$classKey] = SchoolDays::classify($Calendar->between($term->start, $term->finish, $classKey), [[$term->start, $term->finish]], $term->start, $term->finish, $classKey);
+        }
+        $days = self::$days[$classKey];
 
         $weekdays = array_map('intval', $weekdays);
 
@@ -158,7 +170,7 @@ class PlanSequence extends Model
     /**
      * Datas registradas (diário do dia do titular ou aulas da disciplina + dias sem aula)
      */
-    public function recorded($unit)
+    public function recorded($unit, $excludeNoClassId = 0)
     {
         if ($unit->homeroom) {
             $stmt = $this->db->prepare("SELECT TO_CHAR(data_aula, 'YYYY-MM-DD') FROM diario_dia WHERE fk_id_turma = :class");
@@ -168,7 +180,7 @@ class PlanSequence extends Model
             $stmt->execute([':dc' => $unit->dcs[0]]);
         }
 
-        return array_values(array_unique(array_merge($stmt->fetchAll(\PDO::FETCH_COLUMN), $this->noClassDates($unit))));
+        return array_values(array_unique(array_merge($stmt->fetchAll(\PDO::FETCH_COLUMN), $this->noClassDates($unit, $excludeNoClassId))));
     }
 
 
@@ -195,13 +207,27 @@ class PlanSequence extends Model
 
 
     /**
-     * Registrar a aula de $date: null se pode; senão ['error' => código, 'pending' => data]
+     * Desfazer o dia sem aula $noClassId em $date deixa buraco nos registros? (o dia sem aula conta como registrado)
+     */
+    public function removeBreaksRecords($unit, $date, $noClassId)
+    {
+        if (!$unit || !$this->enabled() || $date < $unit->start) return false;
+
+        return Rule::opensGap($unit->required, $this->recorded($unit, $noClassId), $date);
+    }
+
+
+    /**
+     * Registrar a aula de $date: null se pode; senão ['error' => código, 'pending' => data].
+     * Aula sem plano nunca é registrada (decisão do colégio), com a trava ligada ou não; a trava só cuida da ordem.
+     * Antes do início da sequência (implantação ou atribuição) o registro é livre.
      */
     public function recordBlocker($unit, $date)
     {
-        if (!$unit || !$this->enabled() || $date < $unit->start) return null;
+        if (!$unit || $date < $unit->start) return null;
 
         if (!in_array($date, $this->planned($unit), true)) return ['error' => 'sem-planejamento', 'pending' => $date];
+        if (!$this->enabled()) return null;
 
         $gap = Rule::blockerFor($unit->required, $this->recorded($unit), $date);
 

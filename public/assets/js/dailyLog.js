@@ -23,6 +23,7 @@
         'diario-vazio': 'Escreva o que foi trabalhado no dia.',
         'texto-muito-longo': 'Texto longo demais.',
         'codigo-bncc-invalido': 'Código BNCC inválido. Ex.: EF03MA01.',
+        'bncc-de-outra-materia': 'Há habilidade BNCC de outra matéria ou de outro ano. Use só as das suas matérias, do ano da turma.',
         'codigos-demais': `No máximo ${MAX_CODES} habilidades por dia.`,
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.',
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
