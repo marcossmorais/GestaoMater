@@ -116,33 +116,37 @@ function createPieChart(elementId, labels, datas) {
     }
 }
 
-$.ajax({
-    type: "GET",
-    url: "/admin/gestao/curso/total-alunos-curso",
-    dataType: 'json',
-    success: data => {
-        let labels = [];
-        let datas = [];
-        $.each(data, (i, item) => {
-            labels.push(item.course_name);
-            datas.push(item.total_studens_course);
-        });
-        setTimeout(() => createBarChart('studenDivisionChartCourse', labels, datas), 1500);
-    }
-});
+if (document.getElementById('studenDivisionChartCourse')) {
+    $.ajax({
+        type: "GET",
+        url: "/admin/gestao/curso/total-alunos-curso",
+        dataType: 'json',
+        success: data => {
+            let labels = [];
+            let datas = [];
+            $.each(data, (i, item) => {
+                labels.push(item.course_name);
+                datas.push(item.total_studens_course);
+            });
+            setTimeout(() => createBarChart('studenDivisionChartCourse', labels, datas), 1500);
+        }
+    });
+}
 
-$.ajax({
-    type: "GET",
-    url: "/admin/gestao/home/situacao-alunos-periodo-letivo",
-    dataType: 'json',
-    success: data => {
-        let labels = [];
-        let datas = [];
-        $.each(data, (i, item) => {
-            labels.push(item.student_status + 's');
-            datas.push(item.total);
-        });
-        setTimeout(() => createPieChart('graphCurrentStudentSituation', labels, datas), 1500);
-    }
-});
+if (document.getElementById('graphCurrentStudentSituation')) {
+    $.ajax({
+        type: "GET",
+        url: "/admin/gestao/home/situacao-alunos-periodo-letivo",
+        dataType: 'json',
+        success: data => {
+            let labels = [];
+            let datas = [];
+            $.each(data, (i, item) => {
+                labels.push(item.student_status + 's');
+                datas.push(item.total);
+            });
+            setTimeout(() => createPieChart('graphCurrentStudentSituation', labels, datas), 1500);
+        }
+    });
+}
 
