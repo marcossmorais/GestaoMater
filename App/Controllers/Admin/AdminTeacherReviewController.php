@@ -17,7 +17,7 @@ class AdminTeacherReviewController extends Action
 {
 
     const VIEWS = ['semana', 'aguardando', 'pendencia'];
-    const TABS = ['resumo', 'planejamento', 'registros', 'notas', 'notificacoes'];
+    const TABS = ['resumo', 'planejamento', 'registros', 'notas', 'notificacoes', 'cadastro'];
 
 
     private function json($data, $code = 200)
@@ -106,6 +106,9 @@ class AdminTeacherReviewController extends Action
         $this->view->records = [];
         $this->view->lessons = [];
         $this->view->notifications = [];
+        $this->view->teacherProfile = null;
+        $this->view->subjectsThatTeacherTeaches = [];
+        $this->view->assignment = null;
         $this->view->activities = Lesson::ACTIVITIES;
 
         if ($tab === 'planejamento') {
@@ -115,6 +118,16 @@ class AdminTeacherReviewController extends Action
             $this->view->lessons = $Review->lessonRecords($dcs, $homeroomClasses, $monday, $sunday);
         } elseif ($tab === 'notificacoes') {
             $this->view->notifications = Container::getModel('Teacher\\Notification')->recent($teacher->id, 100);
+        } elseif ($tab === 'cadastro') {
+            $Teacher = Container::getModel('Teacher\\Teacher');
+            $Teacher->__set('teacherId', $teacher->id);
+            $profile = $Teacher->dataGeneral();
+            $ClassDiscipline = Container::getModel('GeneralManagement\\ClassDiscipline');
+            $ClassDiscipline->__set('fk_id_teacher', $teacher->id);
+
+            $this->view->teacherProfile = $profile[0] ?? null;
+            $this->view->subjectsThatTeacherTeaches = $ClassDiscipline->subjectsThatTeacherTeaches();
+            $this->view->assignment = Container::getModel('Teacher\\TeacherAssignment')->forTeacher($teacher->id);
         }
 
         $this->render('observability/teacher', 'AdminLayout');

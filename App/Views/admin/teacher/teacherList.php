@@ -4,7 +4,16 @@
 
         <div class="col-lg-11 mx-auto">
 
-            <h5 class="col-12 mb-4 mt-3">Lista de professores(a)</h5>
+            <div class="m-page-head">
+                <div>
+                    <h5>Professores</h5>
+                    <p>Toque no professor para abrir a página completa ou edite o cadastro.</p>
+                </div>
+                <div class="m-actions">
+                    <a href="/admin/observabilidade?aba=professores" class="btn btn-light"><i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Painel dos professores</a>
+                    <a href="/admin/professor/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo professor</a>
+                </div>
+            </div>
 
             <div class="col-lg-12">
 
@@ -113,6 +122,7 @@
                                     <th scope="col">Email</th>
                                     <th scope="col">Status da conta</th>
                                     <th scope="col">Disciplinas ativas</th>
+                                    <th scope="col" class="text-right">Ações</th>
                                 </tr>
                             </thead>
 

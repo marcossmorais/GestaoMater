@@ -222,6 +222,11 @@ $low = function ($grade) use ($passing) {
 
             <?php } else { ?>
 
+                <div class="m-actions mb-3">
+                    <a href="/admin/professor/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo professor</a>
+                    <a href="/admin/professor/lista" class="btn btn-light"><i class="fas fa-list mr-2" aria-hidden="true"></i>Lista de cadastro</a>
+                </div>
+
                 <?php if ($this->view->indicators) {
                     $lvl = function ($kind, $value) { $l = \App\Tools\TeacherIndicators::level($kind, $value); return $l ? 'is-' . $l : ''; };
                 ?>
