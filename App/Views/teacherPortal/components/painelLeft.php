@@ -27,9 +27,7 @@ require __DIR__ . '../../../../config/variables.php';
 
             <li name="diario"><a href="/portal-docente/diario" title="Planejamento e Horário"><i class="fas fa-book-open"></i><span class="link-name">Planejamento e Horário</span></a></li>
 
-            <li name="notas"><a href="/portal-docente/notas" title="Notas"><i class="fas fa-marker"></i><span class="link-name">Notas</span></a></li>
-
-            <li name="roteiros"><a href="/portal-docente/roteiros" title="Roteiro de Avaliações"><i class="fas fa-route"></i><span class="link-name">Roteiro de Avaliações</span></a></li>
+            <li name="notas"><a href="/portal-docente/notas" title="Avaliações: notas, roteiro e dia da prova"><i class="fas fa-marker"></i><span class="link-name">Avaliações</span></a></li>
 
             <li name="mural"><a href="/portal-docente/mural" title="Mural"><i class="fas fa-thumbtack"></i><span class="link-name">Mural</span></a></li>
 

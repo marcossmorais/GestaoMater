@@ -290,7 +290,7 @@ $suggest = [
                 foreach ($this->view->indicators['exams'] ?? [] as $e) $examsByDc[$e['dc']][] = $e;
                 $today = date('Y-m-d');
                 ?>
-                <p class="m-obs-help">Avaliações regulares de cada turma (sem recuperação). O tempo para lançar vai da data da prova ao primeiro lançamento da última nota. O boletim de cada aluno abre na página da turma.</p>
+                <p class="m-obs-help">Avaliações regulares de cada turma (sem recuperação). O tempo para lançar vai da data da prova ao primeiro lançamento da última nota. Toque na avaliação para ver as notas, o histórico de cada uma, pedir alteração ou alterar (<a href="/admin/avaliacoes?professor=<?= (int) $t->id ?>">todas as avaliações dele</a>). O boletim de cada aluno abre na página da turma.</p>
 
                 <?php foreach ($this->view->assignments as $a) { $exams = $examsByDc[(int) $a->dc] ?? []; ?>
                     <div class="card m-panel">
@@ -318,7 +318,7 @@ $suggest = [
                                         }
                                     ?>
                                         <tr>
-                                            <td data-label="Avaliação"><?= $h($e['description']) ?></td>
+                                            <td data-label="Avaliação"><a href="/admin/avaliacoes/avaliacao?id=<?= (int) $e['id'] ?>"><?= $h($e['description']) ?></a></td>
                                             <td data-label="Bimestre"><?= (int) $e['unity'] ?>º</td>
                                             <td data-label="Data"><?= $h(date('d/m/Y', strtotime($e['date']))) ?></td>
                                             <td data-label="Notas lançadas"><?= (int) $e['graded'] ?> de <?= (int) $e['students'] ?></td>

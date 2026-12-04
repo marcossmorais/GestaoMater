@@ -5,6 +5,7 @@ namespace App\Controllers\TeacherPortal;
 use MF\Controller\Action;
 use MF\Model\Container;
 use App\Tools\Audit;
+use App\Models\TeacherStudent\Gradebook;
 
 /**
  * Portal do docente: mural da turma, avaliações/roteiro de avaliações, notas e desempenho geral da turma.
@@ -415,9 +416,7 @@ class TeacherClassController extends Action
 
         if (!$exam || !$this->canEdit($exam->discipline_class_id)) return $this->json(['error' => 'sem-permissao'], 403);
 
-        $rule = Container::getModel('Student\\StudentPerformance')->rule();
-        // quantas avaliações esta disciplina tem por bimestre (no Fund. 1 varia por disciplina)
-        $rule['perBimester'] = $Gradebook->disciplineRule($exam->discipline_class_id)['perBimester'];
+        $rule = $Gradebook->examRule($exam);
 
         $this->json([
             'exam' => ['id' => (int) $exam->id, 'value' => (float) $exam->value, 'unity' => (int) $exam->unity, 'description' => $exam->description, 'recovery' => (bool) $exam->recovery],
@@ -425,7 +424,7 @@ class TeacherClassController extends Action
             'passing' => $rule['passing'],
             'perBimester' => $rule['perBimester'],
             'students' => array_map(function ($s) use ($exam, $rule) {
-                $eligible = $this->recoveryEligible($s, $exam, $rule);
+                $eligible = Gradebook::recoveryEligible($s, $exam, $rule);
                 return [
                     'id' => (int) $s->enrollment_id,
                     'name' => $s->name,
@@ -442,22 +441,6 @@ class TeacherClassController extends Action
     }
 
 
-    /**
-     * Na recuperação só lança nota quem fechou o bimestre abaixo da média; nas demais avaliações, todos
-     */
-    private function recoveryEligible($student, $exam, array $rule)
-    {
-        if (!$exam->recovery) return true;
-
-        $b = \App\Tools\GradeSimulator::bimester(
-            $student->bimester_average === null ? null : (float) $student->bimester_average,
-            (int) $student->bimester_graded, $rule['perBimester'], null, $rule['passing']
-        );
-
-        return $b['closed'] && $b['average'] < $rule['passing'];
-    }
-
-
     public function gradesSave()
     {
         if (($input = $this->input()) === null) return;
@@ -468,27 +451,9 @@ class TeacherClassController extends Action
         if (!$exam || !$this->canEdit($exam->discipline_class_id)) return $this->deny('nota_avaliacao', $input['exam'] ?? null);
         if (!in_array((int) $exam->unity, $this->openUnits(), true)) return $this->json(['error' => 'unidade-fechada'], 422);
 
-        $rule = Container::getModel('Student\\StudentPerformance')->rule();
-        $enrolled = [];
-        foreach ($Gradebook->students($exam->id) as $s) $enrolled[(int) $s->enrollment_id] = $this->recoveryEligible($s, $exam, $rule);
-        $grades = [];
-
-        foreach ((array) ($input['grades'] ?? []) as $enrollment => $grade) {
-            $enrollment = (int) $enrollment;
-            if (!isset($enrolled[$enrollment])) return $this->json(['error' => 'aluno-fora-da-turma'], 422);
-            if (!$enrolled[$enrollment] && $grade !== null && $grade !== '') return $this->json(['error' => 'sem-recuperacao', 'student' => $enrollment], 422);
-
-            if ($grade === null || $grade === '') {
-                $grades[$enrollment] = null;
-                continue;
-            }
-
-            if (!is_numeric($grade)) return $this->json(['error' => 'nota-invalida', 'student' => $enrollment], 422);
-            $grade = round((float) $grade, 2);
-            if ($grade < 0 || $grade > (float) $exam->value + 0.001) return $this->json(['error' => 'nota-acima-do-valor', 'student' => $enrollment], 422);
-
-            $grades[$enrollment] = $grade;
-        }
+        $checked = Gradebook::validateGrades($exam, (array) ($input['grades'] ?? []), $Gradebook->students($exam->id), $Gradebook->examRule($exam));
+        if (isset($checked['error'])) return $this->json($checked, 422);
+        $grades = $checked['grades'];
 
         $db = \App\Connection::getDb();
 

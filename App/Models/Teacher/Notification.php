@@ -20,17 +20,19 @@ class Notification extends Model
         'atraso_registro' => ['Atraso no registro de aula', 'fa-clock'],
         'atraso_notas' => ['Atraso no lançamento de notas', 'fa-clock'],
         'atencao' => ['Chamada de atenção', 'fa-bell'],
+        'nota_solicitacao' => ['Pedido de alteração de nota', 'fa-marker'],
+        'nota_alterada' => ['Nota alterada pela coordenação', 'fa-pen'],
     ];
 
     // tipos que a coordenação escolhe na chamada de atenção
     const ATTENTION = ['atraso_planejamento', 'atraso_registro', 'atraso_notas', 'atencao'];
 
 
-    public function create($teacherId, $type, $text, $link = null, $planId = null, $adminId = null)
+    public function create($teacherId, $type, $text, $link = null, $planId = null, $adminId = null, $examId = null)
     {
         $stmt = $this->db->prepare(
-            "INSERT INTO notificacao (fk_id_professor, tipo, texto, link, fk_id_plano, fk_id_administrador)
-             VALUES (:teacher, :type, :text, :link, :plan, :admin) RETURNING id_notificacao"
+            "INSERT INTO notificacao (fk_id_professor, tipo, texto, link, fk_id_plano, fk_id_administrador, fk_id_avaliacao)
+             VALUES (:teacher, :type, :text, :link, :plan, :admin, :exam) RETURNING id_notificacao"
         );
         $stmt->execute([
             ':teacher' => (int) $teacherId,
@@ -39,6 +41,7 @@ class Notification extends Model
             ':link' => $link,
             ':plan' => $planId ?: null,
             ':admin' => $adminId ?: null,
+            ':exam' => $examId ?: null,
         ]);
 
         return (int) $stmt->fetchColumn();

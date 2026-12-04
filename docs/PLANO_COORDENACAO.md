@@ -55,5 +55,15 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
 6. **Área de avaliações** (unifica roteiro, dias de prova e notas) — professor envia roteiro, marca dias de avaliação e
    lança notas. Coordenação vê quem lançou, solicita alteração ou altera a nota; cada alteração grava quem, de quem, quando.
    Ícone "i" mostra o histórico das últimas edições.
+   - Feito: `/admin/avaliacoes` (menu Avaliações) lista as avaliações do período ativo em "Próximas provas" e "Já
+     aplicadas", com roteiro (sem roteiro, novo, visto), notas lançadas, quem lançou e quantas notas a coordenação alterou;
+     filtros por bimestre, etapa, turma, professor e situação. A página da avaliação (`/admin/avaliacoes/avaliacao`) mostra
+     o roteiro (marcar como visto), os pedidos de alteração (atendido quando o professor mexe nas notas depois do pedido) e
+     as notas: a coordenação altera em qualquer bimestre, com as mesmas regras do professor (`Gradebook::validateGrades`), e
+     o professor recebe a notificação `nota_alterada`; "Pedir alteração" manda `nota_solicitacao` com o link para as notas.
+     O "i" de cada aluno mostra quem lançou, alterou ou apagou, de quanto para quanto e quando, lido da auditoria da
+     `nota_avaliacao` (`App/Tools/GradeHistory.php`, testes em `tests/GradeHistoryTest.php`). Migração 46: tipos novos e
+     `notificacao.fk_id_avaliacao`, índice da auditoria por avaliação. No portal docente, Notas e Roteiro viraram as abas
+     da área **Avaliações**.
 7. **Mural** — professor seleciona várias turmas, só as dele (o servidor já recusa turma que não é dele).
 8. **Frases prontas** no registro (depois): pesquisar abordagem; sugestões ao digitar, filtradas pelas disciplinas do dia.

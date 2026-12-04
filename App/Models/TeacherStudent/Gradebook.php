@@ -457,6 +457,68 @@ class Gradebook extends Model
 
 
     /**
+     * Regra de aprovação com o número de avaliações por bimestre desta disciplina (no Fund. 1 varia por disciplina)
+     */
+    public function examRule($exam)
+    {
+        $rule = \MF\Model\Container::getModel('Student\\StudentPerformance')->rule();
+        $rule['perBimester'] = $this->disciplineRule($exam->discipline_class_id)['perBimester'];
+
+        return $rule;
+    }
+
+
+    /**
+     * Na recuperação só lança nota quem fechou o bimestre abaixo da média; nas demais avaliações, todos
+     */
+    public static function recoveryEligible($student, $exam, array $rule)
+    {
+        if (!$exam->recovery) return true;
+
+        $b = \App\Tools\GradeSimulator::bimester(
+            $student->bimester_average === null ? null : (float) $student->bimester_average,
+            (int) $student->bimester_graded, $rule['perBimester'], null, $rule['passing']
+        );
+
+        return $b['closed'] && $b['average'] < $rule['passing'];
+    }
+
+
+    /**
+     * Confere as notas enviadas (professor ou coordenação) contra os alunos da avaliação.
+     *
+     * @param array $input    [enrollmentId => nota|''|null]
+     * @param array $students linhas de students($examId)
+     * @return array ['grades' => [enrollmentId => float|null]] ou ['error' => código, 'student' => id]
+     */
+    public static function validateGrades($exam, array $input, array $students, array $rule)
+    {
+        $enrolled = [];
+        foreach ($students as $s) $enrolled[(int) $s->enrollment_id] = self::recoveryEligible($s, $exam, $rule);
+
+        $grades = [];
+        foreach ($input as $enrollment => $grade) {
+            $enrollment = (int) $enrollment;
+            if (!isset($enrolled[$enrollment])) return ['error' => 'aluno-fora-da-turma'];
+            if (!$enrolled[$enrollment] && $grade !== null && $grade !== '') return ['error' => 'sem-recuperacao', 'student' => $enrollment];
+
+            if ($grade === null || $grade === '') {
+                $grades[$enrollment] = null;
+                continue;
+            }
+
+            if (!is_numeric($grade)) return ['error' => 'nota-invalida', 'student' => $enrollment];
+            $grade = round((float) $grade, 2);
+            if ($grade < 0 || $grade > (float) $exam->value + 0.001) return ['error' => 'nota-acima-do-valor', 'student' => $enrollment];
+
+            $grades[$enrollment] = $grade;
+        }
+
+        return ['grades' => $grades];
+    }
+
+
+    /**
      * Grava as notas em lote. null apaga a nota. Use dentro de transação.
      *
      * @param array $grades [enrollmentId => float|null] (já validadas)

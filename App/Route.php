@@ -78,6 +78,33 @@ class Route extends Bootstrap
 			'action' => 'teacher'
 		);
 
+		// área de avaliações da coordenação (etapa 6): roteiro, dia da prova e notas
+		$routes['adminAssessments'] = array(
+			'route' => '/admin/avaliacoes',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'index'
+		);
+
+		$routes['adminAssessmentExam'] = array(
+			'route' => '/admin/avaliacoes/avaliacao',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'exam'
+		);
+
+		$routes['adminAssessmentGradesSave'] = array(
+			'route' => '/admin/avaliacoes/notas/salvar',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'gradesSave',
+			'method' => 'POST'
+		);
+
+		$routes['adminAssessmentRequest'] = array(
+			'route' => '/admin/avaliacoes/solicitar',
+			'controller' => 'Admin\AdminAssessmentController',
+			'action' => 'request',
+			'method' => 'POST'
+		);
+
 		$routes['adminPlanReview'] = array(
 			'route' => '/admin/observabilidade/professor/plano/revisar',
 			'controller' => 'Admin\\AdminTeacherReviewController',

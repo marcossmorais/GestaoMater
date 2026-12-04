@@ -1,6 +1,9 @@
 // Mater — Roteiro de Avaliações: turma, bimestre e avaliação; ao salvar, a coordenação recebe e o aluno vê no mural
 (function () {
 
+    // roteiro é uma aba da área de avaliações: o menu marca "Avaliações"
+    document.querySelectorAll('.sidebar-lists li[name="notas"], a[name="notas"]').forEach((item) => item.classList.add('link-active'));
+
     const form = document.querySelector('[data-guide-form]');
     if (!form) return;
 
