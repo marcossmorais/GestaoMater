@@ -2052,6 +2052,7 @@ html body .m-obs-table td.m-ind[class*="is-"] { color: var(--ind); font-weight: 
 
 /* ---------- Simplificação do portal Admin (navegação, badge e rodapé da sidebar) */
 html body#admin #left-panel #sidebar { overflow-y: auto !important; display: flex; flex-direction: column; }
+html body#admin #left-panel #sidebar .logo { flex: 0 0 auto !important; height: auto !important; }
 html body#admin #left-panel #sidebar .sidebar-lists { display: flex; flex-direction: column; flex: 1 1 auto; padding-bottom: 16px; }
 html body#admin #left-panel #sidebar .sidebar-lists .m-side-group {
   margin: 14px 16px 4px !important;
@@ -2096,6 +2097,7 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
   line-height: 18px;
   padding: 0 5px;
   font-size: 10px !important;
+  font-style: normal;
 }
 @media (min-width: 768px) {
   body#admin.sidebar-responsive #left-panel #sidebar .sidebar-lists .m-side-group { display: none !important; }
@@ -2116,8 +2118,10 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
 }
 @media (max-width: 767.98px) {
   html body#admin .panel-side #left-panel #sidebar { width: min(280px, 82vw) !important; overflow-y: auto !important; padding-bottom: 84px !important; }
-  html body#admin #navbarBottom .nav-link { flex-direction: column; gap: 2px; font-size: 12px; min-height: 48px; }
-  html body#admin #navbarBottom .nav-link i { font-size: 16px; }
+  html body#admin #navbarBottom .navbar-nav { width: 100%; justify-content: space-around; align-items: center; }
+  html body#admin #navbarBottom .nav-link { flex-direction: column; gap: 3px; font-size: 11px !important; min-height: 48px; padding: 4px 8px !important; }
+  html body#admin #navbarBottom .nav-link > span { display: inline-block !important; margin-left: 0 !important; font-size: 11px !important; line-height: 1.1; }
+  html body#admin #navbarBottom .nav-link i { font-size: 16px !important; }
 }
 
 /* ---------- Painel (home) do admin (T2) */
@@ -2178,6 +2182,8 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
 .m-inbox-guides-row .btn { min-height: 44px; flex: none; }
 
 /* ---------- Busca global do topo do Admin (T8) */
+html body#admin #navbar-top,
+html body#admin #navbar-top .navbar-collapse { overflow: visible !important; }
 .m-gsearch-trigger { display: none; }
 .m-gsearch { position: relative; }
 .m-gsearch input { width: 290px; }
@@ -2190,8 +2196,8 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
   overflow-y: auto;
   z-index: 1060;
   padding: 6px;
-  background: var(--m-surface);
-  border: 1px solid var(--m-border);
+  background: var(--m-surface, #ffffff) !important;
+  border: 1px solid var(--m-border, #d8e0ec);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(16, 32, 72, .18);
 }
@@ -2220,6 +2226,10 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
   .m-gsearch input { width: 220px; }
 }
 @media (max-width: 575.98px) {
+  html body#admin #navbar-top #logo-mater { max-width: 104px !important; height: auto !important; }
+  html body#admin .m-topbar-tools { margin-right: 0 !important; gap: 6px; }
+  html body#admin .m-home-kpis .m-kpi { padding: 12px !important; gap: 10px !important; }
+  html body#admin .m-home-kpis .m-kpi-label { font-size: 11px !important; line-height: 1.25; white-space: normal; }
   .m-gsearch-trigger { display: inline-flex; min-width: 44px; min-height: 44px; }
   .m-gsearch.is-open {
     display: block !important;

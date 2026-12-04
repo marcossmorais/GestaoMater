@@ -18,12 +18,12 @@ $inboxCount = isset($adminInboxTotal) ? (int) $adminInboxTotal : 0;
 
         <li class="nav-item">
             <a class="nav-link m-nav-bottom-inbox<?= $navActive === 'pendencias' ? ' link-active' : '' ?>" href="/admin/pedagogico"<?= $navActive === 'pendencias' ? ' aria-current="page"' : '' ?>>
-                <span class="m-nav-bottom-ico">
+                <div class="m-nav-bottom-ico">
                     <i class="fas fa-inbox" aria-hidden="true"></i>
                     <?php if ($inboxCount > 0) { ?>
-                        <span class="m-nav-badge m-nav-badge-sm" aria-label="<?= $inboxCount ?> pendentes"><?= $inboxCount > 99 ? '99+' : $inboxCount ?></span>
+                        <em class="m-nav-badge m-nav-badge-sm" aria-label="<?= $inboxCount ?> pendentes"><?= $inboxCount > 99 ? '99+' : $inboxCount ?></em>
                     <?php } ?>
-                </span>
+                </div>
                 <span>Pendências</span>
             </a>
         </li>

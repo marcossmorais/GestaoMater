@@ -68,7 +68,7 @@ $indexCard = function () use ($index, $tones) {
                 </div>
                 <?php if ($admin) { ?>
                     <div class="m-actions ml-auto m-student-admin-actions">
-                        <button type="button" class="btn btn-light" data-student-profile="<?= (int) $student->id ?>"><i class="fas fa-user-edit mr-2" aria-hidden="true"></i>Editar cadastro, responsáveis e documentos</button>
+                        <button type="button" class="btn btn-light" data-student-profile="<?= (int) $student->id ?>" title="Editar cadastro, responsáveis e documentos"><i class="fas fa-user-edit mr-2" aria-hidden="true"></i>Cadastro e documentos</button>
                         <a class="btn btn-primary" href="/admin/observabilidade/aluno/boletim?id=<?= (int) $student->id ?>" target="_blank" rel="noopener"><i class="fas fa-file-pdf mr-2" aria-hidden="true"></i>Boletim</a>
                         <a class="btn btn-light" href="#student-occurrences" data-open-occurrences><i class="fas fa-flag mr-2" aria-hidden="true"></i>Ocorrências</a>
                     </div>
