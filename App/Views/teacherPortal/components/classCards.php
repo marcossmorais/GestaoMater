@@ -12,6 +12,7 @@ $classesJson = array_map(function ($c) {
         'course' => $c->course,
         'shift' => $c->shift,
         'discipline' => $c->discipline_name,
+        'disciplineId' => (int) $c->discipline_id,
         'students' => (int) $c->student_total,
         'doneTodayAt' => $c->done_today_at,
         'subject' => \App\Tools\Subject::css($c->discipline_name),

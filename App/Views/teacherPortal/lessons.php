@@ -340,5 +340,6 @@ require __DIR__ . '/components/classCards.php';
         window.history.replaceState(null, '', tab === 'horario' ? '?aba=horario' : window.location.pathname);
     }));
 </script>
+<script src="<?= asset('/assets/js/phraseSuggest.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/lessons.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/lessonCalendar.js') ?>" defer></script>

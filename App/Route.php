@@ -1334,6 +1334,54 @@ class Route extends Bootstrap
 			'method' => 'POST'
 		);
 
+		// frases prontas do registro de aula (etapa 8)
+		$routes['teacherPhrases'] = array(
+			'route' => '/portal-docente/frases',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'phrases'
+		);
+
+		$routes['teacherPhraseSave'] = array(
+			'route' => '/portal-docente/frases/salvar',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'save',
+			'method' => 'POST'
+		);
+
+		$routes['teacherPhraseDelete'] = array(
+			'route' => '/portal-docente/frases/excluir',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'delete',
+			'method' => 'POST'
+		);
+
+		$routes['teacherPhraseUsed'] = array(
+			'route' => '/portal-docente/frases/usar',
+			'controller' => 'TeacherPortal\\TeacherPhraseController',
+			'action' => 'used',
+			'method' => 'POST'
+		);
+
+		$routes['adminPhrases'] = array(
+			'route' => '/admin/frases',
+			'controller' => 'Admin\\AdminPhraseController',
+			'action' => 'index'
+		);
+
+		$routes['adminPhraseSave'] = array(
+			'route' => '/admin/frases/salvar',
+			'controller' => 'Admin\\AdminPhraseController',
+			'action' => 'save',
+			'method' => 'POST'
+		);
+
+		$routes['adminPhraseToggle'] = array(
+			'route' => '/admin/frases/ativar',
+			'controller' => 'Admin\\AdminPhraseController',
+			'action' => 'toggle',
+			'method' => 'POST'
+		);
+
 		$routes['teacherGuides'] = array(
 			'route' => '/portal-docente/roteiros',
 			'controller' => 'TeacherPortal\\TeacherClassController',

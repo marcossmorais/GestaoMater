@@ -206,6 +206,13 @@
     const details = $('[data-ls-details]');
     const notesLabel = $('[data-ls-notes-label]');
     const notes = form.querySelector('[name="notes"]');
+    // etapa 8: frases prontas da disciplina da aula no resumo
+    if (window.MaterPhrases) {
+        window.MaterPhrases.attach(notes, {
+            disciplines: () => (state.cls ? [state.cls.disciplineId] : []),
+            discipline: () => (state.cls ? state.cls.disciplineId : null)
+        });
+    }
     const hint = $('[data-ls-hint]');
 
     function showPlan(plan) {

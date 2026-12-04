@@ -71,3 +71,11 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
      (turma de outro professor = 403 + `NEGADO`, nada publicado) e grava um aviso por turma numa transação; se uma turma já
      tem 3 fixados, nada é publicado e a mensagem diz qual.
 8. **Frases prontas** no registro (depois): pesquisar abordagem; sugestões ao digitar, filtradas pelas disciplinas do dia.
+   - Abordagem escolhida: banco de frases sem serviço externo (sem IA, nada sai do servidor). Frases da escola (a
+     coordenação cuida em `/admin/frases`: cria geral ou de uma disciplina, desativa/reativa) e frases de cada professor
+     ("Salvar como minha frase", apaga no próprio painel). Migração 47 (`frase_pronta`, com 12 frases gerais de partida).
+   - Feito: `public/assets/js/phraseSuggest.js` no resumo da aula (disciplina da aula) e no diário do dia do Fund. 1
+     (disciplinas dos planos do dia; sem plano, as do titular). Ao digitar 3+ letras da frase atual, sugere até 5 (sem
+     acento, todas as palavras); tocar troca o trecho pela frase. "Frases prontas" mostra as mais usadas. Ordem: da
+     disciplina antes das gerais, as do professor antes das da escola, as mais usadas antes (`App/Tools/PhraseText.php`,
+     testes em `tests/PhraseTextTest.php`).

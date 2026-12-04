@@ -222,6 +222,7 @@ $absenceLabel = $isDaily ? 'dias de falta no bimestre' : 'faltas no bimestre';
 <script src="<?= asset('/assets/js/quickNote.js') ?>" defer></script>
 <script src="<?= asset('/assets/js/classRoster.js') ?>" defer></script>
 <?php if ($tab === 'diario') { ?>
+    <script src="<?= asset('/assets/js/phraseSuggest.js') ?>" defer></script>
     <script src="<?= asset('/assets/js/dailyLog.js') ?>" defer></script>
 <?php } ?>
 <?php if ($tab === 'chamada') {

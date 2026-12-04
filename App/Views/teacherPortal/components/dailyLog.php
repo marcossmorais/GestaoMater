@@ -8,6 +8,10 @@ $planCodes = array_values(array_unique(array_filter(array_map(function ($p) {
     return preg_match('/^(EI|EF|EM)\d{2}[A-Z]{2,3}\d{2,3}$/', (string) $p->bncc_code) ? $p->bncc_code : null;
 }, $dayPlans))));
 $planCodes = array_slice($planCodes, 0, \App\Models\TeacherStudent\DailyLog::MAX_CODES);
+// etapa 8: frases prontas das disciplinas do dia (as dos planos; sem plano, todas as do titular)
+$phraseDisciplines = $dayPlans
+    ? array_values(array_unique(array_map(function ($p) { return (int) $p->discipline_id; }, $dayPlans)))
+    : ($this->view->homeroomDisciplines ?? []);
 $weekdayNames = [1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta', 5 => 'sexta', 6 => 'sábado', 7 => 'domingo'];
 $logLink = function ($date) { return '/portal-docente/turma?id=' . (int) $this->view->classId . '&ver=diario&data=' . rawurlencode($date); };
 ?>
@@ -53,6 +57,7 @@ $logLink = function ($date) { return '/portal-docente/turma?id=' . (int) $this->
         <label class="m-att-field">
             <span class="m-att-label"><?= $dayPlans ? 'Resumo do dia' : 'O que foi trabalhado no dia' ?></span>
             <textarea class="form-control" name="text" rows="7" maxlength="<?= \App\Models\TeacherStudent\DailyLog::MAX_TEXT ?>" required
+                data-phrase-disciplines="<?= htmlspecialchars(json_encode($phraseDisciplines)) ?>"
                 placeholder="Ex.: Português — leitura do conto e reconto oral; Matemática — problemas de adição com reagrupamento; Ciências — ciclo da água com experimento."><?= htmlspecialchars($log ? $log->text : '') ?></textarea>
         </label>
 

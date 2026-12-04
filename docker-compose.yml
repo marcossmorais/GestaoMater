@@ -58,6 +58,7 @@ services:
       - ./database/44_planejamento_sequencial.sql:/docker-entrypoint-initdb.d/44_planejamento_sequencial.sql:ro
       - ./database/45_revisao_planejamento_notificacao.sql:/docker-entrypoint-initdb.d/45_revisao_planejamento_notificacao.sql:ro
       - ./database/46_area_avaliacoes.sql:/docker-entrypoint-initdb.d/46_area_avaliacoes.sql:ro
+      - ./database/47_frases_prontas.sql:/docker-entrypoint-initdb.d/47_frases_prontas.sql:ro
       - ./database/dev/99_dev_seed.sql:/docker-entrypoint-initdb.d/99_dev_seed.sql:ro
       - ./database/dev/99b_dev_grade_horario.sql:/docker-entrypoint-initdb.d/99b_dev_grade_horario.sql:ro
       - ./database/dev/99c_dev_07_atestado_falta.sql:/docker-entrypoint-initdb.d/99c_dev_07_atestado_falta.sql:ro

@@ -133,7 +133,7 @@ class LessonPlan extends Model
     {
 
         $stmt = $this->db->prepare(
-            "SELECT p.id_plano AS id, disciplina.nome_disciplina AS discipline, p.titulo AS title,
+            "SELECT p.id_plano AS id, disciplina.nome_disciplina AS discipline, td.fk_id_disciplina AS discipline_id, p.titulo AS title,
                     p.habilidade_bncc_codigo AS bncc_code, p.habilidade_bncc AS bncc_skill, p.objetivos AS objectives
              FROM plano_aula p
              INNER JOIN turma_disciplina td ON (p.fk_id_turma_disciplina = td.id_turma_disciplina)

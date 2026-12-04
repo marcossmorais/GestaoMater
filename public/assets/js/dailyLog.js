@@ -145,6 +145,12 @@
 
     // ---------- trocar o dia
     const text = form.querySelector('[name="text"]');
+    // etapa 8: frases prontas das disciplinas do dia (as dos planos; sem plano, as do titular)
+    if (window.MaterPhrases) {
+        let disciplines = [];
+        try { disciplines = JSON.parse(text.dataset.phraseDisciplines || '[]'); } catch (e) { disciplines = []; }
+        window.MaterPhrases.attach(text, { disciplines: () => disciplines, discipline: () => null });
+    }
     text.addEventListener('input', () => { state.dirty = true; });
 
     $('[data-dlog-date]').addEventListener('change', (event) => {
