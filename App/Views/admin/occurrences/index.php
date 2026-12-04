@@ -24,7 +24,6 @@ $categoryClass = ['Disciplinar' => 'is-del', 'Elogio' => 'is-new', 'Pedagógica'
                 <div>
                     <a href="/admin/pedagogico" class="m-obs-back"><i class="fas fa-arrow-left mr-2" aria-hidden="true"></i>Pendências</a>
                     <h5>Ocorrências</h5>
-                    <p>Todas as ocorrências registradas, com a ciência da família. O registro continua na página do aluno (Alunos → Editar cadastro → Ocorrências). A família vê e confirma pelo portal do aluno, onde as pendentes aparecem em destaque no topo do mural.</p>
                 </div>
             </div>
 

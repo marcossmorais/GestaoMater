@@ -59,7 +59,6 @@ $table = function (array $exams) use ($row) {
             <div class="m-page-head">
                 <div>
                     <h5>Avaliações</h5>
-                    <p>Roteiro, dia da prova e notas de cada avaliação. Abra uma avaliação para ver quem lançou, pedir alteração ao professor ou alterar a nota.</p>
                 </div>
             </div>
 
@@ -116,7 +115,7 @@ $table = function (array $exams) use ($row) {
 
             <div class="card m-panel">
                 <div class="m-panel-head">
-                    <h6><i class="fas fa-calendar-day mr-2" aria-hidden="true"></i>Próximas provas</h6>
+                    <h6><i class="fas fa-calendar-day mr-2" aria-hidden="true"></i>Próximas avaliações</h6>
                     <span class="text-muted"><?= count($this->view->upcoming) ?></span>
                 </div>
                 <?php if ($this->view->upcoming) { echo $table($this->view->upcoming); } else { ?>

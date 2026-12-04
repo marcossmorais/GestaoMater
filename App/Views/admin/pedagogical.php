@@ -19,7 +19,6 @@ $newGuides = (int) ($counts['guides'] ?? 0);
             <div class="m-page-head">
                 <div>
                     <h5>Pendências</h5>
-                    <p>Tudo o que aguarda resposta ou revisão da coordenação em um lugar só.</p>
                 </div>
             </div>
 
@@ -28,7 +27,6 @@ $newGuides = (int) ($counts['guides'] ?? 0);
                     <div class="m-inbox-guides-row">
                         <div>
                             <strong><i class="fas fa-route mr-2" aria-hidden="true"></i><?= $newGuides ?> roteiro<?= $newGuides === 1 ? '' : 's' ?> novo<?= $newGuides === 1 ? '' : 's' ?></strong>
-                            <p class="m-muted-note mb-0">Os roteiros enviados pelos professores agora são acompanhados na área de Avaliações.</p>
                         </div>
                         <a class="btn btn-primary" href="/admin/avaliacoes?situacao=roteiro-novo"><i class="fas fa-arrow-right mr-2" aria-hidden="true"></i>Ver em Avaliações</a>
                     </div>

@@ -89,7 +89,9 @@
 
         if (counter) {
             const total = rows.length;
-            counter.textContent = `Mostrando ${visible} de ${total} professor${total === 1 ? '' : 'es'} · toque no título da coluna para ordenar`;
+            counter.textContent = visible === total
+                ? `${total} professor${total === 1 ? '' : 'es'}`
+                : `${visible} de ${total} professor${total === 1 ? '' : 'es'}`;
         }
         if (emptyMsg) {
             emptyMsg.hidden = visible > 0;

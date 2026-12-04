@@ -31,6 +31,7 @@ class TeacherIndicators extends Model
         $rows = $this->db->query(
             "SELECT td.id_turma_disciplina AS dc, td.fk_id_turma AS class_id, td.fk_id_professor AS teacher_id,
                     professor.nome_professor AS teacher, professor.foto_perfil_professor AS teacher_photo,
+                    COALESCE(professor.email_professor, '') AS teacher_email,
                     " . self::LABEL . " AS class_label, disciplina.nome_disciplina AS discipline,
                     curso.etapa AS stage,
                     (curso.etapa = 'iniciais' AND turma.fk_id_professor_titular = td.fk_id_professor) AS homeroom
@@ -60,6 +61,7 @@ class TeacherIndicators extends Model
                     'id' => $tid,
                     'name' => $r->teacher,
                     'photo' => $r->teacher_photo ?: null,
+                    'email' => $r->teacher_email ?: '',
                     'disciplines' => [],
                     'stages' => [],
                     'units' => [],

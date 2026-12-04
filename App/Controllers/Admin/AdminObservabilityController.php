@@ -55,7 +55,8 @@ class AdminObservabilityController extends Action
         }
 
         $this->view->class = $this->view->summary['classes'][0];
-        $this->view->tab = ($_GET['ver'] ?? '') === 'carometro' ? 'carometro' : 'alunos';
+        $rawVer = (string) ($_GET['ver'] ?? '');
+        $this->view->tab = in_array($rawVer, ['carometro', 'frequencia'], true) ? $rawVer : 'alunos';
 
         $students = array_values($this->view->summary['students']);
         // em risco primeiro, depois pela menor média
@@ -65,6 +66,9 @@ class AdminObservabilityController extends Action
         });
         $this->view->students = $students;
         $this->view->roster = $this->view->tab === 'carometro' ? $this->roster($classId) : [];
+        $this->view->matrix = $this->view->tab === 'frequencia'
+            ? $Observability->attendanceMatrix($classId, (string) ($_GET['mes'] ?? ''), (int) ($_GET['dc'] ?? 0))
+            : null;
 
         $this->render('observability/class', 'AdminLayout');
     }

@@ -109,6 +109,174 @@ class Observability extends Model
 
 
     /**
+     * Matriz de frequência mensal da turma (aluno × dias com chamada) para a aba Frequência.
+     * No Fund. 1 usa chamada_diaria; no Fund. 2 / Médio usa chamada (todas as disciplinas ou uma escolhida).
+     */
+    public function attendanceMatrix(int $classId, string $month = '', int $dcId = 0): array
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT curso.etapa = 'iniciais'
+             FROM turma
+             INNER JOIN curso ON (turma.fk_id_curso = curso.id_curso)
+             WHERE turma.id_turma = :c"
+        );
+        $stmt->execute([':c' => $classId]);
+        $daily = (bool) $stmt->fetchColumn();
+
+        $disciplines = $daily ? [] : $this->fetch(
+            "SELECT td.id_turma_disciplina AS id, d.nome_disciplina AS name
+             FROM turma_disciplina td
+             INNER JOIN disciplina d ON (td.fk_id_disciplina = d.id_disciplina)
+             WHERE td.fk_id_turma = :c
+             ORDER BY d.nome_disciplina",
+            [':c' => $classId]
+        );
+        $validDcIds = array_map(function ($d) { return (int) $d->id; }, $disciplines);
+        $selectedDc = (!$daily && $dcId > 0 && in_array($dcId, $validDcIds, true)) ? $dcId : 0;
+
+        $students = $this->fetch(
+            "SELECT m.id_matricula AS id, a.nome_aluno AS name
+             FROM matricula m
+             INNER JOIN aluno a ON (m.fk_id_aluno = a.id_aluno)
+             WHERE m.fk_id_turma_matricula = :c AND m.fk_id_situacao_aluno = 1
+             ORDER BY a.nome_aluno",
+            [':c' => $classId]
+        );
+
+        if ($daily) {
+            $monthRows = $this->fetch(
+                "SELECT DISTINCT TO_CHAR(data_aula, 'YYYY-MM') AS ym
+                 FROM chamada_diaria
+                 WHERE fk_id_turma = :c
+                 ORDER BY ym DESC",
+                [':c' => $classId]
+            );
+        } elseif ($selectedDc > 0) {
+            $monthRows = $this->fetch(
+                "SELECT DISTINCT TO_CHAR(data_aula, 'YYYY-MM') AS ym
+                 FROM chamada
+                 WHERE fk_id_turma_disciplina = :dc
+                 ORDER BY ym DESC",
+                [':dc' => $selectedDc]
+            );
+        } else {
+            $monthRows = $this->fetch(
+                "SELECT DISTINCT TO_CHAR(ch.data_aula, 'YYYY-MM') AS ym
+                 FROM chamada ch
+                 INNER JOIN turma_disciplina td ON (ch.fk_id_turma_disciplina = td.id_turma_disciplina)
+                 WHERE td.fk_id_turma = :c
+                 ORDER BY ym DESC",
+                [':c' => $classId]
+            );
+        }
+
+        $months = array_map(function ($r) { return (string) $r->ym; }, $monthRows);
+        if (!preg_match('/^\d{4}-\d{2}$/', $month) || ($months && !in_array($month, $months, true))) {
+            $month = $months[0] ?? date('Y-m');
+        }
+
+        $start = $month . '-01';
+        $end = date('Y-m-t', strtotime($start));
+
+        if ($daily) {
+            $calls = $this->fetch(
+                "SELECT TO_CHAR(data_aula, 'YYYY-MM-DD') AS day,
+                        COALESCE(array_to_json(matriculas_ausentes)::text, '[]') AS absent_json
+                 FROM chamada_diaria
+                 WHERE fk_id_turma = :c AND data_aula BETWEEN :s AND :e
+                 ORDER BY data_aula ASC",
+                [':c' => $classId, ':s' => $start, ':e' => $end]
+            );
+        } elseif ($selectedDc > 0) {
+            $calls = $this->fetch(
+                "SELECT TO_CHAR(data_aula, 'YYYY-MM-DD') AS day,
+                        COALESCE(array_to_json(matriculas_ausentes)::text, '[]') AS absent_json
+                 FROM chamada
+                 WHERE fk_id_turma_disciplina = :dc AND data_aula BETWEEN :s AND :e
+                 ORDER BY data_aula ASC",
+                [':dc' => $selectedDc, ':s' => $start, ':e' => $end]
+            );
+        } else {
+            $calls = $this->fetch(
+                "SELECT TO_CHAR(ch.data_aula, 'YYYY-MM-DD') AS day,
+                        COALESCE(array_to_json(ch.matriculas_ausentes)::text, '[]') AS absent_json
+                 FROM chamada ch
+                 INNER JOIN turma_disciplina td ON (ch.fk_id_turma_disciplina = td.id_turma_disciplina)
+                 WHERE td.fk_id_turma = :c AND ch.data_aula BETWEEN :s AND :e
+                 ORDER BY ch.data_aula ASC",
+                [':c' => $classId, ':s' => $start, ':e' => $end]
+            );
+        }
+
+        $dates = [];
+        $absentByDate = [];
+        foreach ($calls as $call) {
+            $day = (string) $call->day;
+            $dates[$day] = true;
+            $absentList = json_decode((string) $call->absent_json, true);
+            if (is_array($absentList)) {
+                foreach ($absentList as $eid) {
+                    $absentByDate[$day][(int) $eid] = true;
+                }
+            }
+        }
+        $dateList = array_keys($dates);
+
+        $excusedMap = [];
+        if ($dateList) {
+            $certs = $this->fetch(
+                "SELECT am.fk_id_matricula AS enrollment_id,
+                        TO_CHAR(am.data_inicio, 'YYYY-MM-DD') AS start_date,
+                        TO_CHAR(COALESCE(am.data_fim, am.data_inicio), 'YYYY-MM-DD') AS end_date
+                 FROM atestado_medico am
+                 INNER JOIN matricula m ON (am.fk_id_matricula = m.id_matricula)
+                 WHERE m.fk_id_turma_matricula = :c
+                   AND m.fk_id_situacao_aluno = 1
+                   AND am.status = 'Aprovado'
+                   AND am.data_inicio <= :e
+                   AND COALESCE(am.data_fim, am.data_inicio) >= :s",
+                [':c' => $classId, ':s' => $start, ':e' => $end]
+            );
+            foreach ($certs as $cert) {
+                $excusedMap[(int) $cert->enrollment_id][] = [(string) $cert->start_date, (string) $cert->end_date];
+            }
+        }
+
+        $cells = [];
+        foreach ($students as $st) {
+            $eid = (int) $st->id;
+            $ranges = $excusedMap[$eid] ?? [];
+            foreach ($dateList as $d) {
+                if (!empty($absentByDate[$d][$eid])) {
+                    $excused = false;
+                    foreach ($ranges as $r) {
+                        if ($d >= $r[0] && $d <= $r[1]) {
+                            $excused = true;
+                            break;
+                        }
+                    }
+                    $cells[$eid][$d] = $excused ? 'excused' : 'absent';
+                } else {
+                    $cells[$eid][$d] = 'present';
+                }
+            }
+        }
+
+        return [
+            'daily' => $daily,
+            'month' => $month,
+            'months' => $months,
+            'dates' => $dateList,
+            'students' => $students,
+            'cells' => $cells,
+            'disciplines' => $disciplines,
+            'selectedDc' => $selectedDc,
+        ];
+    }
+
+
+    /**
      * Bimestres liberados para lançamento (configuração do admin: 1 = só o primeiro … 4 = todos)
      */
     public function openUnits()

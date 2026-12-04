@@ -115,7 +115,6 @@ $suggest = [
                             <div><div class="m-kpi-label">Tempo para lançar notas</div><div class="m-kpi-value"><?= $total['avgEntryDays'] === null ? '—' : $h(number_format($total['avgEntryDays'], 1, ',', '')) . ' dias' ?></div><div class="m-kpi-extra">média da data da prova ao lançamento</div></div>
                         </div>
                     </div>
-                    <p class="m-obs-help">Não é um índice: cada número vale por si. Chamadas contam os dias letivos com aula na grade até ontem (sem feriado e recesso), desde o início do ano ou da atribuição; planejamento e registro contam desde o início da sequência<?= $this->view->sequenceEnabled ? '' : ' (trava desligada)' ?>.</p>
 
                     <div class="card m-panel m-review-seq">
                         <h6>Por turma</h6>
@@ -290,7 +289,9 @@ $suggest = [
                 foreach ($this->view->indicators['exams'] ?? [] as $e) $examsByDc[$e['dc']][] = $e;
                 $today = date('Y-m-d');
                 ?>
-                <p class="m-obs-help">Avaliações regulares de cada turma (sem recuperação). O tempo para lançar vai da data da prova ao primeiro lançamento da última nota. Toque na avaliação para ver as notas, o histórico de cada uma, pedir alteração ou alterar (<a href="/admin/avaliacoes?professor=<?= (int) $t->id ?>">todas as avaliações dele</a>). O boletim de cada aluno abre na página da turma.</p>
+                <div class="mb-3">
+                    <a class="btn btn-light btn-sm" href="/admin/avaliacoes?professor=<?= (int) $t->id ?>"><i class="fas fa-marker mr-2" aria-hidden="true"></i>Todas as avaliações</a>
+                </div>
 
                 <?php foreach ($this->view->assignments as $a) { $exams = $examsByDc[(int) $a->dc] ?? []; ?>
                     <div class="card m-panel">

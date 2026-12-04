@@ -8,7 +8,7 @@ $query = $this->view->query;
 $passing = $rule['passing'];
 
 $filterAction = '/admin/observabilidade/turma';
-$filterHidden = array_filter(['id' => $class['id'], 'etapa' => $this->view->filters['stage'], 'ver' => $this->view->tab === 'carometro' ? 'carometro' : null]);
+$filterHidden = array_filter(['id' => $class['id'], 'etapa' => $this->view->filters['stage'], 'ver' => $this->view->tab !== 'alunos' ? $this->view->tab : null]);
 $filterShift = false;
 $tabUrl = function ($tab) use ($query, $class) {
     return '/admin/observabilidade/turma?' . http_build_query(['id' => $class['id']] + $query + array_filter(['ver' => $tab]));
@@ -39,7 +39,6 @@ $low = function ($grade) use ($passing) {
                 <div>
                     <a href="/admin/observabilidade?<?= htmlspecialchars(http_build_query($query)) ?>" class="m-obs-back"><i class="fas fa-arrow-left mr-2"></i>Turmas</a>
                     <h5><?= htmlspecialchars($class['label']) ?><?= $stageShort ? ' <span class="m-pill m-pill-info">' . htmlspecialchars($stageShort) . '</span>' : '' ?></h5>
-                    <p>Alunos em risco primeiro: média abaixo de <?= obsGrade($passing) ?> em alguma disciplina ou frequência abaixo de <?= obsPct($rule['minAttendance']) ?>.</p>
                 </div>
                 <div class="m-actions">
                     <button type="button" class="btn btn-primary" data-class-profile="<?= (int) $class['id'] ?>"><i class="fas fa-sliders-h mr-2" aria-hidden="true"></i>Gerenciar turma</button>
@@ -77,6 +76,7 @@ $low = function ($grade) use ($passing) {
 
             <nav class="m-obs-tabs" aria-label="Visões da turma">
                 <a href="<?= htmlspecialchars($tabUrl(null)) ?>" class="<?= $this->view->tab === 'alunos' ? 'is-active' : '' ?>" <?= $this->view->tab === 'alunos' ? 'aria-current="page"' : '' ?>><i class="fas fa-table"></i>Desempenho</a>
+                <a href="<?= htmlspecialchars($tabUrl('frequencia')) ?>" class="<?= $this->view->tab === 'frequencia' ? 'is-active' : '' ?>" <?= $this->view->tab === 'frequencia' ? 'aria-current="page"' : '' ?>><i class="fas fa-calendar-check"></i>Frequência</a>
                 <a href="<?= htmlspecialchars($tabUrl('carometro')) ?>" class="<?= $this->view->tab === 'carometro' ? 'is-active' : '' ?>" <?= $this->view->tab === 'carometro' ? 'aria-current="page"' : '' ?>><i class="fas fa-portrait"></i>Carômetro</a>
             </nav>
 
@@ -84,10 +84,85 @@ $low = function ($grade) use ($passing) {
 
                 <?php require __DIR__ . '/components/roster.php' ?>
 
+            <?php } elseif ($this->view->tab === 'frequencia') {
+                $mx = $this->view->matrix;
+                $monthNames = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                $fmtMonth = function ($ym) use ($monthNames) {
+                    [$y, $m] = explode('-', $ym);
+                    return ($monthNames[(int) $m] ?? $m) . '/' . $y;
+                };
+            ?>
+
+                <div class="card m-panel">
+                    <div class="m-table-head">
+                        <h6>Frequência · <?= htmlspecialchars($fmtMonth($mx['month']), ENT_QUOTES) ?></h6>
+                        <form class="m-table-tools" method="get" action="/admin/observabilidade/turma">
+                            <input type="hidden" name="id" value="<?= (int) $class['id'] ?>">
+                            <input type="hidden" name="ver" value="frequencia">
+                            <?php if ($mx['months']) { ?>
+                                <select class="form-control custom-select" name="mes" aria-label="Mês" onchange="this.form.submit()">
+                                    <?php foreach ($mx['months'] as $ym) { ?>
+                                        <option value="<?= htmlspecialchars($ym, ENT_QUOTES) ?>" <?= $ym === $mx['month'] ? 'selected' : '' ?>><?= htmlspecialchars($fmtMonth($ym), ENT_QUOTES) ?></option>
+                                    <?php } ?>
+                                </select>
+                            <?php } ?>
+                            <?php if (!$mx['daily'] && $mx['disciplines']) { ?>
+                                <select class="form-control custom-select" name="dc" aria-label="Disciplina" onchange="this.form.submit()">
+                                    <option value="0">Todas as disciplinas</option>
+                                    <?php foreach ($mx['disciplines'] as $d) { ?>
+                                        <option value="<?= (int) $d->id ?>" <?= (int) $d->id === (int) $mx['selectedDc'] ? 'selected' : '' ?>><?= htmlspecialchars($d->name, ENT_QUOTES) ?></option>
+                                    <?php } ?>
+                                </select>
+                            <?php } ?>
+                        </form>
+                    </div>
+
+                    <?php if (!$mx['students'] || !$mx['dates']) { ?>
+                        <div class="m-empty"><p>Nenhuma chamada registrada neste mês.</p></div>
+                    <?php } else { ?>
+                        <div class="m-obs-scroll">
+                            <table class="m-att-matrix">
+                                <thead>
+                                    <tr>
+                                        <th>Aluno</th>
+                                        <?php foreach ($mx['dates'] as $d) { ?>
+                                            <th title="<?= date('d/m/Y', strtotime($d)) ?>"><?= date('d/m', strtotime($d)) ?></th>
+                                        <?php } ?>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($mx['students'] as $st) { $eid = (int) $st->id; ?>
+                                        <tr>
+                                            <td><a class="m-obs-link" href="/admin/observabilidade/aluno?id=<?= $eid ?>"><?= htmlspecialchars($st->name, ENT_QUOTES) ?></a></td>
+                                            <?php foreach ($mx['dates'] as $d) {
+                                                $state = $mx['cells'][$eid][$d] ?? 'none';
+                                                if ($state === 'present') {
+                                                    echo '<td><span class="m-att-dot is-present" title="Presente"><i class="fas fa-check" aria-hidden="true"></i></span></td>';
+                                                } elseif ($state === 'absent') {
+                                                    echo '<td><span class="m-att-dot is-absent" title="Falta"><i class="fas fa-times" aria-hidden="true"></i></span></td>';
+                                                } elseif ($state === 'excused') {
+                                                    echo '<td><span class="m-att-dot is-excused" title="Abonada">A</span></td>';
+                                                } else {
+                                                    echo '<td><span class="m-att-dot is-none">—</span></td>';
+                                                }
+                                            } ?>
+                                        </tr>
+                                    <?php } ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="m-att-legend">
+                            <span><i class="m-att-dot is-present"><i class="fas fa-check"></i></i> Presente</span>
+                            <span><i class="m-att-dot is-absent"><i class="fas fa-times"></i></i> Falta</span>
+                            <span><i class="m-att-dot is-excused">A</i> Abonada</span>
+                        </div>
+                    <?php } ?>
+                </div>
+
             <?php } else { ?>
 
             <div class="card m-panel">
-                <div class="m-panel-head"><h6>Professores</h6><small class="m-obs-note">Toque no nome para ver planejamento, registros, notas e indicadores</small></div>
+                <div class="m-panel-head"><h6>Professores</h6></div>
                 <ul class="m-class-teachers">
                     <?php foreach ($classTeachers as $ct) { ?>
                         <li>
@@ -124,7 +199,7 @@ $low = function ($grade) use ($passing) {
             </div>
 
             <div class="card m-panel">
-                <div class="m-panel-head"><h6>Alunos</h6><small class="m-obs-note">Toque no nome para abrir o perfil pedagógico</small></div>
+                <div class="m-panel-head"><h6>Alunos</h6></div>
 
                 <?php if (!$this->view->students) { ?>
                     <div class="m-empty"><p>Nenhum aluno ativo nesta turma.</p></div>

@@ -11,7 +11,6 @@ require __DIR__ . '../../../../config/variables.php';
             <div class="m-page-head">
                 <div>
                     <h5>Equipe</h5>
-                    <p>Administradores e coordenadores com acesso ao portal.</p>
                 </div>
                 <div class="m-actions">
                     <a href="/admin/administrador/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo membro</a>

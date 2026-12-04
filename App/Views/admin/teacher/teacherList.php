@@ -7,7 +7,6 @@
             <div class="m-page-head">
                 <div>
                     <h5>Professores</h5>
-                    <p>Toque no professor para abrir a página completa ou edite o cadastro.</p>
                 </div>
                 <div class="m-actions">
                     <a href="/admin/observabilidade?aba=professores" class="btn btn-light"><i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Painel dos professores</a>
@@ -118,8 +117,7 @@
 
                             <thead>
                                 <tr>
-                                    <th class="" colspan="2" scope="col">Nome do professor(a)</th>
-                                    <th scope="col">Email</th>
+                                    <th scope="col">Professor</th>
                                     <th scope="col">Status da conta</th>
                                     <th scope="col">Disciplinas ativas</th>
                                     <th scope="col" class="text-right">Ações</th>

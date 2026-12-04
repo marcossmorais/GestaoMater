@@ -7,7 +7,6 @@
             <div class="m-page-head">
                 <div>
                     <h5>Alunos</h5>
-                    <p>Toque no aluno para abrir a ficha completa ou edite o cadastro.</p>
                 </div>
                 <div class="m-actions">
                     <a href="/admin/aluno/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo aluno</a>
@@ -115,10 +114,9 @@
 
                             <thead>
                                 <tr>
-                                    <th colspan="2" scope="col">Nome do aluno</th>
-                                    <th scope="col">Email</th>
+                                    <th scope="col">Aluno</th>
                                     <th scope="col">Turma</th>
-                                    <th scope="col">Situação Atual</th>
+                                    <th scope="col">Situação</th>
                                     <th scope="col" class="text-right">Ações</th>
                                 </tr>
                             </thead>
