@@ -160,6 +160,11 @@ $low = function ($grade) use ($passing) {
 
             <?php } elseif ($tab === 'turmas') { ?>
 
+                <div class="m-actions mb-3">
+                    <a href="/admin/carometro" class="btn btn-light"><i class="fas fa-portrait mr-2" aria-hidden="true"></i>Carômetro</a>
+                    <a href="/admin/gestao/turma" class="btn btn-light"><i class="fas fa-sliders-h mr-2" aria-hidden="true"></i>Gerenciar turmas</a>
+                </div>
+
                 <div class="card m-panel">
                     <div class="m-obs-scroll"><table class="m-obs-table">
                         <thead>

@@ -37,10 +37,18 @@ $low = function ($grade) use ($passing) {
 
             <div class="m-page-head">
                 <div>
-                    <a href="/admin/observabilidade?<?= htmlspecialchars(http_build_query($query)) ?>" class="m-obs-back"><i class="fas fa-arrow-left mr-2"></i>Observabilidade</a>
+                    <a href="/admin/observabilidade?<?= htmlspecialchars(http_build_query($query)) ?>" class="m-obs-back"><i class="fas fa-arrow-left mr-2"></i>Turmas</a>
                     <h5><?= htmlspecialchars($class['label']) ?><?= $stageShort ? ' <span class="m-pill m-pill-info">' . htmlspecialchars($stageShort) . '</span>' : '' ?></h5>
                     <p>Alunos em risco primeiro: média abaixo de <?= obsGrade($passing) ?> em alguma disciplina ou frequência abaixo de <?= obsPct($rule['minAttendance']) ?>.</p>
                 </div>
+                <div class="m-actions">
+                    <button type="button" class="btn btn-primary" data-class-profile="<?= (int) $class['id'] ?>"><i class="fas fa-sliders-h mr-2" aria-hidden="true"></i>Gerenciar turma</button>
+                    <a class="btn btn-light" href="/admin/avaliacoes?turma=<?= (int) $class['id'] ?>"><i class="fas fa-marker mr-2" aria-hidden="true"></i>Avaliações da turma</a>
+                    <a class="btn btn-light" href="<?= htmlspecialchars($tabUrl('carometro'), ENT_QUOTES) ?>"><i class="fas fa-portrait mr-2" aria-hidden="true"></i>Carômetro</a>
+                </div>
+            </div>
+
+            <div class="mb-3">
                 <?php require __DIR__ . '/components/filters.php' ?>
             </div>
 

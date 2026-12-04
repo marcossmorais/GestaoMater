@@ -600,7 +600,19 @@ $(document).on("click", "[data-teacher-profile]", function (e) {
 })
 
 
-$(document).on("click", "#classe-table tbody tr", function () {
+$(document).on("click", "[data-class-profile]", function (e) {
+    e.stopPropagation()
+    application.showModal('classe' + this.dataset.classProfile, "/admin/gestao/turma/perfil-turma", "containerClasseProfileModal", "#profileClassModal", "profile")
+})
+
+
+$(document).on("click", "#classe-table tbody tr", function (e) {
+    if ($(e.target).closest("a, button").length) return
+    const url = $(this).attr("data-class-url")
+    if (url) {
+        window.location.href = url
+        return
+    }
     application.showModal(this.id, "/admin/gestao/turma/perfil-turma", "containerClasseProfileModal", "#profileClassModal", "profile")
 })
 
