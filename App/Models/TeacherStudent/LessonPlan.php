@@ -78,7 +78,8 @@ class LessonPlan extends Model
     {
 
         $stmt = $this->db->prepare(
-            "SELECT id_plano AS id, fk_id_turma_disciplina AS discipline_class_id, fk_id_professor AS teacher_id, fk_id_aula AS lesson_id
+            "SELECT id_plano AS id, fk_id_turma_disciplina AS discipline_class_id, fk_id_professor AS teacher_id, fk_id_aula AS lesson_id,
+                    TO_CHAR(data_aula, 'YYYY-MM-DD') AS date
              FROM plano_aula WHERE id_plano = :id"
         );
 

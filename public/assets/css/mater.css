@@ -1867,3 +1867,21 @@ html body #pagina .teacher-role-chip {
 }
 html body #pagina .teacher-role-chip:has(input:checked) { border-color: var(--m-primary); background: var(--m-primary-soft); }
 .m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-dots i { box-shadow: 0 0 0 1.5px #fff; }
+
+/* ---------- Planejamento em sequência (portal docente, docs/PLANO_COORDENACAO.md) */
+.m-cal-seq { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--m-border); border-left: 4px solid var(--m-primary); border-radius: 10px; background: var(--m-surface); }
+.m-cal-seq[hidden] { display: none; }
+.m-cal-seq-title { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--m-muted); }
+.m-cal-seq-ok { margin: 0; font-size: 14px; font-weight: 700; color: var(--m-text); }
+.m-cal-seq ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.m-cal-seq li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.m-cal-seq li > span { flex: 1 1 200px; min-width: 0; }
+.m-cal-seq li + li { padding-top: 6px; border-top: 1px solid var(--m-border); }
+.m-cal-seq li > i { color: var(--m-primary); }
+html body .m-cal-seq .btn.m-cal-seq-late { color: #fff; background: #E5484D; border-color: #E5484D; }
+html body .m-cal-seq .btn.m-cal-seq-late:hover { color: #fff; background: #C93B40; }
+.m-cal-seq .btn { min-height: 44px; }
+.m-cal-wait { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--m-muted); }
+.m-cal-wait .btn { min-height: 44px; }
+.m-cal-entry.is-noclass { opacity: .85; }
+.m-cal-entry.is-noclass .m-cal-status { color: var(--m-muted); }

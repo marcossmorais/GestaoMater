@@ -28,6 +28,14 @@
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
     };
 
+    // sequência (docs/PLANO_COORDENACAO.md): o servidor diz qual dia falta
+    const sequenceText = (r) => {
+        const day = r && r.pending ? r.pending.split('-').reverse().slice(0, 2).join('/') : '';
+        if (r && r.error === 'sem-planejamento') return 'Planeje este dia antes de registrar a aula.';
+        if (r && r.error === 'registro-fora-de-ordem') return `Registre antes a aula de ${day}: o registro vai dia a dia, na ordem.`;
+        return null;
+    };
+
     function escapeHtml(text) {
         return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -162,13 +170,13 @@
                 body: JSON.stringify(body)
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || 'falha-ao-salvar');
+            if (!response.ok) throw Object.assign(new Error(data.error || 'falha-ao-salvar'), { text: sequenceText(data) });
 
             state.dirty = false;
             try { sessionStorage.setItem('mater-diario-salvo', data.corrected ? 'Diário corrigido' : 'Diário salvo'); } catch (e) { /* sem armazenamento: só recarrega */ }
             window.location.href = link(body.date);
         } catch (e) {
-            toast(errors[e.message] || errors['falha-ao-salvar'], 'error');
+            toast(e.text || errors[e.message] || errors['falha-ao-salvar'], 'error');
             state.saving = false;
             button.disabled = false;
         }

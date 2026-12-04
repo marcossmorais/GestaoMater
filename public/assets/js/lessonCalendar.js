@@ -22,9 +22,32 @@
         'codigo-bncc-invalido': 'Código BNCC inválido. Ex.: EF05MA01 ou EM13LGG101.',
         'texto-muito-longo': 'Texto longo demais.',
         'atividade-invalida': 'Atividade inválida.',
+        'plano-no-meio': 'Este plano está no meio da sequência: exclua antes os planos dos dias seguintes.',
+        'plano-ja-registrado': 'A aula deste plano já foi registrada; edite o plano em vez de excluir.',
+        'motivo-obrigatorio': 'Informe o motivo (até 255 caracteres).',
+        'dia-ja-planejado': 'Este dia já tem plano ou aula registrada.',
+        'dia-ja-marcado': 'Este dia já está marcado como sem aula.',
+        'data-fora-do-periodo': 'A data está fora do ano letivo.',
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.',
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
     };
+
+    // erro do servidor com o dia que falta (planejamento-fora-de-ordem)
+    function errorText(e) {
+        if (e.message === 'planejamento-fora-de-ordem' && e.pending) return `Planeje antes o dia ${short(e.pending)}: o planejamento vai dia a dia, na ordem.`;
+        return errors[e.message] || errors['falha-ao-salvar'];
+    }
+
+    async function post(url, body) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(body)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw Object.assign(new Error(result.error || 'falha-ao-salvar'), { pending: result.pending });
+        return result;
+    }
 
     const storedView = (() => { try { return localStorage.getItem('mater-diario-visao'); } catch (e) { return null; } })();
 
@@ -33,7 +56,7 @@
         anchor: parse(config.today),
         selected: config.today,
         filter: 0,
-        data: { lessons: [], plans: [], exams: [], events: [], slots: [] },
+        data: { lessons: [], plans: [], exams: [], events: [], slots: [], noClass: [], sequence: { enabled: false, units: [] } },
         request: 0
     };
 
@@ -69,6 +92,27 @@
     }
 
     const visible = (item) => !state.filter || item.dc === state.filter;
+
+    // ---------- Sequência: o professor planeja e registra dia a dia, na ordem
+    const locked = () => state.data.sequence && state.data.sequence.enabled;
+    const unitOf = (dc) => (state.data.sequence.units || []).find((u) => u.dcs.includes(dc));
+    function noClassOf(dc, date) {
+        const unit = unitOf(dc);
+        return state.data.noClass.find((n) => n.date === date && (n.dc === dc || (n.dc === null && unit && unit.homeroom && n.classId === unit.classId)));
+    }
+    // dia que precisa ser planejado antes de `date`, ou null
+    function planBlocker(dc, date) {
+        const unit = locked() && unitOf(dc);
+        return unit && unit.nextPlan && date >= unit.start && date > unit.nextPlan ? unit.nextPlan : null;
+    }
+    function recordBlocker(dc, date) {
+        const unit = locked() && unitOf(dc);
+        return unit && unit.nextRecord && date >= unit.start && date > unit.nextRecord ? unit.nextRecord : null;
+    }
+    function unitLabel(unit) {
+        const c = classOf(unit.dcs[0]) || {};
+        return unit.homeroom ? `${c.label || ''} · dia da turma` : `${c.label || ''} · ${c.discipline || ''}`;
+    }
 
     function dayItems(date) {
         const d = state.data;
@@ -113,7 +157,7 @@
 
     function openSlots(date, items) {
         if (date < config.today) return 0;
-        return items.slots.filter((s) => !items.lessons.some((l) => l.dc === s.dc) && !items.plans.some((p) => p.dc === s.dc)).length;
+        return items.slots.filter((s) => !items.lessons.some((l) => l.dc === s.dc) && !items.plans.some((p) => p.dc === s.dc) && !noClassOf(s.dc, date)).length;
     }
 
     function dayPills(date) {
@@ -255,6 +299,14 @@
             return i < 0 ? null : list.splice(i, 1)[0];
         };
         const entries = items.slots.map((s) => ({ dc: s.dc, slot: s, plan: take(plans, s.dc), lesson: take(lessons, s.dc) }));
+        // titular do Fund. 1 sem horário das disciplinas de base: uma linha para o dia da turma
+        const wd = weekday(parse(date));
+        (state.data.sequence.units || []).filter((u) => u.homeroom && wd <= 5 && (!state.filter || u.dcs.includes(state.filter))).forEach((u) => {
+            const dcs = u.dcs.filter((dc) => !entries.some((e) => e.dc === dc));
+            if (dcs.length === u.dcs.length && !plans.some((p) => dcs.includes(p.dc)) && !lessons.some((l) => dcs.includes(l.dc))) {
+                entries.push({ dc: dcs[0], slot: null, plan: null, lesson: null });
+            }
+        });
         // reposição ou troca: aula ou plano fora do horário fixo
         lessons.forEach((l) => entries.push({ dc: l.dc, slot: null, plan: take(plans, l.dc), lesson: l }));
         plans.forEach((p) => entries.push({ dc: p.dc, slot: null, plan: p, lesson: null }));
@@ -262,6 +314,7 @@
     }
 
     const statuses = {
+        noclass: ['Sem aula', 'fa-ban'],
         lesson: ['Aula dada', 'fa-check'],
         plan: ['Planejada', 'fa-pen'],
         late: ['Planejada, falta registrar', 'fa-exclamation'],
@@ -274,21 +327,31 @@
         const { plan, lesson, slot } = entry;
         const past = date < config.today;
         const canRegister = date <= config.today;
-        const status = lesson || (plan && plan.given) ? 'lesson' : plan ? (past ? 'late' : 'plan') : past ? 'missing' : 'open';
+        const noClass = !plan && !lesson ? noClassOf(entry.dc, date) : null;
+        const status = noClass ? 'noclass' : lesson || (plan && plan.given) ? 'lesson' : plan ? (past ? 'late' : 'plan') : past ? 'missing' : 'open';
+        const waitPlan = !plan && !lesson && !noClass ? planBlocker(entry.dc, date) : null;
+        const waitRecord = canRegister && !lesson && plan && !plan.given ? recordBlocker(entry.dc, date) : null;
 
         const actions = [];
-        if (!lesson && canRegister && !(plan && plan.given)) {
+        if (!lesson && canRegister && !(plan && plan.given) && !noClass && (plan || !locked()) && !waitRecord) {
             actions.push(`<button type="button" class="btn btn-primary" data-cal-action="${plan ? 'lesson-from-plan' : 'lesson-new'}" data-id="${plan ? plan.id : ''}" data-dc="${entry.dc}"><i class="fas fa-check mr-2"></i>Registrar aula</button>`);
         }
+        if (waitRecord) actions.push(`<button type="button" class="btn btn-light" data-cal-goto="${waitRecord}"><i class="fas fa-exclamation mr-2"></i>Registre antes ${short(waitRecord)}</button>`);
+        if (noClass) actions.push(`<button type="button" class="btn btn-light" data-cal-action="noclass-undo" data-id="${noClass.id}"><i class="fas fa-undo mr-2"></i>Desfazer "sem aula"</button>`);
 
-        const quick = status === 'open' ? `
+        const wait = waitPlan ? `
+            <p class="m-cal-wait"><i class="fas fa-lock mr-1" aria-hidden="true"></i>Planeje antes o dia ${short(waitPlan)}.
+                <button type="button" class="btn btn-light btn-sm" data-cal-goto="${waitPlan}">Ir para ${short(waitPlan)}</button></p>` : '';
+
+        const quick = status === 'open' && !waitPlan ? `
             <form class="m-cal-quick" data-cal-quick data-dc="${entry.dc}" data-lessons="${slot ? slot.count || 1 : 1}">
                 <input type="text" class="form-control" maxlength="160" required placeholder="Qual o tema desta aula?" aria-label="Tema da aula de ${escapeHtml(classLabel(entry.dc))}">
                 <button type="submit" class="btn btn-primary">Salvar</button>
                 <button type="button" class="btn btn-light" data-cal-action="plan-new" data-dc="${entry.dc}">Mais detalhes</button>
             </form>` : '';
 
-        if (status === 'missing') actions.push(`<button type="button" class="btn btn-light" data-cal-action="plan-new" data-dc="${entry.dc}">Planejar</button>`);
+        if (status === 'missing' && !waitPlan) actions.push(`<button type="button" class="btn btn-light" data-cal-action="plan-new" data-dc="${entry.dc}">Planejar</button>`);
+        if ((status === 'open' || status === 'missing') && !waitPlan) actions.push(`<button type="button" class="btn btn-light" data-cal-action="noclass" data-dc="${entry.dc}"><i class="fas fa-ban mr-2"></i>Sem aula neste dia</button>`);
 
         return `
             <li class="m-cal-entry is-${status}">
@@ -301,7 +364,8 @@
                         <span class="m-cal-status"><i class="fas ${statuses[status][1]}" aria-hidden="true"></i>${statuses[status][0]}</span>
                     </div>
                     ${plan ? `<p class="m-cal-entry-theme">${escapeHtml(plan.title)}</p>` : ''}
-                    ${quick}
+                    ${noClass ? `<p class="m-cal-entry-theme">${escapeHtml(noClass.reason)}</p>` : ''}
+                    ${wait}${quick}
                     ${actions.length ? `<div class="m-plan-actions">${actions.join('')}</div>` : ''}
                     ${lesson ? `<details class="m-cal-more-info"><summary>Ver o que foi feito</summary>${lessonDetails(lesson)}</details>` : ''}
                     ${plan ? `<details class="m-cal-more-info"><summary>Ver plano completo</summary>${planDetails(plan)}</details>` : ''}
@@ -336,8 +400,38 @@
             .map((c) => `<button type="button" class="m-att-subject${c.id === state.filter ? ' is-active' : ''}" data-cal-filter-value="${c.id}">${escapeHtml(c.name)}</button>`).join('');
     }
 
+    function renderSequence() {
+        let bar = $('[data-cal-seq]');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.className = 'm-cal-seq';
+            bar.setAttribute('data-cal-seq', '');
+            $('[data-cal-grid]').before(bar);
+        }
+        const units = locked() ? state.data.sequence.units.filter((u) => !state.filter || u.dcs.includes(state.filter)) : [];
+        const dayName = (d) => `${weekdays[weekday(parse(d)) - 1].slice(0, 3).toLowerCase()} ${short(d)}`;
+        const rows = units.filter((u) => u.nextPlan || u.nextRecord).map((u) => `
+            <li>
+                <span><b>${escapeHtml(unitLabel(u))}</b></span>
+                ${u.nextRecord ? `<button type="button" class="btn btn-sm m-cal-seq-late" data-cal-goto="${u.nextRecord}" title="Primeiro dia sem registro"><i class="fas fa-exclamation mr-1" aria-hidden="true"></i>Registrar ${dayName(u.nextRecord)}</button>` : ''}
+                ${u.nextPlan ? `<button type="button" class="btn btn-sm btn-light" data-cal-goto="${u.nextPlan}" title="Próximo dia para planejar"><i class="fas fa-pen mr-1" aria-hidden="true"></i>Planejar ${dayName(u.nextPlan)}</button>` : ''}
+            </li>`);
+        bar.hidden = !units.length;
+        bar.innerHTML = units.length ? `
+            <p class="m-cal-seq-title"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i>Planejamento em sequência: cada dia letivo é planejado e registrado depois do anterior.</p>
+            ${rows.length ? `<ul>${rows.join('')}</ul>` : '<p class="m-cal-seq-ok"><i class="fas fa-check mr-1" aria-hidden="true"></i>Planejamento e registros em dia.</p>'}` : '';
+    }
+
+    function goTo(date) {
+        state.selected = date;
+        state.anchor = parse(date);
+        load();
+        $('[data-cal-day]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function render() {
         renderTitle();
+        renderSequence();
         renderFilter();
         box.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === state.view));
         $('[data-cal-grid]').innerHTML = state.view === 'month' ? renderMonth() : renderWeek();
@@ -364,6 +458,9 @@
             try { localStorage.setItem('mater-diario-visao', state.view); } catch (e) { /* preferência opcional */ }
             return load();
         }
+
+        const jump = event.target.closest('[data-cal-goto]');
+        if (jump) return goTo(jump.dataset.calGoto);
 
         const nav = event.target.closest('[data-cal-move]');
         if (nav) return move(parseInt(nav.dataset.calMove, 10));
@@ -393,6 +490,8 @@
     const planOf = (id) => state.data.plans.find((p) => p.id === id);
 
     $('[data-cal-day]').addEventListener('click', async (event) => {
+        const jump = event.target.closest('[data-cal-goto]');
+        if (jump) return goTo(jump.dataset.calGoto);
         const button = event.target.closest('[data-cal-action]');
         if (!button) return;
         const id = parseInt(button.dataset.id || '0', 10);
@@ -405,6 +504,8 @@
             case 'plan-edit': return openPlan(planOf(id));
             case 'plan-copy': { const plan = planOf(id); return openPlan(Object.assign({}, plan, { id: null, given: false }), true); }
             case 'plan-delete': return removePlan(id);
+            case 'noclass': return markNoClass(dc, state.selected);
+            case 'noclass-undo': return undoNoClass(id);
         }
     });
 
@@ -427,14 +528,36 @@
                 body: JSON.stringify({ disciplineClass: parseInt(form.dataset.dc, 10), date: state.selected, title, lessons: parseInt(form.dataset.lessons, 10) || 1, activities: [] })
             });
             const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || 'falha-ao-salvar');
+            if (!response.ok) throw Object.assign(new Error(result.error || 'falha-ao-salvar'), { pending: result.pending });
             toast('Tema salvo');
             load();
         } catch (e) {
             button.disabled = false;
-            toast(errors[e.message] || errors['falha-ao-salvar'], 'error');
+            toast(errorText(e), 'error');
         }
     });
+
+    async function markNoClass(dc, date) {
+        const reason = (window.prompt(`Por que não há aula em ${short(date)}? (passeio, evento, etc.)`) || '').trim();
+        if (!reason) return;
+        try {
+            await post('/portal-docente/planejamento/sem-aula', { disciplineClass: dc, date, reason });
+            toast('Dia marcado sem aula');
+            load();
+        } catch (e) {
+            toast(errorText(e), 'error');
+        }
+    }
+
+    async function undoNoClass(id) {
+        try {
+            await post('/portal-docente/planejamento/sem-aula/excluir', { id });
+            toast('Marcação desfeita');
+            load();
+        } catch (e) {
+            toast(errorText(e), 'error');
+        }
+    }
 
     async function removePlan(id) {
         if (!window.confirm('Excluir este plano de aula?')) return;
@@ -449,14 +572,14 @@
             toast('Plano excluído');
             load();
         } catch (e) {
-            toast(errors[e.message] || errors['falha-ao-salvar'], 'error');
+            toast(errorText(e), 'error');
         }
     }
 
     // ---------- Formulário do plano
     const planForm = $('[data-ls-step="plan"]');
     const field = (name) => planForm.querySelector(`[name="${name}"]`);
-    const planState = { id: null, activities: new Set(), saving: false };
+    const planState = { id: null, activities: new Set(), saving: false, copying: false };
 
     const planBncc = diary.bnccWidget(planForm.querySelector('.m-bncc'), {
         disciplineClass: () => parseInt(field('disciplineClass').value, 10),
@@ -467,10 +590,12 @@
 
     function openPlan(plan, copying) {
         planState.id = plan.id || null;
+        planState.copying = !!copying;
         planState.activities = new Set(plan.activities || []);
         planForm.reset();
         field('disciplineClass').value = plan.dc || (config.classes[0] ? config.classes[0].id : '');
         field('date').value = plan.date;
+        if (copying) nextDayFor(field('disciplineClass').value);
         field('title').value = plan.title || '';
         field('lessons').value = plan.lessons || 1;
         ['objectives', 'development', 'resources', 'assessment', 'homework'].forEach((name) => { field(name).value = plan[name] || ''; });
@@ -489,6 +614,13 @@
         planState.activities.has(key) ? planState.activities.delete(key) : planState.activities.add(key);
         chip(button, planState.activities.has(key));
     });
+
+    function nextDayFor(dc) {
+        const unit = locked() && unitOf(parseInt(dc, 10));
+        if (unit && unit.nextPlan) field('date').value = unit.nextPlan;
+    }
+
+    field('disciplineClass').addEventListener('change', () => { if (planState.copying) nextDayFor(field('disciplineClass').value); });
 
     $('[data-plan-back]').addEventListener('click', () => diary.show('pick'));
 
@@ -523,14 +655,14 @@
                 body: JSON.stringify(payload)
             });
             const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || 'falha-ao-salvar');
+            if (!response.ok) throw Object.assign(new Error(result.error || 'falha-ao-salvar'), { pending: result.pending });
             state.selected = result.date;
             state.anchor = parse(result.date);
             diary.show('pick');
             toast('Plano salvo');
             load();
         } catch (e) {
-            toast(errors[e.message] || errors['falha-ao-salvar'], 'error');
+            toast(errorText(e), 'error');
         } finally {
             planState.saving = false;
             save.disabled = false;

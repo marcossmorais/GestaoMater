@@ -194,6 +194,33 @@ require __DIR__ . '../../../config/variables.php';
 
                                 </div>
 
+                                <div class="form-group d-flex align-items-center p-0">
+
+                                    <label class="col-lg-5 p-0" for="planningLock">Planejamento em sequência:</label>
+
+                                    <div class="col-lg-7">
+
+                                        <select class="custom-select form-control" disabled name="planningLock" id="planningLock">
+                                            <option value="1" <?= $this->view->planningLock->enabled ? 'selected' : '' ?>>Travado: planeja e registra dia a dia, na ordem</option>
+                                            <option value="0" <?= $this->view->planningLock->enabled ? '' : 'selected' ?>>Livre: qualquer dia</option>
+                                        </select>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="form-group d-flex align-items-center p-0">
+
+                                    <label class="col-lg-5 p-0" for="planningSince">Sequência conta a partir de: <small class="d-block text-muted">vazio = início do ano letivo</small></label>
+
+                                    <div class="col-lg-7">
+
+                                        <input type="date" class="form-control" disabled name="planningSince" id="planningSince" value="<?= htmlspecialchars((string) $this->view->planningLock->since) ?>">
+
+                                    </div>
+
+                                </div>
+
                             </form>
 
                         </div>

@@ -24,7 +24,9 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
    - Especialista: plano e registro por turma (cada turma tem sua sequência); botão "copiar plano para outras turmas".
    - Polivalente (Fund. 1): um planejamento e um registro por dia para a turma, com todas as disciplinas do dia.
    - Editar sempre pode; excluir só o último da sequência. Quem entra no meio do ano começa na data da atribuição.
-   - Configuração do admin **"Travar sequência"** (liga/desliga) para a fase de apresentação; em produção fica fixa.
+   - Configuração do admin **"Travar sequência"** (liga/desliga) e data a partir da qual conta; em produção fica fixa.
+   - Feito: `App/Tools/PlanSequence.php` (regra), `App/Models/TeacherStudent/PlanSequence.php`, migração 44. O substituto
+     do titular fica fora da trava; a data de início de quem assume no meio do ano é a da troca de professor.
 3. **Revisão do planejamento e notificações** — coordenação aprova ✔, abre pendência ⚠ (texto) ou edita ✏ o plano;
    o professor recebe notificação no sininho (fora do mural). Chamada de atenção: atraso no planejamento, no registro,
    nas notas, ou texto livre. Professor alterou plano aprovado → volta a "aguardando revisão". Tudo auditado.

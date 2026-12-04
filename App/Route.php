@@ -1138,6 +1138,21 @@ class Route extends Bootstrap
 			'method' => 'POST'
 		);
 
+		// dia letivo sem aula (passeio, evento): conta como planejado e registrado na sequência
+		$routes['noClassSaveTeacherPortal'] = array(
+			'route' => '/portal-docente/planejamento/sem-aula',
+			'controller' => 'TeacherPortal\\TeacherPlanningController',
+			'action' => 'noClassSave',
+			'method' => 'POST'
+		);
+
+		$routes['noClassDeleteTeacherPortal'] = array(
+			'route' => '/portal-docente/planejamento/sem-aula/excluir',
+			'controller' => 'TeacherPortal\\TeacherPlanningController',
+			'action' => 'noClassDelete',
+			'method' => 'POST'
+		);
+
 		$routes['lessonSaveTeacherPortal'] = array(
 			'route' => '/portal-docente/diario/salvar',
 			'controller' => 'TeacherPortal\TeacherPortalController',

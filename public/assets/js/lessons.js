@@ -29,6 +29,14 @@
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
     };
 
+    // sequência (docs/PLANO_COORDENACAO.md): o servidor diz qual dia falta
+    const sequenceText = (r) => {
+        const day = r && r.pending ? r.pending.split('-').reverse().slice(0, 2).join('/') : '';
+        if (r && r.error === 'sem-planejamento') return 'Planeje este dia antes de registrar a aula.';
+        if (r && r.error === 'registro-fora-de-ordem') return `Registre antes a aula de ${day}: o registro vai dia a dia, na ordem.`;
+        return null;
+    };
+
     function show(step) {
         Object.keys(steps).forEach((k) => { steps[k].hidden = k !== step; });
         document.body.classList.toggle('m-att-marking', step === 'form' || step === 'plan');
@@ -238,7 +246,7 @@
                 body: JSON.stringify(payload)
             });
             const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || 'falha-ao-salvar');
+            if (!response.ok) throw Object.assign(new Error(result.error || 'falha-ao-salvar'), { text: sequenceText(result) });
 
             if (window.MATER_DIARY.onLessonSaved) window.MATER_DIARY.onLessonSaved(result.isoDate);
 
@@ -246,7 +254,7 @@
             show('done');
             toast('Aula registrada');
         } catch (e) {
-            toast(errors[e.message] || errors['falha-ao-salvar'], 'error');
+            toast(e.text || errors[e.message] || errors['falha-ao-salvar'], 'error');
         } finally {
             state.saving = false;
             saveButton.disabled = false;

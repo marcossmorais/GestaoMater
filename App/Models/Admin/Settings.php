@@ -52,6 +52,30 @@ class Settings extends Model
 
 
     /**
+     * Trava do planejamento em sequência (database/44_planejamento_sequencial.sql)
+     *
+     * @return object enabled (bool), since (Y-m-d|null)
+     */
+    public function planningLock()
+    {
+        $row = $this->db->query(
+            "SELECT planejamento_sequencial AS enabled, TO_CHAR(planejamento_sequencial_desde, 'YYYY-MM-DD') AS since FROM configuracao WHERE id_configuracao = 1"
+        )->fetch(\PDO::FETCH_OBJ);
+
+        return (object) ['enabled' => $row ? (bool) $row->enabled : true, 'since' => $row ? $row->since : null];
+    }
+
+
+    public function updatePlanningLock($enabled, $since)
+    {
+        $stmt = $this->db->prepare("UPDATE configuracao SET planejamento_sequencial = :enabled, planejamento_sequencial_desde = :since WHERE id_configuracao = 1");
+        $stmt->bindValue(':enabled', (bool) $enabled, \PDO::PARAM_BOOL);
+        $stmt->bindValue(':since', $since ?: null);
+        $stmt->execute();
+    }
+
+
+    /**
      * Esse método retorna as opções de controle da unidade. Entretanto, ele deve ser usado para peencher a tag select na View.
      * 
      * @return array

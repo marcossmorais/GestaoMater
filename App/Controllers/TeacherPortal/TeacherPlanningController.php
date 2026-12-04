@@ -124,7 +124,41 @@ class TeacherPlanningController extends Action
             'slots' => array_map(function ($s) {
                 return ['dc' => (int) $s->discipline_class_id, 'weekday' => (int) $s->weekday, 'start' => $s->start, 'finish' => $s->finish, 'count' => (int) $s->count];
             }, $Plan->weeklySlots($teacherId)),
+            'noClass' => array_map(function ($n) {
+                return ['id' => (int) $n->id, 'classId' => (int) $n->class_id, 'dc' => $n->dc === null ? null : (int) $n->dc, 'date' => $n->date, 'reason' => $n->reason];
+            }, Container::getModel('TeacherStudent\\PlanSequence')->noClassBetween($classIds, $from, $to)),
+            'sequence' => $this->sequence($ids),
         ]);
+    }
+
+
+    /**
+     * Situação da sequência de cada unidade do professor: próximo dia a planejar e primeiro dia sem registro
+     *
+     * @param int[] $disciplineClassIds
+     */
+    private function sequence(array $disciplineClassIds)
+    {
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        $today = date('Y-m-d');
+        $units = [];
+
+        foreach ($disciplineClassIds as $id) {
+            $unit = $Sequence->unitFor($id);
+            if (!$unit) continue;
+            $key = $unit->homeroom ? 'turma-' . $unit->class_id : 'td-' . $id;
+            if (isset($units[$key])) continue;
+            $units[$key] = ['dcs' => array_values(array_intersect($unit->dcs, $disciplineClassIds)), 'classId' => $unit->class_id, 'homeroom' => $unit->homeroom]
+                + $Sequence->status($unit, $today);
+        }
+
+        return ['enabled' => $Sequence->enabled(), 'units' => array_values($units)];
+    }
+
+
+    private function sequenceError($pending)
+    {
+        $this->json(['error' => 'planejamento-fora-de-ordem', 'pending' => $pending], 422);
     }
 
 
@@ -143,6 +177,7 @@ class TeacherPlanningController extends Action
 
         if (!$this->canEdit($disciplineClassId)) return $this->deny($id ?: null, ['disciplineClass' => $disciplineClassId]);
 
+        $plan = null;
         if ($id) {
             $plan = $Plan->find($id);
             if (!$plan || (int) $plan->teacher_id !== $teacherId) return $this->deny($id);
@@ -150,6 +185,14 @@ class TeacherPlanningController extends Action
 
         $date = trim((string) ($input['date'] ?? ''));
         if (!$this->validDate($date)) return $this->json(['error' => 'data-invalida'], 422);
+
+        // sequência: só planeja depois de todos os dias anteriores; mudar a data (ou a turma) não pode abrir buraco
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        $unit = $Sequence->unitFor($disciplineClassId);
+        if ($plan && ($plan->date !== $date || (int) $plan->discipline_class_id !== $disciplineClassId)) {
+            if ($Sequence->removeBlocked($Sequence->unitFor($plan->discipline_class_id), $plan->date, $plan->id)) return $this->json(['error' => 'plano-no-meio'], 422);
+        }
+        if ($pending = $Sequence->planBlocker($unit, $date, $plan ? $plan->id : 0)) return $this->sequenceError($pending);
 
         $title = trim((string) ($input['title'] ?? ''));
         if ($title === '') return $this->json(['error' => 'titulo-obrigatorio'], 422);
@@ -200,7 +243,70 @@ class TeacherPlanningController extends Action
 
         if (!$plan || (int) $plan->teacher_id !== $this->teacherId() || !$this->canEdit($plan->discipline_class_id)) return $this->deny($id);
 
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        if ($Sequence->enabled() && $plan->lesson_id) return $this->json(['error' => 'plano-ja-registrado'], 422);
+        if ($Sequence->removeBlocked($Sequence->unitFor($plan->discipline_class_id), $plan->date, $plan->id)) return $this->json(['error' => 'plano-no-meio'], 422);
+
         $Plan->delete($id);
+
+        $this->json(['ok' => true]);
+    }
+
+
+    /**
+     * Marca um dia letivo sem aula (POST JSON: disciplineClass, date, reason). Conta como planejado e registrado.
+     */
+    public function noClassSave()
+    {
+        if (($input = $this->input()) === null) return;
+
+        $disciplineClassId = (int) ($input['disciplineClass'] ?? 0);
+        if (!$this->canEdit($disciplineClassId)) return $this->deny(null, ['disciplineClass' => $disciplineClassId, 'acao' => 'dia sem aula']);
+
+        $date = trim((string) ($input['date'] ?? ''));
+        if (!$this->validDate($date)) return $this->json(['error' => 'data-invalida'], 422);
+
+        $reason = trim((string) ($input['reason'] ?? ''));
+        if ($reason === '' || mb_strlen($reason) > 255) return $this->json(['error' => 'motivo-obrigatorio'], 422);
+
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        $unit = $Sequence->unitFor($disciplineClassId);
+        if (!$unit) return $this->json(['error' => 'sem-permissao'], 403);
+        if ($date < $unit->start || $date > $unit->finish) return $this->json(['error' => 'data-fora-do-periodo'], 422);
+        if ($Sequence->dayUsed($unit, $date)) return $this->json(['error' => 'dia-ja-planejado'], 422);
+        if ($pending = $Sequence->planBlocker($unit, $date)) return $this->sequenceError($pending);
+
+        try {
+            $id = $Sequence->addNoClass($unit, $this->teacherId(), $date, $reason);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23505') return $this->json(['error' => 'dia-ja-marcado'], 422);
+            error_log('Dia sem aula: ' . $e->getMessage());
+            return $this->json(['error' => 'falha-ao-salvar'], 500);
+        }
+
+        $this->json(['id' => $id, 'date' => $date]);
+    }
+
+
+    public function noClassDelete()
+    {
+        if (($input = $this->input()) === null) return;
+
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        $id = (int) ($input['id'] ?? 0);
+        $mark = $Sequence->findNoClass($id);
+        $unit = $mark ? ($mark->dc ? $Sequence->unitFor($mark->dc) : $Sequence->unitForClass($mark->class_id)) : null;
+
+        // quem pode editar alguma disciplina da unidade pode desfazer
+        $allowed = $unit && array_filter($unit->dcs, function ($dc) { return $this->canEdit($dc); });
+        if (!$allowed) {
+            Audit::log(\App\Connection::getDb(), 'NEGADO', 'dia_sem_aula', $id ?: null);
+            return $this->json(['error' => 'sem-permissao'], 403);
+        }
+
+        if ($Sequence->removeBlocked($unit, $mark->date, 0, $mark->id)) return $this->json(['error' => 'plano-no-meio'], 422);
+
+        $Sequence->deleteNoClass($id);
 
         $this->json(['ok' => true]);
     }

@@ -737,6 +737,9 @@ class TeacherPortalController extends Action
 
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date) || $date > date('Y-m-d')) return $fail('data-invalida');
 
+        // sequência: só registra dia planejado, na ordem (o substituto cobre o titular e fica de fora da trava)
+        if ($class->substitute_from === null && ($this->recordBlocked(Container::getModel('TeacherStudent\\PlanSequence')->unitForClass($classId), $date))) return;
+
         $text = trim(str_replace("\r\n", "\n", (string) ($input['text'] ?? '')));
         if ($text === '') return $fail('diario-vazio');
         if (mb_strlen($text) > \App\Models\TeacherStudent\DailyLog::MAX_TEXT) return $fail('texto-muito-longo');
@@ -855,6 +858,12 @@ class TeacherPortalController extends Action
         $date = trim($input['date'] ?? '') ?: date('Y-m-d');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > date('Y-m-d')) return $fail('data-invalida');
 
+        // sequência: só registra dia planejado, na ordem
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        foreach ($targets as $target) {
+            if ($this->recordBlocked($Sequence->unitFor($target->discipline_class_id), $date)) return;
+        }
+
         $bnccCode = strtoupper(preg_replace('/\s+/', '', (string) ($input['bnccCode'] ?? '')));
         if ($bnccCode !== '' && !preg_match(\App\Models\TeacherStudent\Lesson::BNCC_CODE, $bnccCode)) return $fail('codigo-bncc-invalido');
 
@@ -923,6 +932,20 @@ class TeacherPortalController extends Action
             'formattedDate' => date('d/m/Y', strtotime($date)),
             'isoDate' => $date,
         ]);
+    }
+
+
+    /**
+     * Regra da sequência para registrar a aula; se bloquear, responde 422 com o dia pendente e retorna true
+     */
+    private function recordBlocked($unit, $date)
+    {
+        $blocked = Container::getModel('TeacherStudent\\PlanSequence')->recordBlocker($unit, $date);
+        if (!$blocked) return false;
+
+        http_response_code(422);
+        echo json_encode($blocked);
+        return true;
     }
 
 
