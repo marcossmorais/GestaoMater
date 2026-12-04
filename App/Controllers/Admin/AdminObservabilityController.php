@@ -180,6 +180,8 @@ class AdminObservabilityController extends Action
         $content = ['matricula' => $enrollmentId, 'nome' => $enrollment->name, 'ano' => $enrollment->school_year, 'regra' => $rule, 'disciplinas' => array_map(function ($d) {
             return [$d['discipline'], array_column($d['units'], 'grade'), $d['absences'], $d['excused'], $d['simulation']['status']];
         }, $rows)];
+        // recuperação final entra no que o código de validação garante (só quando alguém fez)
+        if ($finals = \App\Models\Student\StudentPerformance::finalsForDocument($rows)) $content['recuperacao_final'] = $finals;
         if ($daily !== null) $content['frequencia_dias'] = $daily;
 
         if (!isset($_SESSION)) session_start();

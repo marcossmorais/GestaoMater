@@ -26,7 +26,7 @@ class Assessments extends Model
 
     const FIELDS = "
         av.id_avaliacao AS id, av.descricao_avaliacao AS description, av.fk_id_unidade_avaliacao AS unity,
-        av.valor_avaliacao AS value, av.recuperacao AS recovery, TO_CHAR(av.data_realizada, 'YYYY-MM-DD') AS date,
+        av.valor_avaliacao AS value, av.recuperacao AS recovery, av.recuperacao_final AS final, TO_CHAR(av.data_realizada, 'YYYY-MM-DD') AS date,
         td.id_turma_disciplina AS dc, turma.id_turma AS class_id, serie.sigla || ' ' || cedula_turma.cedula AS class_label,
         disciplina.nome_disciplina AS discipline, professor.id_professor AS teacher_id, professor.nome_professor AS teacher,
         curso.etapa AS stage,

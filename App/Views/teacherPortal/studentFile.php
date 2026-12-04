@@ -164,7 +164,8 @@ $indexCard = function () use ($index, $tones) {
                             $unit = $p['units'][$u];
                             $list = $exams[$dc][$u] ?? [];
                             $regular = array_values(array_filter($list, function ($e) { return !$e->recovery; }));
-                            $recovery = array_values(array_filter($list, function ($e) { return $e->recovery; }));
+                            $recovery = array_values(array_filter($list, function ($e) { return $e->recovery && !$e->final; }));
+                            $finalExam = array_values(array_filter($list, function ($e) { return $e->final; }))[0] ?? null;
                             $state = $unit['grade'] === null ? '' : ($unit['grade'] < $rule['passing'] ? 'is-low' : 'is-ok');
                             $slots = max((int) ($p['perBimester'] ?? $rule['perBimester']), count($regular));
                         ?>
@@ -185,6 +186,13 @@ $indexCard = function () use ($index, $tones) {
                                     <?php if ($recovery) { $e = $recovery[0]; ?>
                                         <li class="<?= $e->grade !== null && $e->grade < $rule['passing'] ? 'is-low' : '' ?>" title="Recuperação">
                                             <span>Rec.</span>
+                                            <b><?= $fmt($e->grade) ?></b>
+                                            <small><?= htmlspecialchars($e->date) ?></small>
+                                        </li>
+                                    <?php } ?>
+                                    <?php if ($finalExam) { $e = $finalExam; ?>
+                                        <li class="<?= $e->grade !== null && $e->grade < $rule['passing'] ? 'is-low' : '' ?>" title="Recuperação final">
+                                            <span>Rec. final</span>
                                             <b><?= $fmt($e->grade) ?></b>
                                             <small><?= htmlspecialchars($e->date) ?></small>
                                         </li>

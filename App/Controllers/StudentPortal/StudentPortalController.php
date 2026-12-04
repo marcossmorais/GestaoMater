@@ -393,6 +393,8 @@ class StudentPortalController extends Action
         $content = ['matricula' => $enrollmentId, 'nome' => $enrollment->name, 'ano' => $enrollment->school_year, 'regra' => $rule, 'disciplinas' => array_map(function ($d) {
             return [$d['discipline'], array_column($d['units'], 'grade'), $d['absences'], $d['excused'], $d['simulation']['status']];
         }, $rows)];
+        // recuperação final entra no que o código de validação garante (só quando alguém fez)
+        if ($finals = \App\Models\Student\StudentPerformance::finalsForDocument($rows)) $content['recuperacao_final'] = $finals;
         // Fund. 1: a frequência impressa é a do dia (entra no que o código de validação garante)
         if ($daily !== null) $content['frequencia_dias'] = $daily;
 
@@ -431,6 +433,7 @@ class StudentPortalController extends Action
 
         $rule = Container::getModel('Student\StudentPerformance')->rule();
 
+        $this->view->performanceRule = $rule;
         $this->view->unit = max(1, min((int) $rule['units'], (int) ($_GET['bimestre'] ?? 1)));
         $this->view->examFilter = (string) ($_GET['avaliacao'] ?? '');
         $this->view->subjectFilter = (string) ($_GET['materia'] ?? '');

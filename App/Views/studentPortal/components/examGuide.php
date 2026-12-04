@@ -8,12 +8,17 @@ $sheets = array_fill(1, $units, []);
 $labels = [];
 $subjects = [];
 foreach ($this->view->examSheet ?? [] as $e) {
-    $e->label = $e->recovery ? 'Recuperação' : $e->description;
+    $e->label = Gradebook::examLabel($e);
     $sheets[(int) $e->unity][$e->discipline][] = $e;
     $labels[$e->label] = true;
     $subjects[$e->discipline] = true;
 }
-ksort($labels);
+// recuperação e recuperação final aparecem no filtro mesmo antes de ter data (o roteiro mostra "data a definir")
+if ($labels) $labels += ['Recuperação' => true, 'Recuperação final' => true];
+uksort($labels, function ($a, $b) {
+    $rank = function ($l) { return $l === 'Recuperação final' ? 2 : ($l === 'Recuperação' ? 1 : 0); };
+    return [$rank($a), $a] <=> [$rank($b), $b];
+});
 ksort($subjects);
 
 // abre no bimestre da próxima avaliação; sem nenhuma pela frente, no último com avaliações
@@ -130,6 +135,14 @@ $weekdays = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sába
                                             <?php if ($e->guide) { ?><p class="m-rt-note"><i class="fas fa-exclamation-circle mr-1" aria-hidden="true"></i><?= nl2br(htmlspecialchars($e->guide)) ?></p><?php } ?>
                                         </td>
                                         <td class="m-rt-where" data-label="Onde estudar"><?= htmlspecialchars((string) $e->guide_material) ?></td>
+                                    </tr>
+                                <?php } ?>
+                                <?php foreach (Gradebook::missingRecoveries($exams, $u, $units) as $label) { ?>
+                                    <tr class="is-recovery is-tbd" data-group="<?= htmlspecialchars($label) ?>">
+                                        <td class="m-rt-exam" data-label="Avaliação"><strong><?= htmlspecialchars($label) ?></strong><small><?= $label === 'Recuperação final' ? 'Para quem fechar o ano abaixo da média' : 'Para quem fechar o bimestre abaixo da média' ?></small></td>
+                                        <td class="m-rt-date" data-label="Data"><b class="m-rt-pending">A definir</b></td>
+                                        <td data-label="Conteúdo"><b class="m-rt-pending">A divulgar</b></td>
+                                        <td class="m-rt-where" data-label="Onde estudar"></td>
                                     </tr>
                                 <?php } ?>
                             </tbody>

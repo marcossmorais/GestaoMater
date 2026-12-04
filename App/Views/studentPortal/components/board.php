@@ -2,36 +2,40 @@
 // Mural: área geral da coordenação no topo e avisos separados por matéria — portal do aluno
 $board = $this->view->board ?? [];
 $general = $this->view->generalBoard ?? [];
-$types = \App\Models\TeacherStudent\ClassBoard::TYPES;
 $disciplines = [];
 foreach ($board as $p) $disciplines[$p->discipline] = ($disciplines[$p->discipline] ?? 0) + ($p->read_by_me ? 0 : 1);
 ksort($disciplines);
 
-$postCard = function ($post, $title, $meta, $readAttr) use ($types) {
-    $type = $types[$post->type] ?? $types['aviso'];
-    ob_start(); ?>
-    <article class="card m-board-post is-type-<?= htmlspecialchars($post->type) ?><?= $post->pinned ? ' is-pinned' : '' ?><?= $post->read_by_me ? ' is-read' : '' ?>" <?= $readAttr ?>="<?= (int) $post->id ?>" data-discipline="<?= htmlspecialchars($title) ?>">
-        <header>
-            <span class="m-board-tag"><i class="fas <?= htmlspecialchars((string) $type['icon']) ?>" aria-hidden="true"></i><?= htmlspecialchars($type['label']) ?></span>
-            <?php if (($post->audience ?? '') === 'responsaveis') { ?><span class="m-board-family"><i class="fas fa-users" aria-hidden="true"></i>Para a família</span><?php } ?>
-            <?php if ($post->pinned) { ?><span class="m-board-pin"><i class="fas fa-thumbtack mr-1"></i>Fixado</span><?php } ?>
-            <strong><?= htmlspecialchars($title) ?></strong>
-            <small><?= htmlspecialchars($meta) ?></small>
-        </header>
-        <p><?= nl2br(htmlspecialchars($post->text)) ?></p>
-        <footer>
-            <?php if ($post->read_by_me) { ?>
-                <span class="m-board-read"><i class="fas fa-check-double mr-1"></i>Lido</span>
-            <?php } else { ?>
-                <button type="button" class="btn btn-sm btn-outline-primary" data-board-read><i class="fas fa-check mr-1"></i>Marcar como lido</button>
-            <?php } ?>
-        </footer>
-    </article>
-    <?php return ob_get_clean();
+// card no formato de feed (App/Views/components/feedPost.php)
+$postCard = function ($post, $general) {
+    $readAttr = $general ? 'data-board-general' : 'data-board-post';
+    $first = $post->type === 'prova' ? 'Avaliação de' : 'Evento de';
+    $card = [
+        'attrs' => $readAttr . '="' . (int) $post->id . '"' . ($general ? '' : ' data-discipline="' . htmlspecialchars($post->discipline) . '"'),
+        'type' => $post->type,
+        'pinned' => (bool) $post->pinned,
+        'read' => (bool) $post->read_by_me,
+        'author' => $general ? 'Coordenação' : $post->teacher,
+        'photo' => $general ? null : '/assets/img/teacherProfilePhotos/' . ($post->teacher_photo ?: 'foto-vazia.jpg'),
+        'to' => $general ? 'Avisos da escola' : $post->discipline,
+        'badges' => ($post->audience ?? '') === 'responsaveis' ? [['icon' => 'fa-users', 'label' => 'Para a família']] : [],
+        'when' => $post->posted_when,
+        'at' => $post->posted_at,
+        'date' => \App\Models\TeacherStudent\ClassBoard::eventDate($post->event_date),
+        'details' => $general ? [['Organização', 'Coordenação'], ['Para', ($post->audience ?? '') === 'responsaveis' ? 'Famílias da turma' : 'Alunos da turma']]
+            : [[$first, $post->discipline], ['Professor', $post->teacher]],
+        'text' => $post->text,
+        'actions' => $post->read_by_me
+            ? '<span class="m-post-read"><i class="fas fa-check-double" aria-hidden="true"></i>Lido</span>'
+            : '<button type="button" class="m-post-act is-primary" data-board-read><i class="fas fa-check" aria-hidden="true"></i>Marcar como lido</button>',
+    ];
+    ob_start();
+    require __DIR__ . '/../../components/feedPost.php';
+    return ob_get_clean();
 };
-?>
+?>?>
 
-<section class="m-board" id="studentBoard">
+<section class="m-board m-feed" id="studentBoard">
 
     <h5 class="title-mural"><i class="fas fa-school mr-2"></i>Geral da escola</h5>
 
@@ -39,7 +43,7 @@ $postCard = function ($post, $title, $meta, $readAttr) use ($types) {
         <div class="card m-board-empty">Nenhum aviso da coordenação por enquanto.</div>
     <?php } ?>
 
-    <?php foreach ($general as $post) echo $postCard($post, 'Coordenação', $post->posted_at, 'data-board-general'); ?>
+    <?php foreach ($general as $post) echo $postCard($post, true); ?>
 
     <h5 class="title-mural mt-4"><i class="fas fa-thumbtack mr-2"></i>Por matéria</h5>
 
@@ -52,7 +56,7 @@ $postCard = function ($post, $title, $meta, $readAttr) use ($types) {
                 <button type="button" class="m-att-subject" data-board-value="<?= htmlspecialchars($name) ?>"><?= htmlspecialchars($name) ?><?php if ($unread) { ?> <b class="m-board-count"><?= (int) $unread ?></b><?php } ?></button>
             <?php } ?>
         </div>
-        <?php foreach ($board as $post) echo $postCard($post, $post->discipline, $post->teacher . ' · ' . $post->posted_at, 'data-board-post'); ?>
+        <?php foreach ($board as $post) echo $postCard($post, false); ?>
     <?php } ?>
 </section>
 
@@ -85,7 +89,7 @@ $postCard = function ($post, $title, $meta, $readAttr) use ($types) {
                     if (left > 0) count.textContent = left; else count.remove();
                 }
             }
-            button.outerHTML = '<span class="m-board-read"><i class="fas fa-check-double mr-1"></i>Lido</span>';
+            button.outerHTML = '<span class="m-post-read"><i class="fas fa-check-double" aria-hidden="true"></i>Lido</span>';
         } catch (e) {
             button.disabled = false;
         }

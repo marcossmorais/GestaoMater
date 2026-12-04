@@ -33,10 +33,9 @@ function createBarChart(elementId, labels, datas) {
                             bottom: 30
                         }
                     },
+                    // uma série só: o título do card já diz o que é; a legenda virava um quadrado azul solto
                     legend: {
-                        labels: {
-                            color: colorLabels
-                        }
+                        display: false
                     }
                 },
                 scales: {
@@ -104,8 +103,13 @@ function createPieChart(elementId, labels, datas) {
                         }
                     },
                     legend: {
+                        position: 'bottom',
                         labels: {
-                            color: colorLabels
+                            color: colorLabels,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            boxWidth: 8,
+                            padding: 14
                         }
                     }
                 },

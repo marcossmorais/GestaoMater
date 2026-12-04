@@ -11,7 +11,11 @@ $status = [
     'aprovado' => ['Aprovado', 'm-pill-ok'],
     'possivel' => ['Em andamento', 'm-pill-info'],
     'impossivel' => ['Atenção', 'm-pill-bad'],
+    'recuperacao' => ['Recuperação', 'm-pill-warn'],
+    'recFinal' => ['Rec. final', 'm-pill-warn'],
+    'abaixo' => ['Abaixo da média', 'm-pill-bad'],
 ];
+$pending = '<small class="m-bul-pending">pendente</small>';
 ?>
 
 <div class="m-bulletin">
@@ -19,7 +23,7 @@ $status = [
     <div class="m-page-head">
         <div>
             <h5>Boletim</h5>
-            <p>Nota de cada bimestre de 0 a 10 (média das avaliações do bimestre; abaixo de <?= $fmt($rule['passing']) ?>, vale a maior nota entre o bimestre e a recuperação). Toque na matéria para ver as notas de cada AV, a recuperação e o simulador. Média do ano = soma dos <?= (int) $rule['units'] ?> bimestres ÷ <?= (int) $rule['units'] ?>.</p>
+            <p>Nota de cada bimestre de 0 a 10 (média das avaliações do bimestre; abaixo de <?= $fmt($rule['passing']) ?>, vale a maior nota entre o bimestre e a recuperação). Toque na matéria para ver as notas de cada AV, a recuperação e o simulador. Média do ano = soma dos <?= (int) $rule['units'] ?> bimestres ÷ <?= (int) $rule['units'] ?>; abaixo de <?= $fmt($rule['passing']) ?>, tem recuperação final e vale a maior nota.</p>
         </div>
         <a class="btn btn-primary" href="/portal-aluno/boletim/documento" target="_blank" rel="noopener"><i class="fas fa-file-download mr-2"></i>Baixar boletim</a>
     </div>
@@ -35,32 +39,42 @@ $status = [
             <table class="m-overview m-bulletin-table">
                 <thead>
                     <tr>
-                        <th>Matéria</th>
-                        <?php for ($u = 1; $u <= $rule['units']; $u++) { ?><th><?= $u ?>º bim.</th><?php } ?>
-                        <th>Média do ano</th>
-                        <?php if ($daily === null) { ?><th>Faltas</th><?php } ?>
-                        <th>Situação</th>
+                        <th rowspan="2">Matéria</th>
+                        <?php for ($u = 1; $u <= $rule['units']; $u++) { ?><th colspan="2" class="m-bul-group"><?= $u ?>º bimestre</th><?php } ?>
+                        <th rowspan="2">Média do ano</th>
+                        <th rowspan="2">Rec. final</th>
+                        <th rowspan="2">Média final</th>
+                        <?php if ($daily === null) { ?><th rowspan="2">Faltas</th><?php } ?>
+                        <th rowspan="2">Situação</th>
+                    </tr>
+                    <tr class="m-bul-sub">
+                        <?php for ($u = 1; $u <= $rule['units']; $u++) { ?><th>Nota</th><th>Rec.</th><?php } ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($rows as $d) {
                         $sim = $d['simulation'];
                         $closedAll = count(array_filter($d['units'], $counts)) === (int) $rule['units'];
-                        [$label, $pill] = $d['pendingRecovery'] ? ['Recuperação', 'm-pill-warn'] : $status[$sim['status']];
+                        $final = $d['final'];
+                        [$label, $pill] = $status[$d['situation']];
                     ?>
                         <tr class="<?= \App\Tools\Subject::css($d['discipline']) ?>">
                             <td data-label="Matéria"><button type="button" class="m-bul-toggle" data-bul-toggle aria-expanded="false"><i class="fas fa-chevron-right" aria-hidden="true"></i><i class="fas <?= \App\Tools\Subject::icon($d['discipline']) ?> m-subj-ico" aria-hidden="true"></i><?= htmlspecialchars($d['discipline']) ?></button></td>
                             <?php foreach ($d['units'] as $u => $unit) {
-                                $class = $unit['grade'] === null ? '' : ($unit['recovered'] ? 'is-rec' : ($unit['grade'] < $rule['passing'] ? 'is-low' : ''));
+                                // nota = média das avaliações; a recuperação aparece ao lado e vale a maior
+                                $low = $unit['average'] !== null && $unit['closed'] && $unit['average'] < $rule['passing'];
                             ?>
-                                <td data-label="<?= $u ?>º bim." class="<?= $class ?>"><?= $fmt($unit['grade']) ?><?= $unit['recovered'] ? '<sup>R</sup>' : ($unit['grade'] !== null && !$unit['closed'] ? '<sup>*</sup>' : '') ?></td>
+                                <td data-label="<?= $u ?>º bim." class="<?= $low ? 'is-low' : '' ?>"><?= $fmt($unit['average']) ?><?= $unit['average'] !== null && !$unit['closed'] ? '<sup>*</sup>' : '' ?></td>
+                                <td data-label="Rec. <?= $u ?>º" class="m-bul-rec <?= $unit['recovered'] ? 'is-rec' : ($unit['recoveryTaken'] ? 'is-low' : '') ?>"><?= $unit['recoveryTaken'] ? $fmt($unit['recovery']) : ($unit['needsRecovery'] ? $pending : '–') ?></td>
                             <?php } ?>
-                            <td data-label="Média do ano"><strong><?= $closedAll ? $fmt($sim['average']) : '–' ?></strong></td>
+                            <td data-label="Média do ano" class="<?= $closedAll && $final['eligible'] ? 'is-low' : '' ?>"><strong><?= $closedAll ? $fmt($sim['average']) : '–' ?></strong></td>
+                            <td data-label="Rec. final" class="m-bul-rec <?= $final['recovered'] ? 'is-rec' : ($final['taken'] ? 'is-low' : '') ?>"><?= $final['taken'] ? $fmt($final['recovery']) : ($final['needs'] ? $pending : '–') ?></td>
+                            <td data-label="Média final" class="<?= $final['passed'] === false ? 'is-low' : '' ?>"><strong><?= $final['passed'] === null ? '–' : $fmt($final['grade']) ?></strong></td>
                             <?php if ($daily === null) { ?><td data-label="Faltas"><?= (int) $d['absences'] ?><?= $d['excused'] ? ' <small>(' . (int) $d['excused'] . ' abon.)</small>' : '' ?></td><?php } ?>
                             <td data-label="Situação"><span class="m-pill <?= $pill ?>"><?= $label ?></span></td>
                         </tr>
                         <tr class="m-bul-detail <?= \App\Tools\Subject::css($d['discipline']) ?>" hidden>
-                            <td colspan="<?= (int) $rule['units'] + ($daily === null ? 4 : 3) ?>">
+                            <td colspan="<?= 2 * (int) $rule['units'] + ($daily === null ? 6 : 5) ?>">
                                 <div data-perf='<?= htmlspecialchars(json_encode(['units' => array_map(function ($unit) use ($counts) { return $counts($unit) ? $unit['grade'] : null; }, $d['units'])]), ENT_QUOTES) ?>'>
                                     <table class="m-bul-exams">
                                         <thead>
@@ -75,7 +89,7 @@ $status = [
                                             <?php foreach ($d['units'] as $u => $unit) {
                                                 $list = $this->view->exams[(int) $d['id']][$u] ?? [];
                                                 $regular = array_values(array_filter($list, function ($e) { return !$e->recovery; }));
-                                                $recovery = array_values(array_filter($list, function ($e) { return $e->recovery; }))[0] ?? null;
+                                                $recovery = array_values(array_filter($list, function ($e) { return $e->recovery && empty($e->final); }))[0] ?? null;
                                                 $cell = function ($e) use ($fmt, $rule) {
                                                     $types = $e ? \App\Models\TeacherStudent\Gradebook::typeLabels($e->types ?? '') : '';
                                                     $low = $e && $e->grade !== null && $e->grade < $rule['passing'];
@@ -88,6 +102,15 @@ $status = [
                                                     <?= $cell($recovery) ?>
                                                     <td class="m-bul-final <?= $unit['grade'] !== null && $unit['grade'] < $rule['passing'] ? 'is-low' : '' ?>"><?= $fmt($unit['grade']) ?></td>
                                                 </tr>
+                                            <?php }
+                                            $finalExam = null;
+                                            foreach ($this->view->exams[(int) $d['id']] ?? [] as $list) foreach ($list as $e) if (!empty($e->final)) $finalExam = $e;
+                                            if ($finalExam || $final['eligible']) { ?>
+                                                <tr class="m-bul-final-row">
+                                                    <th>Final</th>
+                                                    <td colspan="<?= (int) $d['perBimester'] + 1 ?>" class="text-left"><?= $finalExam ? 'Recuperação final · ' . htmlspecialchars((string) $finalExam->date) : 'Recuperação final · data a definir' ?></td>
+                                                    <td class="m-bul-final <?= $final['taken'] && $final['recovery'] < $rule['passing'] ? 'is-low' : '' ?>"><?= $final['taken'] ? $fmt($final['recovery']) : '–' ?></td>
+                                                </tr>
                                             <?php } ?>
                                         </tbody>
                                     </table>
@@ -99,7 +122,7 @@ $status = [
                 </tbody>
             </table>
         </div>
-        <p class="m-muted-note mt-2 mb-0"><sup>R</sup> nota da recuperação · <sup>*</sup> parcial (faltam avaliações) · em vermelho: abaixo de <?= $fmt($rule['passing']) ?></p>
+        <p class="m-muted-note mt-2 mb-0">Nota = média das avaliações do bimestre · Rec. = recuperação (vale a maior) · <sup>*</sup> parcial (faltam avaliações) · em vermelho: abaixo de <?= $fmt($rule['passing']) ?></p>
     <?php } ?>
 
 </div>

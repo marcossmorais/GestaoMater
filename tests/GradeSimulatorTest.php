@@ -59,5 +59,25 @@ foreach ($final as [$name, $units, $status, $needed]) {
     check('ano: ' . $name, $ok, $r);
 }
 
+// ---------- Recuperação final: ano abaixo de 7; vale a maior entre a média do ano e a recuperação final
+$recoveryFinal = [
+    // [descrição, média do ano, recuperação final, faz a final, média final, recuperou, aprovado (null = aberto)]
+    ['ano ainda aberto', null, null, false, null, false, null],
+    ['média 7: não faz a final', 7.0, null, false, 7.0, false, true],
+    ['média 8 com nota de final lançada: ignora', 8.0, 4.0, false, 8.0, false, true],
+    ['média 6,5 sem nota: pendente', 6.5, null, true, 6.5, false, null],
+    ['média 6,5 e final 8: vale 8', 6.5, 8.0, true, 8.0, true, true],
+    ['média 6,5 e final 5: mantém 6,5 e não atinge', 6.5, 5.0, true, 6.5, false, false],
+    ['média 5 e final 7 exata: atinge', 5.0, 7.0, true, 7.0, true, true],
+];
+
+foreach ($recoveryFinal as [$name, $avg, $rec, $eligible, $grade, $recovered, $passed]) {
+    $r = GradeSimulator::finalRecovery($avg, $rec, 7);
+    $ok = $r['eligible'] === $eligible && $r['recovered'] === $recovered && $r['passed'] === $passed
+        && ($grade === null ? $r['grade'] === null : abs($r['grade'] - $grade) < 0.001)
+        && $r['needs'] === ($eligible && $rec === null);
+    check('final: ' . $name, $ok, $r);
+}
+
 echo ($total - $fail) . '/' . $total . ' casos' . PHP_EOL;
 exit($fail ? 1 : 0);

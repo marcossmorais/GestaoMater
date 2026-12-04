@@ -123,11 +123,12 @@ class Gradebook extends Model
                 avaliacoes.roteiro_assuntos AS guide_topics,
                 avaliacoes.roteiro_material AS guide_material,
                 avaliacoes.recuperacao AS recovery,
+                avaliacoes.recuperacao_final AS final,
                 COALESCE((SELECT string_agg(tipo, ',' ORDER BY tipo) FROM avaliacao_tipo WHERE fk_id_avaliacao = avaliacoes.id_avaliacao), '') AS types,
                 (SELECT COUNT(*) FROM nota_avaliacao WHERE fk_id_avaliacao = avaliacoes.id_avaliacao) AS graded
             FROM avaliacoes
             WHERE avaliacoes.fk_id_turma_disciplina_avaliacao = :disciplineClass
-            ORDER BY avaliacoes.fk_id_unidade_avaliacao, avaliacoes.recuperacao, avaliacoes.data_realizada, avaliacoes.id_avaliacao"
+            ORDER BY avaliacoes.fk_id_unidade_avaliacao, avaliacoes.recuperacao, avaliacoes.recuperacao_final, avaliacoes.data_realizada, avaliacoes.id_avaliacao"
         );
 
         $stmt->execute([':disciplineClass' => (int) $disciplineClassId]);
@@ -142,7 +143,7 @@ class Gradebook extends Model
         $stmt = $this->db->prepare(
             "SELECT id_avaliacao AS id, fk_id_turma_disciplina_avaliacao AS discipline_class_id,
                     fk_id_unidade_avaliacao AS unity, valor_avaliacao AS value, descricao_avaliacao AS description,
-                    recuperacao AS recovery
+                    recuperacao AS recovery, recuperacao_final AS final
              FROM avaliacoes WHERE id_avaliacao = :id"
         );
 
@@ -153,23 +154,25 @@ class Gradebook extends Model
 
 
     /**
-     * Avaliações do bimestre: quantas regulares e se já existe a recuperação
+     * Avaliações do bimestre: quantas regulares, se já existe a recuperação do bimestre e a recuperação final
      *
-     * @return array ['regular' => int, 'recovery' => bool]
+     * @return array ['regular' => int, 'recovery' => bool, 'final' => bool]
      */
     public function examCount($disciplineClassId, $unity)
     {
 
         $stmt = $this->db->prepare(
-            "SELECT COUNT(*) FILTER (WHERE NOT recuperacao) AS regular, COALESCE(BOOL_OR(recuperacao), false) AS recovery
+            "SELECT COUNT(*) FILTER (WHERE NOT recuperacao AND fk_id_unidade_avaliacao = :unity) AS regular,
+                    COALESCE(BOOL_OR(recuperacao AND NOT recuperacao_final AND fk_id_unidade_avaliacao = :unity), false) AS recovery,
+                    COALESCE(BOOL_OR(recuperacao_final), false) AS final
              FROM avaliacoes
-             WHERE fk_id_turma_disciplina_avaliacao = :disciplineClass AND fk_id_unidade_avaliacao = :unity"
+             WHERE fk_id_turma_disciplina_avaliacao = :disciplineClass"
         );
 
         $stmt->execute([':disciplineClass' => (int) $disciplineClassId, ':unity' => (int) $unity]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        return ['regular' => (int) $row['regular'], 'recovery' => (bool) $row['recovery']];
+        return ['regular' => (int) $row['regular'], 'recovery' => (bool) $row['recovery'], 'final' => (bool) $row['final']];
     }
 
 
@@ -216,18 +219,18 @@ class Gradebook extends Model
 
 
     /**
-     * Cria uma avaliação de 0 a 10 (regular ou recuperação do bimestre)
+     * Cria uma avaliação de 0 a 10 (regular, recuperação do bimestre ou recuperação final)
      *
      * @param array $guide ['topics' => assuntos (um por linha), 'material' => material/páginas, 'notes' => observações]
      * @return int id da avaliação
      */
-    public function createExam($disciplineClassId, $unity, $description, $date, array $guide, $recovery = false)
+    public function createExam($disciplineClassId, $unity, $description, $date, array $guide, $recovery = false, $final = false)
     {
 
         $stmt = $this->db->prepare(
             "INSERT INTO avaliacoes (descricao_avaliacao, valor_avaliacao, data_realizada, fk_id_unidade_avaliacao, fk_id_turma_disciplina_avaliacao,
-                                     roteiro, roteiro_assuntos, roteiro_material, recuperacao)
-             VALUES (:description, :value, :date, :unity, :disciplineClass, :notes, :topics, :material, :recovery)
+                                     roteiro, roteiro_assuntos, roteiro_material, recuperacao, recuperacao_final)
+             VALUES (:description, :value, :date, :unity, :disciplineClass, :notes, :topics, :material, :recovery, :final)
              RETURNING id_avaliacao"
         );
 
@@ -237,7 +240,8 @@ class Gradebook extends Model
         $stmt->bindValue(':unity', (int) $unity, \PDO::PARAM_INT);
         $stmt->bindValue(':disciplineClass', (int) $disciplineClassId, \PDO::PARAM_INT);
         foreach (['notes', 'topics', 'material'] as $key) $stmt->bindValue(":$key", ($guide[$key] ?? '') !== '' ? $guide[$key] : null);
-        $stmt->bindValue(':recovery', (bool) $recovery, \PDO::PARAM_BOOL);
+        $stmt->bindValue(':recovery', (bool) ($recovery || $final), \PDO::PARAM_BOOL);
+        $stmt->bindValue(':final', (bool) $final, \PDO::PARAM_BOOL);
         $stmt->execute();
 
         return (int) $stmt->fetchColumn();
@@ -352,6 +356,33 @@ class Gradebook extends Model
     /**
      * Nomes dos tipos a partir da lista gravada ("prova,trabalho" => "Avaliação escrita, Trabalho escrito")
      */
+    /** Nome da avaliação no roteiro: "1ª avaliação"…, "Recuperação" ou "Recuperação final" */
+    public static function examLabel($exam)
+    {
+        if (!empty($exam->final)) return 'Recuperação final';
+        return $exam->recovery ? 'Recuperação' : $exam->description;
+    }
+
+    /**
+     * Recuperações que a matéria ainda não marcou no bimestre (para o roteiro mostrar "data a definir"):
+     * a do bimestre sempre; no último bimestre, também a final
+     *
+     * @param array $exams avaliações da matéria no bimestre (com ->recovery e ->final)
+     * @return array nomes que faltam
+     */
+    public static function missingRecoveries(array $exams, $unit, $lastUnit)
+    {
+        $missing = [];
+        $has = function ($final) use ($exams) {
+            foreach ($exams as $e) if ($e->recovery && (bool) ($e->final ?? false) === $final) return true;
+            return false;
+        };
+        if (!$has(false)) $missing[] = 'Recuperação';
+        if ((int) $unit === (int) $lastUnit && !$has(true)) $missing[] = 'Recuperação final';
+
+        return $missing;
+    }
+
     /** Assuntos do roteiro, um por linha */
     public static function guideTopics($text)
     {
@@ -451,8 +482,56 @@ class Gradebook extends Model
         );
 
         $stmt->execute([':exam' => (int) $examId]);
+        $students = $stmt->fetchAll(\PDO::FETCH_OBJ);
 
-        return $stmt->fetchAll(\PDO::FETCH_OBJ);
+        // recuperação final: precisa da média do ano de cada aluno na disciplina
+        $exam = $this->exam($examId);
+        if ($exam && $exam->final) {
+            $annual = $this->annualAverages($exam->discipline_class_id, $this->examRule($exam));
+            foreach ($students as $s) $s->annual_average = $annual[(int) $s->enrollment_id] ?? null;
+        }
+
+        return $students;
+    }
+
+
+    /**
+     * Média do ano de cada aluno numa disciplina (recuperações do bimestre aplicadas); null se algum bimestre não fechou
+     *
+     * @return array [enrollmentId => float|null]
+     */
+    public function annualAverages($disciplineClassId, array $rule)
+    {
+
+        $stmt = $this->db->prepare("SELECT fk_id_turma FROM turma_disciplina WHERE id_turma_disciplina = :id");
+        $stmt->execute([':id' => (int) $disciplineClassId]);
+        $classId = (int) $stmt->fetchColumn();
+
+        $units = [];
+        foreach ($this->bimesterGrades($classId) as $row) {
+            if ((int) $row->discipline_class_id !== (int) $disciplineClassId) continue;
+            $units[(int) $row->enrollment_id][(int) $row->unity] = self::applyRule($row, $rule);
+        }
+
+        return array_map(function ($list) use ($rule) { return self::annualAverage($list, $rule); }, $units);
+    }
+
+
+    /**
+     * Média do ano a partir dos bimestres já com a regra aplicada; null enquanto algum não fechou (ou espera a recuperação)
+     *
+     * @param array $units [bimestre => saída de GradeSimulator::bimester]
+     */
+    public static function annualAverage(array $units, array $rule)
+    {
+        $grades = [];
+        for ($u = 1; $u <= $rule['units']; $u++) {
+            $unit = $units[$u] ?? null;
+            if (!$unit || !$unit['closed'] || $unit['needsRecovery']) return null;
+            $grades[$u] = $unit['grade'];
+        }
+
+        return GradeSimulator::simulate($grades, $rule['passing'], $rule['units'], $rule['maxPerUnit'])['average'];
     }
 
 
@@ -469,11 +548,17 @@ class Gradebook extends Model
 
 
     /**
-     * Na recuperação só lança nota quem fechou o bimestre abaixo da média; nas demais avaliações, todos
+     * Na recuperação só lança nota quem fechou o bimestre abaixo da média; na recuperação final, quem fechou o ano
+     * abaixo da média; nas demais avaliações, todos
      */
     public static function recoveryEligible($student, $exam, array $rule)
     {
         if (!$exam->recovery) return true;
+
+        if (!empty($exam->final)) {
+            $average = $student->annual_average ?? null;
+            return GradeSimulator::finalRecovery($average === null ? null : (float) $average, null, $rule['passing'])['eligible'];
+        }
 
         $b = \App\Tools\GradeSimulator::bimester(
             $student->bimester_average === null ? null : (float) $student->bimester_average,
@@ -552,7 +637,8 @@ class Gradebook extends Model
      * Notas por aluno, disciplina e bimestre (média das avaliações regulares e recuperação), normalizadas de 0 a 10.
      * Com $enrollmentId, só daquele aluno.
      *
-     * @return array linhas: enrollment_id, name, discipline_class_id, unity, graded, average, recovery
+     * @return array linhas: enrollment_id, name, discipline_class_id, unity, graded, average, recovery,
+     *               final_recovery (nota da recuperação final; vem na linha do último bimestre)
      */
     public function bimesterGrades($classId, $enrollmentId = null)
     {
@@ -565,7 +651,8 @@ class Gradebook extends Model
                 avaliacoes.fk_id_unidade_avaliacao AS unity,
                 COUNT(nota_avaliacao.id_nota) FILTER (WHERE NOT avaliacoes.recuperacao) AS graded,
                 AVG(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE NOT avaliacoes.recuperacao) AS average,
-                MAX(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE avaliacoes.recuperacao) AS recovery,
+                MAX(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE avaliacoes.recuperacao AND NOT avaliacoes.recuperacao_final) AS recovery,
+                MAX(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE avaliacoes.recuperacao_final) AS final_recovery,
                 avaliacoes_exigidas(avaliacoes.fk_id_turma_disciplina_avaliacao) AS required
             FROM matricula
             INNER JOIN aluno ON (matricula.fk_id_aluno = aluno.id_aluno)
@@ -675,6 +762,7 @@ class Gradebook extends Model
         $stmt = $this->db->prepare(
             "SELECT avaliacoes.descricao_avaliacao AS description, avaliacoes.fk_id_unidade_avaliacao AS unity,
                     TO_CHAR(avaliacoes.data_realizada, 'YYYY-MM-DD') AS date, avaliacoes.recuperacao AS recovery,
+                    avaliacoes.recuperacao_final AS final,
                     avaliacoes.roteiro AS guide, avaliacoes.roteiro_assuntos AS guide_topics, avaliacoes.roteiro_material AS guide_material,
                     disciplina.nome_disciplina AS discipline, professor.nome_professor AS teacher,
                     COALESCE((SELECT string_agg(tipo, ',' ORDER BY tipo) FROM avaliacao_tipo WHERE fk_id_avaliacao = avaliacoes.id_avaliacao), '') AS types
@@ -683,7 +771,7 @@ class Gradebook extends Model
              INNER JOIN disciplina ON (turma_disciplina.fk_id_disciplina = disciplina.id_disciplina)
              INNER JOIN professor ON (turma_disciplina.fk_id_professor = professor.id_professor)
              WHERE turma_disciplina.fk_id_turma = :classId
-             ORDER BY avaliacoes.fk_id_unidade_avaliacao, disciplina.nome_disciplina, avaliacoes.recuperacao, avaliacoes.descricao_avaliacao, avaliacoes.data_realizada"
+             ORDER BY avaliacoes.fk_id_unidade_avaliacao, disciplina.nome_disciplina, avaliacoes.recuperacao, avaliacoes.recuperacao_final, avaliacoes.descricao_avaliacao, avaliacoes.data_realizada"
         );
 
         $stmt->execute([':classId' => (int) $classId]);

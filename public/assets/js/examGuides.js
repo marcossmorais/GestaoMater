@@ -17,12 +17,14 @@
         'assuntos-obrigatorios': 'Escreva pelo menos um assunto.',
         'texto-muito-longo': 'Texto longo demais.',
         'recuperacao-ja-existe': 'A recuperação deste bimestre já existe.',
+        'recuperacao-final-ja-existe': 'A recuperação final já existe.',
+        'final-no-ultimo-bimestre': 'A recuperação final fica no último bimestre.',
         'recuperacao-antes-das-avaliacoes': 'A recuperação vem depois das avaliações do bimestre.',
         'limite-avaliacoes': 'Este bimestre já tem todas as avaliações.',
         'falha': 'Não foi possível salvar. Tente de novo.'
     };
 
-    const state = { dc: 0, unity: 0, exams: [], units: {}, perBimester: 3, slot: null, types: new Set(), busy: false };
+    const state = { dc: 0, unity: 0, exams: [], units: {}, perBimester: 3, lastUnit: 4, slot: null, types: new Set(), busy: false };
 
     function toast(message, type) {
         if (typeof tools !== 'undefined' && typeof tools.showToast === 'function') tools.showToast(message, type === 'error' ? 'bg-danger' : 'bg-success');
@@ -30,7 +32,7 @@
 
     function hasGuide(exam) { return Boolean(exam && exam.guideStatus); }
 
-    // uma posição por avaliação do bimestre: as criadas, a próxima a criar e a recuperação
+    // uma posição por avaliação do bimestre: as criadas, a próxima a criar, a recuperação e, no último, a recuperação final
     function slots() {
         const exams = state.exams.filter((e) => e.unity === state.unity);
         const regular = exams.filter((e) => !e.recovery);
@@ -38,8 +40,12 @@
         for (let i = 0; i < Math.max(state.perBimester, regular.length); i++) {
             list.push({ key: `r${i}`, label: `${i + 1}ª`, exam: regular[i] || null, recovery: false, disabled: i > regular.length });
         }
-        const recovery = exams.find((e) => e.recovery) || null;
+        const recovery = exams.find((e) => e.recovery && !e.final) || null;
         list.push({ key: 'rec', label: 'Recuperação', exam: recovery, recovery: true, disabled: !recovery && regular.length < state.perBimester });
+        if (state.unity === state.lastUnit) {
+            const final = exams.find((e) => e.final) || null;
+            list.push({ key: 'final', label: 'Rec. final', exam: final, recovery: true, final: true, disabled: !final && regular.length < state.perBimester });
+        }
         return list;
     }
 
@@ -111,6 +117,7 @@
             state.exams = data.exams;
             state.units = data.units;
             state.perBimester = data.perBimester;
+            state.lastUnit = data.lastUnit || 4;
             if (data.examTypes) renderTypeChips(data.examTypes);
             renderSlots();
         } catch (e) {
@@ -173,6 +180,7 @@
             payload.disciplineClass = state.dc;
             payload.unity = state.unity;
             payload.recovery = slot.recovery;
+            payload.final = Boolean(slot.final);
             payload.date = field('date').value;
         }
 

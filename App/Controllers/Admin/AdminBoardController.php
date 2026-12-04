@@ -72,6 +72,8 @@ class AdminBoardController extends Action
 
         if ($text === '' || mb_strlen($text) > 2000) return $this->json(['error' => 'texto-invalido'], 422);
         if (!isset(ClassBoard::TYPES[$type])) return $this->json(['error' => 'tipo-invalido'], 422);
+        $eventDate = ClassBoard::validEventDate($type, $input['eventDate'] ?? '');
+        if ($eventDate === false) return $this->json(['error' => 'data-invalida'], 422);
         if (!isset(GeneralBoard::AUDIENCES[$audience])) return $this->json(['error' => 'publico-invalido'], 422);
         if ($audience === 'professores') $classIds = [];
 
@@ -91,7 +93,7 @@ class AdminBoardController extends Action
         if (!isset($_SESSION)) session_start();
 
         try {
-            $id = $Board->post($_SESSION['Admin']['id'] ?? null, $text, $type, !$teacherId && !empty($input['pinned']), $audience, $classIds, $teacherId);
+            $id = $Board->post($_SESSION['Admin']['id'] ?? null, $text, $type, !$teacherId && !empty($input['pinned']), $audience, $classIds, $teacherId, $eventDate);
         } catch (\PDOException $e) {
             return $this->ruleError($e);
         }

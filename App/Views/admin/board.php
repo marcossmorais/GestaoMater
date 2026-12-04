@@ -57,6 +57,10 @@ $current = $this->view->audience;
                         <?php } ?>
                     </div>
                 </div>
+                <label class="m-att-field m-board-date" data-board-date hidden>
+                    <span class="m-att-label" data-board-date-label>Data da avaliação <small>(opcional, aparece no calendário do aviso)</small></span>
+                    <input type="date" class="form-control" name="eventDate">
+                </label>
                 <label class="m-att-field">
                     <span class="m-att-label">Aviso</span>
                     <textarea class="form-control" name="text" rows="3" maxlength="2000" required placeholder="Ex.: Reunião de pais na quarta-feira, às 19h"></textarea>
@@ -85,24 +89,29 @@ $current = $this->view->audience;
                 $direct = $p->teacher_name !== null;
                 $target = $direct ? 'Mensagem direta para ' . $p->teacher_name : ($p->audience === 'professores' ? 'Todos os professores' : ($p->class_label ?: 'Toda a escola'));
             ?>
-                <article class="card m-board-post is-type-<?= htmlspecialchars($p->type) ?> <?= $p->pinned ? 'is-pinned' : '' ?>" data-admin-post="<?= (int) $p->id ?>">
-                    <header>
-                        <span class="m-board-tag"><i class="fas <?= htmlspecialchars((string) $type['icon']) ?>" aria-hidden="true"></i><?= htmlspecialchars($type['label']) ?></span>
-                        <span class="m-board-audience"><i class="fas <?= htmlspecialchars((string) $audience['icon']) ?>" aria-hidden="true"></i><?= htmlspecialchars($audience['label']) ?></span>
-                        <?php if ($p->pinned) { ?><span class="m-board-pin"><i class="fas fa-thumbtack mr-1"></i>Fixado</span><?php } ?>
-                        <strong><?= htmlspecialchars($target) ?></strong>
-                        <?php if ($direct) { ?>
-                            <small><?= htmlspecialchars($p->posted_at) ?> · <?= $read ? 'Lida' : 'Ainda não lida' ?></small>
-                        <?php } else { ?>
-                            <small><?= htmlspecialchars($p->posted_at) ?> · <?= $read ?> de <?= $of ?> <?= ['professores' => 'professores', 'responsaveis' => 'famílias', 'alunos' => 'alunos'][$p->audience] ?? 'alunos' ?> leram<?= $of ? ' (' . round($read * 100 / $of) . '%)' : '' ?></small>
-                        <?php } ?>
-                    </header>
-                    <p><?= nl2br(htmlspecialchars($p->text)) ?></p>
-                    <footer class="m-post-actions">
-                        <?php if (!$direct) { ?><button type="button" class="btn btn-sm btn-light" data-admin-pin="<?= $p->pinned ? 0 : 1 ?>"><i class="fas fa-thumbtack mr-1"></i><?= $p->pinned ? 'Desafixar' : 'Fixar' ?></button><?php } ?>
-                        <button type="button" class="btn btn-sm btn-light text-danger" data-admin-delete><i class="fas fa-trash-alt mr-1"></i>Excluir</button>
-                    </footer>
-                </article>
+                <?php
+                $readers = ['professores' => 'professores', 'responsaveis' => 'famílias', 'alunos' => 'alunos'][$p->audience] ?? 'alunos';
+                $card = [
+                    'attrs' => 'data-admin-post="' . (int) $p->id . '"',
+                    'type' => $p->type,
+                    'pinned' => (bool) $p->pinned,
+                    'author' => 'Coordenação',
+                    'photo' => null,
+                    'to' => $target,
+                    'badges' => [['icon' => (string) $audience['icon'], 'label' => $direct ? 'Mensagem direta' : $audience['label']]],
+                    'when' => $p->posted_when,
+                    'at' => $p->posted_at,
+                    'date' => \App\Models\TeacherStudent\ClassBoard::eventDate($p->event_date),
+                    'details' => [['Organização', 'Coordenação'], ['Para', $target]],
+                    'text' => $p->text,
+                    'actions' => ($direct ? '' : '<button type="button" class="m-post-act" data-admin-pin="' . ($p->pinned ? 0 : 1) . '"><i class="fas fa-thumbtack" aria-hidden="true"></i>' . ($p->pinned ? 'Desafixar' : 'Fixar') . '</button>')
+                        . '<button type="button" class="m-post-act is-danger" data-admin-delete><i class="fas fa-trash-alt" aria-hidden="true"></i>Excluir</button>',
+                    'stat' => $direct
+                        ? '<i class="fas ' . ($read ? 'fa-check-double' : 'fa-check') . '" aria-hidden="true"></i>' . ($read ? 'Lida' : 'Ainda não lida')
+                        : '<i class="far fa-eye" aria-hidden="true"></i>' . $read . ' de ' . $of . ' ' . $readers . ($of ? ' · ' . round($read * 100 / $of) . '%' : ''),
+                ];
+                require __DIR__ . '/../components/feedPost.php';
+                ?>
             <?php } ?>
 
         </div>
@@ -130,12 +139,22 @@ $current = $this->view->audience;
         }
         teacherSelect.addEventListener('change', syncTeacher);
 
+        // avaliação e evento podem ter data (quadradinho de calendário no card)
+        const dateField = root.querySelector('[data-board-date]');
+        function syncDate() {
+            const on = type === 'prova' || type === 'evento';
+            dateField.hidden = !on;
+            dateField.querySelector('[data-board-date-label]').firstChild.textContent = type === 'evento' ? 'Data do evento ' : 'Data da avaliação ';
+            if (!on) dateField.querySelector('input').value = '';
+        }
+
         const errors = {
             'limite-fixados': 'Já há 3 avisos fixados para esse público. Desafixe um antes.',
             'texto-invalido': 'Escreva o aviso (até 2.000 caracteres).',
             'turma-invalida': 'Uma das turmas escolhidas não existe mais. Recarregue a página.',
             'professor-invalido': 'Esse professor não está mais ativo. Recarregue a página.',
-            'direta-sem-fixar': 'Mensagem direta não pode ser fixada.'
+            'direta-sem-fixar': 'Mensagem direta não pode ser fixada.',
+            'data-invalida': 'Data inválida. Escolha no calendário.'
         };
 
         async function post(url, body) {
@@ -145,7 +164,19 @@ $current = $this->view->audience;
         }
 
         function fail(e, fallback) {
-            window.alert(errors[e.message] || fallback);
+            if (typeof tools !== 'undefined' && tools.showToast) tools.showToast(errors[e.message] || fallback, 'bg-danger');
+            else window.alert(errors[e.message] || fallback);
+        }
+
+        function busy(button, on) {
+            if (typeof tools !== 'undefined' && tools.busy) tools.busy(button, on);
+            else if (button) button.disabled = on;
+        }
+
+        // recarrega a lista e mostra a confirmação depois (o toast sobrevive ao reload)
+        function done(message) {
+            if (typeof tools !== 'undefined' && tools.toastAfterReload) tools.toastAfterReload(message);
+            window.location.reload();
         }
 
         function pick(group, attr, button) {
@@ -160,6 +191,7 @@ $current = $this->view->audience;
             if (!button) return;
             type = button.dataset.type;
             pick('data-board-types', 'data-type', button);
+            syncDate();
         });
 
         root.querySelector('[data-board-audiences]').addEventListener('click', (event) => {
@@ -186,11 +218,15 @@ $current = $this->view->audience;
             const text = (data.get('text') || '').trim();
             if (!text) return form.querySelector('[name="text"]').focus();
             const picked = audience === 'professores' ? [] : data.getAll('classes').map((v) => parseInt(v, 10));
+            const submit = form.querySelector('[type="submit"]');
+            if (submit.disabled) return;
+            busy(submit, true);
             try {
                 const teacher = audience === 'professores' ? parseInt(teacherSelect.value, 10) || null : null;
-                await post('/admin/mural/publicar', { text, type, audience, classes: picked, teacher, pinned: !teacher && data.get('pinned') === 'on' });
-                window.location.reload();
+                await post('/admin/mural/publicar', { text, type, audience, classes: picked, teacher, eventDate: data.get('eventDate') || '', pinned: !teacher && data.get('pinned') === 'on' });
+                done(teacher ? 'Mensagem enviada ao professor' : 'Aviso publicado');
             } catch (e) {
+                busy(submit, false);
                 fail(e, 'Não foi possível publicar. Tente de novo.');
             }
         });
@@ -201,11 +237,13 @@ $current = $this->view->audience;
             if (!pin && !del) return;
             if (del && !window.confirm('Excluir este aviso? Ele some para todos que recebem.')) return;
             const id = parseInt((pin || del).closest('[data-admin-post]').dataset.adminPost, 10);
+            busy(pin || del, true);
             try {
                 if (pin) await post('/admin/mural/fixar', { id, pinned: pin.dataset.adminPin === '1' });
                 if (del) await post('/admin/mural/excluir', { id });
-                window.location.reload();
+                done(del ? 'Aviso excluído' : (pin.dataset.adminPin === '1' ? 'Aviso fixado' : 'Aviso desafixado'));
             } catch (e) {
+                busy(pin || del, false);
                 fail(e, 'Não foi possível concluir. Tente de novo.');
             }
         });

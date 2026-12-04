@@ -20,6 +20,13 @@ $(document).ajaxError(function (event, xhr) {
 
 $(function () {
     $('[data-toggle="tooltip"]').tooltip()
+
+    // toast guardado antes de recarregar (tools.toastAfterReload)
+    try {
+        const pending = JSON.parse(sessionStorage.getItem('mater-toast') || 'null')
+        sessionStorage.removeItem('mater-toast')
+        if (pending) tools.showToast(pending[0], pending[1])
+    } catch (e) { }
 })
 
 
