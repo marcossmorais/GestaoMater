@@ -4,9 +4,13 @@
 ?>
 <div class="m-topbar-tools">
 	<?php if ($topbarPortal === 'Admin') { ?>
-		<form class="m-search" action="/admin/aluno/lista" method="GET" role="search">
+		<button type="button" class="m-icon-btn m-gsearch-trigger" data-gsearch-open aria-label="Abrir busca" aria-expanded="false">
 			<i class="fas fa-search" aria-hidden="true"></i>
-			<input type="search" name="busca" placeholder="Buscar aluno pelo nome…" aria-label="Buscar aluno" autocomplete="off">
+		</button>
+		<form class="m-search m-gsearch" action="/admin/aluno/lista" method="GET" role="search" data-gsearch-form>
+			<i class="fas fa-search" aria-hidden="true"></i>
+			<input type="search" name="busca" placeholder="Buscar aluno, professor ou turma…" aria-label="Buscar aluno, professor ou turma" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="adminGlobalSearchList" data-gsearch-input>
+			<div id="adminGlobalSearchList" class="m-gsearch-menu" role="listbox" aria-label="Resultados da busca" hidden></div>
 		</form>
 	<?php } ?>
 	<?php if ($topbarPortal === 'Teacher' && !empty($_SESSION['Teacher']['id'])) {

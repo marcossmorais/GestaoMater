@@ -171,6 +171,19 @@ class AdminController extends Action
     }
 
 
+    /**
+     * Busca global do topo do portal Admin (alunos, professores e turmas). Não registra o termo em log (LGPD).
+     */
+    public function globalSearch()
+    {
+        $q = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
+        $result = Container::getModel('Admin\\Search')->find($q);
+
+        header('Content-Type: application/json');
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
+    }
+
+
     public function settings()
     {
 

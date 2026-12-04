@@ -102,6 +102,8 @@ require __DIR__ . '/../../config/variables.php';
 
 <script src="<?= asset('/assets/js/mater.js') ?>"></script>
 
+<script src="<?= asset('/assets/js/adminSearch.js') ?>" defer></script>
+
 <script src="<?= asset('/assets/js/utilities/Bulletin.js') ?>"></script>
 
 
