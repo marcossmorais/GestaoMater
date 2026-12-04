@@ -8,7 +8,15 @@ require __DIR__ . '../../../../config/variables.php';
 
         <div class="col-lg-11 mx-auto">
 
-            <h5 class="col-12 mb-4">Lista de administadores</h5>
+            <div class="m-page-head">
+                <div>
+                    <h5>Equipe</h5>
+                    <p>Administradores e coordenadores com acesso ao portal.</p>
+                </div>
+                <div class="m-actions">
+                    <a href="/admin/administrador/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo membro</a>
+                </div>
+            </div>
 
             <div class="col-lg-12">
 
