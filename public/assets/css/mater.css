@@ -2172,3 +2172,7 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
   .m-home-att-text strong { white-space: normal; }
   .m-home-recent .m-home-recent-toggle { min-height: 44px; }
 }
+
+/* ---------- Pendências: card de roteiros novos (T6) */
+.m-inbox-guides-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.m-inbox-guides-row .btn { min-height: 44px; flex: none; }

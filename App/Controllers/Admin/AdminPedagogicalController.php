@@ -32,16 +32,14 @@ class AdminPedagogicalController extends Action
 
     public function index()
     {
-        $unity = (int) ($_GET['unidade'] ?? 0);
-        if ($unity < 1 || $unity > 4) $unity = 0;
-
-        $tab = in_array($_GET['ver'] ?? '', ['ocorrencias', 'atestados'], true) ? $_GET['ver'] : 'roteiros';
+        $tab = in_array($_GET['ver'] ?? '', ['ocorrencias', 'atestados', 'planos', 'notas'], true) ? $_GET['ver'] : 'ocorrencias';
 
         $this->view->tab = $tab;
-        $this->view->unity = $unity;
-        $this->view->guides = Container::getModel('TeacherStudent\\Gradebook')->sentGuides($unity);
-        $this->view->requests = Container::getModel('TeacherStudent\\OccurrenceRequest')->queue();
-        $this->view->certificates = Container::getModel('Student\\StudentAttendance')->queue();
+        $this->view->counts = Container::getModel('Admin\\Inbox')->counts();
+        $this->view->requests = $tab === 'ocorrencias' ? Container::getModel('TeacherStudent\\OccurrenceRequest')->queue() : [];
+        $this->view->certificates = $tab === 'atestados' ? Container::getModel('Student\\StudentAttendance')->queue() : [];
+        $this->view->waitingPlans = $tab === 'planos' ? Container::getModel('Admin\\PlanReview')->waitingByTeacher() : [];
+        $this->view->gradeRequests = $tab === 'notas' ? Container::getModel('Admin\\Assessments')->pendingGradeRequests() : [];
 
         $this->render('pedagogical', 'AdminLayout');
     }
