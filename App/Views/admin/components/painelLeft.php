@@ -17,10 +17,10 @@ if ($path === '/admin/home') {
 } elseif (strpos($path, '/admin/observabilidade/aluno') === 0 || strpos($path, '/admin/aluno') === 0) {
     $adminActiveNav = 'alunos';
 } elseif ($path === '/admin/observabilidade') {
-    if ($aba === 'professores') {
-        $adminActiveNav = 'professores';
-    } elseif ($aba === 'disciplinas') {
+    if (($_GET['modo'] ?? '') === 'obs' || $aba === 'disciplinas') {
         $adminActiveNav = 'observabilidade';
+    } elseif ($aba === 'professores') {
+        $adminActiveNav = 'professores';
     } else {
         $adminActiveNav = 'turmas';
     }

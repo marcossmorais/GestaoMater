@@ -2164,6 +2164,24 @@ html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li:hover { bac
 .m-ind-table th, .m-ind-table td { padding: 10px 8px; }
 .m-ind-table th button { white-space: normal; line-height: 1.2; text-align: left; }
 
+/* Filtros rápidos de Professores e tabela expansível Por disciplina */
+.m-teacher-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 14px; align-items: flex-end; }
+.m-teacher-filters .m-att-field { flex: 1 1 180px; margin: 0; }
+.m-teacher-filters .m-teacher-filter-q { flex: 2 1 240px; }
+.m-teacher-filters .form-control { min-height: 44px; }
+.m-obs-charts-v2 { margin-bottom: 18px; }
+.m-disc-table th button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.m-disc-toggle {
+  background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: var(--m-text);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; text-align: left;
+}
+.m-disc-toggle:hover { color: var(--m-primary); }
+.m-disc-toggle i { font-size: 11px; color: var(--m-muted); transition: transform .15s; width: 12px; }
+.m-disc-toggle[aria-expanded="true"] i { transform: rotate(90deg); color: var(--m-primary); }
+.m-disc-detail > td { background: var(--m-surface-2); padding: 10px 14px !important; }
+.m-disc-detail[hidden] { display: none; }
+.m-disc-subtable { margin: 0; }
+
 .m-home-mini-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 11px; font-weight: 700; color: var(--m-muted); margin-bottom: 4px; }
 .m-home-mini { margin-bottom: 14px; }
 .m-home-mini a { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
