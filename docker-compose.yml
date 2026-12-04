@@ -56,6 +56,7 @@ services:
       - ./database/42_atuacao_professor.sql:/docker-entrypoint-initdb.d/42_atuacao_professor.sql:ro
       - ./database/43_mensagem_direta_professor.sql:/docker-entrypoint-initdb.d/43_mensagem_direta_professor.sql:ro
       - ./database/44_planejamento_sequencial.sql:/docker-entrypoint-initdb.d/44_planejamento_sequencial.sql:ro
+      - ./database/45_revisao_planejamento_notificacao.sql:/docker-entrypoint-initdb.d/45_revisao_planejamento_notificacao.sql:ro
       - ./database/dev/99_dev_seed.sql:/docker-entrypoint-initdb.d/99_dev_seed.sql:ro
       - ./database/dev/99b_dev_grade_horario.sql:/docker-entrypoint-initdb.d/99b_dev_grade_horario.sql:ro
       - ./database/dev/99c_dev_07_atestado_falta.sql:/docker-entrypoint-initdb.d/99c_dev_07_atestado_falta.sql:ro

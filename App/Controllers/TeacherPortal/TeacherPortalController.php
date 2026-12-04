@@ -792,6 +792,24 @@ class TeacherPortalController extends Action
     }
 
 
+    /**
+     * Notificações da coordenação (revisão do planejamento, chamada de atenção); abrir a página marca todas como lidas
+     */
+    public function notifications()
+    {
+
+        if (!isset($_SESSION)) session_start();
+
+        $Notification = Container::getModel('Teacher\\Notification');
+        $teacherId = (int) $_SESSION['Teacher']['id'];
+
+        $this->view->notifications = $Notification->recent($teacherId, 100);
+        $Notification->markAllRead($teacherId);
+
+        $this->render('notifications', 'TeacherPortalLayout', 'teacherPortal');
+    }
+
+
     public function lessons()
     {
 

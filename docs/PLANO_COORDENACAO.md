@@ -30,6 +30,10 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
 3. **Revisão do planejamento e notificações** — coordenação aprova ✔, abre pendência ⚠ (texto) ou edita ✏ o plano;
    o professor recebe notificação no sininho (fora do mural). Chamada de atenção: atraso no planejamento, no registro,
    nas notas, ou texto livre. Professor alterou plano aprovado → volta a "aguardando revisão". Tudo auditado.
+   - Feito: migração 45 (`plano_aula.revisao`, tabela `notificacao`), `/admin/observabilidade/professor` (semana,
+     aguardando, pendências; aprovar todos da semana), `App/Models/Admin/PlanReview.php`, `App/Models/Teacher/Notification.php`,
+     sininho e `/portal-docente/notificacoes`; o link da notificação abre o dia no calendário (`?data=`). A edição da
+     coordenação não muda a situação da revisão. Aula de hoje sem registro não conta como atraso para a coordenação.
 4. **Observabilidade** — Professores › professor: resumo, planejamento (calendário dele com revisão), registro de aulas,
    notas/boletins, notificações. Turmas › turma: professores e alunos (perfil igual ao do professor). Painel do professor
    com indicadores (não é índice): % de chamadas feitas, % de planejamento em dia, dias de atraso no planejamento e no

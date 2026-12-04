@@ -49,12 +49,17 @@
         return result;
     }
 
+    const linked = (() => {
+        const value = new URLSearchParams(window.location.search).get('data') || '';
+        return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+    })();
+
     const storedView = (() => { try { return localStorage.getItem('mater-diario-visao'); } catch (e) { return null; } })();
 
     const state = {
         view: storedView === 'week' ? 'week' : 'month',
-        anchor: parse(config.today),
-        selected: config.today,
+        anchor: parse(linked || config.today),
+        selected: linked || config.today,
         filter: 0,
         data: { lessons: [], plans: [], exams: [], events: [], slots: [], noClass: [], sequence: { enabled: false, units: [] } },
         request: 0
@@ -322,6 +327,12 @@
         open: ['Sem plano', 'fa-plus']
     };
 
+    function reviewTag(plan) {
+        if (plan.review === 'aprovado') return '<span class="m-cal-review is-aprovado"><i class="fas fa-check-circle" aria-hidden="true"></i>Aprovado</span>';
+        if (plan.review === 'pendencia') return '<span class="m-cal-review is-pendencia"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i>Pendência</span>';
+        return '';
+    }
+
     function entryCard(entry, date) {
         const c = classOf(entry.dc) || {};
         const { plan, lesson, slot } = entry;
@@ -363,7 +374,8 @@
                         ${slot && slot.count > 1 ? `<small>${slot.count} aulas seguidas</small>` : ''}
                         <span class="m-cal-status"><i class="fas ${statuses[status][1]}" aria-hidden="true"></i>${statuses[status][0]}</span>
                     </div>
-                    ${plan ? `<p class="m-cal-entry-theme">${escapeHtml(plan.title)}</p>` : ''}
+                    ${plan ? `<p class="m-cal-entry-theme">${escapeHtml(plan.title)} ${reviewTag(plan)}</p>` : ''}
+                    ${plan && plan.review === 'pendencia' && plan.reviewNote ? `<p class="m-cal-review-note"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>Coordenação: ${escapeHtml(plan.reviewNote)} <small>(edite o plano para corrigir)</small></p>` : ''}
                     ${noClass ? `<p class="m-cal-entry-theme">${escapeHtml(noClass.reason)}</p>` : ''}
                     ${wait}${quick}
                     ${actions.length ? `<div class="m-plan-actions">${actions.join('')}</div>` : ''}

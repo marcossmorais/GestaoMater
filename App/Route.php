@@ -71,6 +71,41 @@ class Route extends Bootstrap
 			'action' => 'bulletin'
 		);
 
+		// Página do professor: planejamento com revisão (aprovar, pendência, editar) e chamada de atenção
+		$routes['adminObservabilityTeacher'] = array(
+			'route' => '/admin/observabilidade/professor',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'teacher'
+		);
+
+		$routes['adminPlanReview'] = array(
+			'route' => '/admin/observabilidade/professor/plano/revisar',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'review',
+			'method' => 'POST'
+		);
+
+		$routes['adminPlanApproveMany'] = array(
+			'route' => '/admin/observabilidade/professor/plano/aprovar-todos',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'approveMany',
+			'method' => 'POST'
+		);
+
+		$routes['adminPlanEdit'] = array(
+			'route' => '/admin/observabilidade/professor/plano/editar',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'edit',
+			'method' => 'POST'
+		);
+
+		$routes['adminTeacherNotify'] = array(
+			'route' => '/admin/observabilidade/professor/notificar',
+			'controller' => 'Admin\\AdminTeacherReviewController',
+			'action' => 'notify',
+			'method' => 'POST'
+		);
+
 		$routes['adminFaceBook'] = array(
 			'route' => '/admin/carometro',
 			'controller' => 'Admin\\AdminObservabilityController',
@@ -1151,6 +1186,13 @@ class Route extends Bootstrap
 			'controller' => 'TeacherPortal\\TeacherPlanningController',
 			'action' => 'noClassDelete',
 			'method' => 'POST'
+		);
+
+		// notificações do professor (sininho): revisão do planejamento e chamada de atenção da coordenação
+		$routes['teacherNotifications'] = array(
+			'route' => '/portal-docente/notificacoes',
+			'controller' => 'TeacherPortal\\TeacherPortalController',
+			'action' => 'notifications'
 		);
 
 		$routes['lessonSaveTeacherPortal'] = array(

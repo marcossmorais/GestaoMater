@@ -1885,3 +1885,48 @@ html body .m-cal-seq .btn.m-cal-seq-late:hover { color: #fff; background: #C93B4
 .m-cal-wait .btn { min-height: 44px; }
 .m-cal-entry.is-noclass { opacity: .85; }
 .m-cal-entry.is-noclass .m-cal-status { color: var(--m-muted); }
+
+/* ---------- Coordenação: revisão do planejamento do professor (etapa 3) */
+.m-review-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.m-review-head-actions .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-review-attention { margin-bottom: 16px; }
+.m-review-attention[hidden] { display: none; }
+.m-review-seq h6 { font-weight: 900; margin-bottom: 8px; }
+.m-review-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.m-review-week .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-review-day { margin: 18px 0 8px; font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--m-muted); }
+.m-review-plan { margin-bottom: 10px; border-left: 4px solid var(--m-border) !important; }
+.m-review-plan.is-aguardando { border-left-color: var(--m-primary) !important; }
+.m-review-plan.is-aprovado { border-left-color: #22B07D !important; }
+.m-review-plan.is-pendencia { border-left-color: #F2643D !important; }
+.m-review-plan.is-record { border-left-style: dashed !important; }
+.m-review-plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m-review-plan-head .m-pill { margin-left: auto; }
+.m-review-plan-title { margin: 6px 0 4px; font-size: 16px; font-weight: 800; }
+.m-review-plan-title small { font-weight: 700; color: var(--m-muted); }
+.m-review-note { margin: 4px 0; padding: 6px 10px; font-size: 14px; border-radius: 8px; background: color-mix(in srgb, #F2643D 12%, transparent); }
+.m-review-meta { margin: 0 0 4px; font-size: 12px; color: var(--m-muted); }
+.m-review-record { margin: 8px 0 0; font-size: 14px; color: var(--m-text); }
+.m-review-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-border); }
+.m-review-plan .m-plan-actions .btn { min-height: 44px; }
+.m-review-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.m-review-notes li { display: flex; gap: 10px; font-size: 14px; }
+.m-review-notes li > i { margin-top: 3px; color: var(--m-primary); }
+.m-review-notes small { color: var(--m-muted); }
+
+/* ---------- Notificações do professor (sininho) */
+.m-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.m-bell-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; color: #fff; background: #E5484D; border-radius: 9px; }
+.m-notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.m-notes-list .card.m-note { display: flex; flex-direction: row; gap: 12px; align-items: flex-start; }
+.m-note > i { margin-top: 4px; font-size: 18px; color: var(--m-primary); }
+.m-note.is-plano_aprovado > i { color: #22B07D; }
+.m-note.is-plano_pendencia > i, .m-note[class*="is-atraso"] > i { color: #F2643D; }
+.m-note.is-unread { border-left: 4px solid var(--m-primary) !important; }
+.m-note p { margin: 0 0 4px; }
+.m-note-meta { font-size: 12px; color: var(--m-muted); }
+.m-note .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-cal-review { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; }
+.m-cal-review.is-aprovado { color: #0D6B49; }
+.m-cal-review.is-pendencia { color: #B42328; }
+.m-cal-review-note { margin: 4px 0; padding: 6px 10px; font-size: 14px; border-radius: 8px; background: color-mix(in srgb, #F2643D 12%, transparent); }

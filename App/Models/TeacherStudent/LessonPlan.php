@@ -11,7 +11,7 @@ class LessonPlan extends Model
 {
 
     /**
-     * Grava o plano (novo ou existente) e as atividades previstas
+     * Grava o plano (novo ou existente) e as atividades previstas. Alterar o plano o devolve para "aguardando revisão".
      *
      * @param array $data id?, disciplineClassId, teacherId, date, title, lessons, bnccCode, bnccSkill,
      *                    objectives, development, resources, assessment, homework, activities[]
@@ -42,7 +42,8 @@ class LessonPlan extends Model
                 $stmt = $this->db->prepare(
                     "UPDATE plano_aula SET fk_id_turma_disciplina = :disciplineClass, data_aula = :date, titulo = :title, quantidade_aulas = :lessons,
                         habilidade_bncc_codigo = :bnccCode, habilidade_bncc = :bnccSkill, objetivos = :objectives, desenvolvimento = :development,
-                        recursos = :resources, avaliacao = :assessment, tarefa = :homework, atualizado_em = CURRENT_TIMESTAMP
+                        recursos = :resources, avaliacao = :assessment, tarefa = :homework, atualizado_em = CURRENT_TIMESTAMP,
+                        revisao = 'aguardando', revisao_nota = NULL, revisado_por = NULL, revisado_em = NULL
                      WHERE id_plano = :id"
                 );
                 $stmt->execute($params + [':id' => $id]);
@@ -124,6 +125,7 @@ class LessonPlan extends Model
                     TO_CHAR(data_aula, 'YYYY-MM-DD') AS date, titulo AS title, quantidade_aulas AS lessons,
                     habilidade_bncc_codigo AS bncc_code, habilidade_bncc AS bncc_skill, objetivos AS objectives,
                     desenvolvimento AS development, recursos AS resources, avaliacao AS assessment, tarefa AS homework,
+                    revisao AS review, revisao_nota AS review_note,
                     COALESCE((SELECT string_agg(tipo, ',' ORDER BY tipo) FROM plano_aula_atividade WHERE fk_id_plano = plano_aula.id_plano), '') AS activities
              FROM plano_aula
              WHERE fk_id_professor = :teacher AND fk_id_turma_disciplina IN ($ids) AND data_aula BETWEEN :from AND :to

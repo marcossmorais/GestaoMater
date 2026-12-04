@@ -115,6 +115,8 @@ class TeacherPlanningController extends Action
                     'assessment' => $p->assessment,
                     'homework' => $p->homework,
                     'activities' => $split($p->activities),
+                    'review' => $p->review,
+                    'reviewNote' => $p->review_note,
                 ];
             }, $Plan->between($teacherId, $ids, $from, $to)),
             'exams' => array_map(function ($e) {

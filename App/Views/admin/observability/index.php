@@ -244,6 +244,7 @@ $low = function ($grade) use ($passing) {
                             <span>Avaliações a criar: <b><?= htmlspecialchars((string) $t['missingExams']) ?></b></span>
                             <span>Aulas como substituto: <b><?= htmlspecialchars((string) $t['substitute']) ?></b></span>
                             <span>Aulas suas com troca: <b><?= htmlspecialchars((string) $t['exceptions']) ?></b></span>
+                            <a class="btn btn-primary btn-sm" href="/admin/observabilidade/professor?id=<?= (int) $t['id'] ?>"><i class="fas fa-clipboard-check mr-2"></i>Planejamento e revisão</a>
                             <button type="button" class="btn btn-light btn-sm" data-teacher-profile="<?= (int) $t['id'] ?>"><i class="fas fa-id-card mr-2"></i>Abrir perfil</button>
                             <a class="btn btn-light btn-sm" href="/admin/mural?professor=<?= (int) $t['id'] ?>"><i class="fas fa-envelope mr-2"></i>Mensagem direta</a>
                         </div>
