@@ -38,6 +38,10 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
    notas/boletins, notificações. Turmas › turma: professores e alunos (perfil igual ao do professor). Painel do professor
    com indicadores (não é índice): % de chamadas feitas, % de planejamento em dia, dias de atraso no planejamento e no
    registro, prazo médio para lançar notas.
+   - Feito: abas na página do professor (resumo, planejamento, registros, notas e boletins, notificações), Painel dos
+     professores na aba Por professor (ordenável), professores na página da turma. `App/Tools/TeacherIndicators.php`
+     (regra) e `App/Models/Admin/TeacherIndicators.php`; o tempo para lançar notas vem da auditoria (corrigir a nota muda
+     `data_postagem`). O titular do Fund. 1 conta a chamada diária uma vez por turma.
 5. **Registro de aula pré-preenchido** — após a chamada, cards compactos do plano do dia (disciplinas, BNCC, objetivos,
    atividades) travados; caneta libera edição. Professor escreve o resumo/observações. Editar no registro não altera o plano.
 6. **Área de avaliações** (unifica roteiro, dias de prova e notas) — professor envia roteiro, marca dias de avaliação e

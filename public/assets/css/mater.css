@@ -1930,3 +1930,26 @@ html body .m-cal-seq .btn.m-cal-seq-late:hover { color: #fff; background: #C93B4
 .m-cal-review.is-aprovado { color: #0D6B49; }
 .m-cal-review.is-pendencia { color: #B42328; }
 .m-cal-review-note { margin: 4px 0; padding: 6px 10px; font-size: 14px; border-radius: 8px; background: color-mix(in srgb, #F2643D 12%, transparent); }
+
+/* ---------- Indicadores do professor (etapa 4): cor por faixa, sem índice */
+.m-ind.is-ok { --ind: var(--m-success); }
+.m-ind.is-warn { --ind: #B7791F; }
+.m-ind.is-bad { --ind: var(--m-danger); }
+.card.m-kpi.m-ind[class*="is-"] { border-left: 4px solid var(--ind); }
+.m-kpi.m-ind[class*="is-"] .m-kpi-value { color: var(--ind); }
+.m-kpi.m-ind[class*="is-"] .m-kpi-icon { color: var(--ind); }
+html body .m-obs-table td.m-ind[class*="is-"] { color: var(--ind); font-weight: 700; }
+.m-ind-kpis .m-kpi-extra { display: block; font-size: 12px; color: var(--m-muted); font-weight: 500; margin-top: 2px; }
+.m-review-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.m-review-subnav .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.m-review-missing { border-left: 4px solid var(--m-danger) !important; }
+.m-review-missing ul { margin: 0; padding-left: 18px; }
+.m-review-missing li { margin-bottom: 4px; }
+.m-ind-table th button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; min-height: 32px; }
+.m-ind-table th button[aria-sort] i { margin-left: 4px; }
+.m-review-seq .m-obs-table td:first-child { min-width: 190px; }
+.m-ind-table td:first-child, .m-ind-table th:first-child { min-width: 200px; }
+.m-class-teachers { list-style: none; margin: 0; padding: 0; }
+.m-class-teachers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--m-border, rgba(0,0,0,.06)); min-height: 52px; }
+.m-class-teachers li:last-child { border-bottom: 0; }
+.m-class-teachers .btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

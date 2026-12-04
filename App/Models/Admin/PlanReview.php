@@ -141,6 +141,58 @@ class PlanReview extends Model
 
 
     /**
+     * Todos os registros do período (aulas da disciplina e diário do dia do titular), com o plano de origem
+     *
+     * @param int[] $disciplineClassIds
+     * @param int[] $homeroomClassIds
+     */
+    public function lessonRecords(array $disciplineClassIds, array $homeroomClassIds, $from, $to)
+    {
+        $rows = [];
+
+        if ($disciplineClassIds) {
+            $ids = implode(',', array_map('intval', $disciplineClassIds));
+            $stmt = $this->db->prepare(
+                "SELECT TO_CHAR(aula.data_aula, 'YYYY-MM-DD') AS date, " . self::LABEL . " AS class_label, disciplina.nome_disciplina AS discipline,
+                        aula.observacao AS text, aula.habilidade_bncc_codigo AS bncc, aula.motivo_troca AS swap,
+                        (SELECT p.titulo FROM plano_aula p WHERE p.fk_id_aula = aula.id_aula ORDER BY p.id_plano LIMIT 1) AS plan_title,
+                        TO_CHAR(aula.criado_em, 'DD/MM HH24:MI') AS created_at
+                 FROM aula
+                 INNER JOIN turma_disciplina td ON (aula.fk_id_turma_disciplina = td.id_turma_disciplina)
+                 INNER JOIN turma ON (td.fk_id_turma = turma.id_turma)
+                 INNER JOIN disciplina ON (td.fk_id_disciplina = disciplina.id_disciplina)
+                 INNER JOIN serie ON (turma.fk_id_serie = serie.id_serie)
+                 INNER JOIN cedula_turma ON (turma.fk_id_cedula = cedula_turma.id_cedula_turma)
+                 WHERE aula.fk_id_turma_disciplina IN ($ids) AND aula.data_aula BETWEEN :from AND :to
+                 ORDER BY aula.data_aula, serie.sigla, cedula_turma.cedula"
+            );
+            $stmt->execute([':from' => $from, ':to' => $to]);
+            $rows = $stmt->fetchAll(\PDO::FETCH_OBJ);
+        }
+
+        if ($homeroomClassIds) {
+            $ids = implode(',', array_map('intval', $homeroomClassIds));
+            $stmt = $this->db->prepare(
+                "SELECT TO_CHAR(dd.data_aula, 'YYYY-MM-DD') AS date, " . self::LABEL . " AS class_label, 'Diário do dia' AS discipline,
+                        dd.texto AS text, array_to_string(dd.habilidades_bncc, ', ') AS bncc, NULL AS swap, NULL AS plan_title,
+                        TO_CHAR(dd.criado_em, 'DD/MM HH24:MI') AS created_at
+                 FROM diario_dia dd
+                 INNER JOIN turma ON (dd.fk_id_turma = turma.id_turma)
+                 INNER JOIN serie ON (turma.fk_id_serie = serie.id_serie)
+                 INNER JOIN cedula_turma ON (turma.fk_id_cedula = cedula_turma.id_cedula_turma)
+                 WHERE dd.fk_id_turma IN ($ids) AND dd.data_aula BETWEEN :from AND :to"
+            );
+            $stmt->execute([':from' => $from, ':to' => $to]);
+            $rows = array_merge($rows, $stmt->fetchAll(\PDO::FETCH_OBJ));
+        }
+
+        usort($rows, function ($a, $b) { return strcmp($a->date, $b->date) ?: strcmp($a->class_label, $b->class_label); });
+
+        return $rows;
+    }
+
+
+    /**
      * Totais de revisão do professor (no ano letivo ativo)
      */
     public function counts($teacherId)

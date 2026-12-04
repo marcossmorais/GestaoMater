@@ -16,6 +16,16 @@ $tabUrl = function ($tab) use ($query, $class) {
 $stageShort = \App\Models\Admin\Observability::STAGES[$class['stage']]['short'] ?? '';
 
 $tds = array_values($summary['disciplineClasses']);
+// professores da turma (o titular do Fund. 1 primeiro)
+$classTeachers = [];
+foreach ($tds as $t) {
+    $id = $t['teacherId'];
+    if (!isset($classTeachers[$id])) $classTeachers[$id] = ['id' => $id, 'name' => $t['teacher'], 'homeroom' => false, 'disciplines' => []];
+    $classTeachers[$id]['disciplines'][] = $t['discipline'];
+    if (!empty($t['homeroom'])) $classTeachers[$id]['homeroom'] = true;
+}
+uasort($classTeachers, function ($a, $b) { return [$b['homeroom'], $a['name']] <=> [$a['homeroom'], $b['name']]; });
+
 $low = function ($grade) use ($passing) {
     return $grade !== null && $grade < $passing - 0.0001 ? 'is-low' : '';
 };
@@ -67,6 +77,20 @@ $low = function ($grade) use ($passing) {
                 <?php require __DIR__ . '/components/roster.php' ?>
 
             <?php } else { ?>
+
+            <div class="card m-panel">
+                <div class="m-panel-head"><h6>Professores</h6><small class="m-obs-note">Toque no nome para ver planejamento, registros, notas e indicadores</small></div>
+                <ul class="m-class-teachers">
+                    <?php foreach ($classTeachers as $ct) { ?>
+                        <li>
+                            <a class="m-obs-link" href="/admin/observabilidade/professor?id=<?= (int) $ct['id'] ?>"><?= htmlspecialchars($ct['name']) ?></a>
+                            <?php if ($ct['homeroom']) { ?><span class="m-pill m-pill-info">Titular</span><?php } ?>
+                            <small class="m-obs-note"><?= htmlspecialchars(implode(', ', $ct['disciplines'])) ?></small>
+                            <a class="btn btn-light btn-sm ml-auto" href="/admin/mural?professor=<?= (int) $ct['id'] ?>" aria-label="Mensagem direta para <?= htmlspecialchars($ct['name']) ?>"><i class="fas fa-envelope"></i></a>
+                        </li>
+                    <?php } ?>
+                </ul>
+            </div>
 
             <div class="card m-panel">
                 <div class="m-panel-head"><h6>Disciplinas</h6></div>

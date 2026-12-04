@@ -17,6 +17,7 @@ class AdminTeacherReviewController extends Action
 {
 
     const VIEWS = ['semana', 'aguardando', 'pendencia'];
+    const TABS = ['resumo', 'planejamento', 'registros', 'notas', 'notificacoes'];
 
 
     private function json($data, $code = 200)
@@ -76,6 +77,7 @@ class AdminTeacherReviewController extends Action
             return;
         }
 
+        $tab = in_array($_GET['aba'] ?? '', self::TABS, true) ? $_GET['aba'] : 'resumo';
         $view = in_array($_GET['ver'] ?? '', self::VIEWS, true) ? $_GET['ver'] : 'semana';
         $base = self::validDate($_GET['semana'] ?? '') ? $_GET['semana'] : date('Y-m-d');
         $monday = date('Y-m-d', strtotime($base . ' -' . ((int) date('N', strtotime($base)) - 1) . ' days'));
@@ -84,31 +86,36 @@ class AdminTeacherReviewController extends Action
         $assignments = $Review->assignments($teacher->id);
         $dcs = array_map(function ($a) { return (int) $a->dc; }, $assignments);
 
-        // sequência de cada turma (titular do Fund. 1: o dia da turma)
-        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
-        $units = [];
+        // indicadores e sequência de cada turma (titular do Fund. 1: o dia da turma)
+        $indicators = Container::getModel('Admin\\TeacherIndicators')->forTeachers([$teacher->id])[$teacher->id] ?? null;
+        $units = $indicators ? $indicators['units'] : [];
         $homeroomClasses = [];
-        foreach ($assignments as $a) {
-            $unit = $Sequence->unitFor($a->dc);
-            if (!$unit) continue;
-            $key = $unit->homeroom ? 'turma-' . $unit->class_id : 'td-' . $a->dc;
-            if ($unit->homeroom) $homeroomClasses[$unit->class_id] = $unit->class_id;
-            if (isset($units[$key])) continue;
-            $units[$key] = ['label' => $a->class_label . ' · ' . ($unit->homeroom ? 'dia da turma' : $a->discipline)] + $Sequence->status($unit, date('Y-m-d'));
-        }
+        foreach ($units as $u) if ($u['homeroom']) $homeroomClasses[] = $u['classId'];
 
         $this->view->teacher = $teacher;
+        $this->view->tab = $tab;
         $this->view->view = $view;
         $this->view->monday = $monday;
         $this->view->sunday = $sunday;
         $this->view->assignments = $assignments;
-        $this->view->units = array_values($units);
-        $this->view->sequenceEnabled = $Sequence->enabled();
+        $this->view->units = $units;
+        $this->view->indicators = $indicators;
+        $this->view->sequenceEnabled = Container::getModel('TeacherStudent\\PlanSequence')->enabled();
         $this->view->counts = $Review->counts($teacher->id);
-        $this->view->plans = $view === 'semana' ? $Review->plans($teacher->id, $monday, $sunday) : $Review->plans($teacher->id, null, null, $view);
-        $this->view->records = $view === 'semana' ? $Review->records($dcs, array_values($homeroomClasses), $monday, $sunday) : [];
-        $this->view->notifications = Container::getModel('Teacher\\Notification')->recent($teacher->id, 10);
+        $this->view->plans = [];
+        $this->view->records = [];
+        $this->view->lessons = [];
+        $this->view->notifications = [];
         $this->view->activities = Lesson::ACTIVITIES;
+
+        if ($tab === 'planejamento') {
+            $this->view->plans = $view === 'semana' ? $Review->plans($teacher->id, $monday, $sunday) : $Review->plans($teacher->id, null, null, $view);
+            $this->view->records = $view === 'semana' ? $Review->records($dcs, $homeroomClasses, $monday, $sunday) : [];
+        } elseif ($tab === 'registros') {
+            $this->view->lessons = $Review->lessonRecords($dcs, $homeroomClasses, $monday, $sunday);
+        } elseif ($tab === 'notificacoes') {
+            $this->view->notifications = Container::getModel('Teacher\\Notification')->recent($teacher->id, 100);
+        }
 
         $this->render('observability/teacher', 'AdminLayout');
     }

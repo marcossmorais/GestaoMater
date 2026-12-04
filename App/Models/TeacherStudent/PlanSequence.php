@@ -109,13 +109,17 @@ class PlanSequence extends Model
         $Calendar = Container::getModel('GeneralManagement\\SchoolCalendar');
         $days = SchoolDays::classify($Calendar->between($term->start, $term->finish, (int) $classId), [[$term->start, $term->finish]], $term->start, $term->finish, (int) $classId);
 
+        $weekdays = array_map('intval', $weekdays);
+
         return (object) [
             'class_id' => (int) $classId,
             'dcs' => $dcs,
             'homeroom' => (bool) $homeroom,
             'start' => $start,
             'finish' => $term->finish,
-            'required' => Rule::requiredDays($days, array_map('intval', $weekdays), $start, $term->finish),
+            'required' => Rule::requiredDays($days, $weekdays, $start, $term->finish),
+            // dias com aula desde o início do ano (ou da atribuição), sem a data da trava: base das chamadas
+            'classDays' => Rule::requiredDays($days, $weekdays, max(array_filter([$term->start, $assigned])), $term->finish),
         ];
     }
 

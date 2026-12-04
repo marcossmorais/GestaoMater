@@ -152,6 +152,7 @@ class Observability extends Model
             "SELECT turma_disciplina.id_turma_disciplina AS id, turma.id_turma AS class_id, $label AS class_label,
                     disciplina.id_disciplina AS discipline_id, disciplina.nome_disciplina AS discipline,
                     professor.id_professor AS teacher_id, professor.nome_professor AS teacher,
+                    (curso.etapa = 'iniciais' AND turma.fk_id_professor_titular = professor.id_professor) AS homeroom,
                     avaliacoes_exigidas(turma_disciplina.id_turma_disciplina) AS required
              FROM turma_disciplina
              INNER JOIN turma ON (turma_disciplina.fk_id_turma = turma.id_turma)
@@ -346,6 +347,7 @@ class Observability extends Model
                 'id' => (int) $td->id, 'classId' => (int) $td->class_id, 'classLabel' => $td->class_label,
                 'disciplineId' => (int) $td->discipline_id, 'discipline' => $td->discipline,
                 'teacherId' => (int) $td->teacher_id, 'teacher' => $td->teacher, 'required' => isset($td->required) ? (int) $td->required : $rule['perBimester'],
+                'homeroom' => !empty($td->homeroom),
                 'lessons' => 0, 'calls' => 0, 'lastCall' => null, 'lastCallDate' => null, 'expected' => 0,
                 'diary' => 0, 'exceptions' => 0, 'exams' => 0, 'pendingGrades' => 0,
                 'gradeSum' => 0, 'gradeCount' => 0, 'below' => 0, 'students' => 0,
@@ -475,15 +477,23 @@ class Observability extends Model
         }
         unset($s);
 
+        $dailyExpected = [];
+        foreach ($data['dailyExpected'] ?? [] as $r) $dailyExpected[(int) $r->class_id] = (int) $r->expected;
+
+        // titular do Fund. 1: a chamada é a diária da turma (dias), não por aula de cada disciplina
+        foreach ($tds as &$t) {
+            if (!$t['homeroom']) continue;
+            $t['expected'] = $dailyExpected[$t['classId']] ?? 0;
+            $t['lessons'] = min($dailyDays[$t['classId']] ?? 0, $t['expected']);
+        }
+        unset($t);
+
         foreach ($tds as &$t) {
             $t['average'] = $t['gradeCount'] ? round($t['gradeSum'] / $t['gradeCount'], 2) : null;
             $t['belowShare'] = $t['gradeCount'] ? round(100 * $t['below'] / $t['gradeCount']) : null;
             $t['callShare'] = $t['expected'] > 0 ? min(100, round(100 * $t['lessons'] / $t['expected'])) : null;
         }
         unset($t);
-
-        $dailyExpected = [];
-        foreach ($data['dailyExpected'] ?? [] as $r) $dailyExpected[(int) $r->class_id] = (int) $r->expected;
 
         $classes = $this->byClass($data['classes'], $tds, $students, $dailyDays, $dailyExpected);
 
@@ -675,14 +685,17 @@ class Observability extends Model
                 $rows[$id] = ['id' => $id, 'name' => $t['teacher'], 'classes' => [], 'disciplines' => [], 'assignments' => [],
                               'lessons' => 0, 'expected' => 0, 'calls' => 0, 'diary' => 0, 'exceptions' => 0,
                               'pendingGrades' => 0, 'missingExams' => 0, 'lastCall' => null, 'lastCallDate' => null,
-                              'substitute' => $given[$id] ?? 0];
+                              'substitute' => $given[$id] ?? 0, 'homeroomClasses' => []];
             }
             $r = &$rows[$id];
             $r['classes'][$t['classId']] = $t['classLabel'];
             $r['disciplines'][$t['disciplineId']] = $t['discipline'];
             $r['assignments'][] = $t;
-            $r['lessons'] += min($t['lessons'], $t['expected'] ?: $t['lessons']);
-            $r['expected'] += $t['expected'];
+            if (!$t['homeroom'] || !isset($r['homeroomClasses'][$t['classId']])) {
+                $r['lessons'] += min($t['lessons'], $t['expected'] ?: $t['lessons']);
+                $r['expected'] += $t['expected'];
+                if ($t['homeroom']) $r['homeroomClasses'][$t['classId']] = true;
+            }
             $r['calls'] += $t['calls'];
             $r['diary'] += $t['diary'];
             $r['exceptions'] += $t['exceptions'];
