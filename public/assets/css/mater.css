@@ -2021,3 +2021,8 @@ html body .m-obs-table td.m-ind[class*="is-"] { color: var(--ind); font-weight: 
 }
 .m-asm-tabs { margin: 0 0 12px; }
 .m-asm-tabs .btn { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- Mural: o mesmo aviso em várias turmas do professor (etapa 7) */
+.m-bd-also-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.m-bd-also-head .btn-link { min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
+.m-bd-also { display: flex; flex-wrap: wrap; gap: 8px; }

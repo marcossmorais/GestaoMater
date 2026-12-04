@@ -66,4 +66,8 @@ o que está aqui (nenhuma rota `'role' => 'principal'`).
      `notificacao.fk_id_avaliacao`, índice da auditoria por avaliação. No portal docente, Notas e Roteiro viraram as abas
      da área **Avaliações**.
 7. **Mural** — professor seleciona várias turmas, só as dele (o servidor já recusa turma que não é dele).
+   - Feito: no aviso, "Publicar também em" lista as outras turmas/disciplinas do professor (só as dele, sem a turma
+     aberta) e "Marcar todas". `POST /portal-docente/mural/publicar` aceita `alsoTo`: confere cada uma no servidor
+     (turma de outro professor = 403 + `NEGADO`, nada publicado) e grava um aviso por turma numa transação; se uma turma já
+     tem 3 fixados, nada é publicado e a mensagem diz qual.
 8. **Frases prontas** no registro (depois): pesquisar abordagem; sugestões ao digitar, filtradas pelas disciplinas do dia.

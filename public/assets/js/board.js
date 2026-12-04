@@ -17,6 +17,7 @@
         'sem-permissao': 'Você não tem permissão para isso nesta turma.',
         'texto-invalido': 'Escreva o aviso (até 2000 caracteres).',
         'limite-fixados': 'A turma já tem 3 avisos fixados. Desafixe um antes.',
+        'turmas-demais': 'Escolha no máximo 30 turmas.',
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.'
     };
 
@@ -42,7 +43,7 @@
             body: JSON.stringify(body)
         } : { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || 'erro');
+        if (!response.ok) throw Object.assign(new Error(data.error || 'erro'), { disciplineClass: data.disciplineClass });
         return data;
     }
 
@@ -65,6 +66,7 @@
         const select = $('[data-bd-discipline]');
         select.innerHTML = disciplines.map((c) => `<option value="${c.id}"${c.own ? ' selected' : ''}>${escapeHtml(c.discipline)}</option>`).join('');
         $('[data-bd-discipline-field]').hidden = disciplines.length < 2;
+        renderAlso();
 
         resetForm();
         postsBox.innerHTML = '<div class="m-empty">Carregando…</div>';
@@ -94,7 +96,47 @@
     function resetForm() {
         form.reset();
         selectType('aviso');
+        alsoBox.querySelectorAll('[data-dc]').forEach((b) => chip(b, false));
+        updateSubmit();
     }
+
+    // ---------- outras turmas do professor (só as que ele edita)
+    const alsoBox = $('[data-bd-also]');
+    const labelOf = (c) => `${c.label} · ${c.discipline}`;
+
+    function chip(button, active) {
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+        button.querySelector('i').className = `fas ${active ? 'fa-check-square' : 'fa-square'}`;
+    }
+
+    function renderAlso() {
+        const others = config.classes.filter((c) => c.own && c.classId !== state.classId);
+        $('[data-bd-also-field]').hidden = !others.length;
+        $('[data-bd-also-all]').hidden = others.length < 2;
+        alsoBox.innerHTML = others.map((c) => `<button type="button" class="m-att-subject" data-dc="${c.id}" aria-pressed="false"><i class="fas fa-square"></i>${escapeHtml(labelOf(c))}</button>`).join('');
+    }
+
+    const alsoSelected = () => Array.from(alsoBox.querySelectorAll('[data-dc][aria-pressed="true"]')).map((b) => parseInt(b.dataset.dc, 10));
+
+    function updateSubmit() {
+        const n = alsoSelected().length;
+        $('[data-bd-submit]').innerHTML = `<i class="fas fa-paper-plane mr-2"></i>${n ? `Publicar em ${n + 1} turmas` : 'Publicar'}`;
+    }
+
+    alsoBox.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-dc]');
+        if (!button) return;
+        chip(button, button.getAttribute('aria-pressed') !== 'true');
+        updateSubmit();
+    });
+
+    $('[data-bd-also-all]').addEventListener('click', () => {
+        const buttons = Array.from(alsoBox.querySelectorAll('[data-dc]'));
+        const all = buttons.every((b) => b.getAttribute('aria-pressed') === 'true');
+        buttons.forEach((b) => chip(b, !all));
+        updateSubmit();
+    });
 
     $('[data-board-types]').addEventListener('click', (event) => {
         const button = event.target.closest('[data-type]');
@@ -181,17 +223,21 @@
         state.busy = true;
         $('[data-bd-submit]').disabled = true;
         try {
+            const alsoTo = alsoSelected();
             await api('/portal-docente/mural/publicar', {
                 disciplineClass: parseInt(data.get('disciplineClass'), 10),
+                alsoTo,
                 text,
                 type: state.type,
                 pinned: data.get('pinned') === 'on'
             });
             resetForm();
-            toast('Aviso publicado');
+            toast(alsoTo.length ? `Aviso publicado em ${alsoTo.length + 1} turmas` : 'Aviso publicado');
             await load();
         } catch (e) {
-            toast(errors[e.message] || 'Não foi possível publicar.', 'error');
+            const where = e.disciplineClass && config.classes.find((c) => c.id === e.disciplineClass);
+            const message = errors[e.message] || 'Não foi possível publicar.';
+            toast(e.message === 'limite-fixados' && where ? `${labelOf(where)}: ${message} Nada foi publicado.` : message, 'error');
         } finally {
             state.busy = false;
             $('[data-bd-submit]').disabled = false;

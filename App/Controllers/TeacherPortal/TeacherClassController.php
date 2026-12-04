@@ -137,6 +137,10 @@ class TeacherClassController extends Action
     }
 
 
+    /**
+     * Publica o aviso na turma/disciplina e, com "alsoTo", nas outras turmas do professor (etapa 7): um aviso por
+     * turma/disciplina, todos ou nenhum. Cada uma precisa ser editável por ele; turma de outro professor = 403 + auditoria.
+     */
     public function boardPost()
     {
         if (($input = $this->input()) === null) return;
@@ -145,19 +149,34 @@ class TeacherClassController extends Action
         $text = trim((string) ($input['text'] ?? ''));
         $pinned = !empty($input['pinned']);
         $type = (string) ($input['type'] ?? 'aviso');
+        $targets = array_values(array_unique(array_merge([$disciplineClassId], array_map('intval', array_filter((array) ($input['alsoTo'] ?? []), 'is_numeric')))));
 
-        if (!$this->canEdit($disciplineClassId)) return $this->deny('aviso_turma', $disciplineClassId);
+        if (count($targets) > 30) return $this->json(['error' => 'turmas-demais'], 422);
+        foreach ($targets as $dc) {
+            if (!$this->canEdit($dc)) return $this->deny('aviso_turma', $dc);
+        }
         if ($text === '' || mb_strlen($text) > 2000) return $this->json(['error' => 'texto-invalido'], 422);
         if (!isset(\App\Models\TeacherStudent\ClassBoard::TYPES[$type])) return $this->json(['error' => 'tipo-invalido'], 422);
 
+        $Board = Container::getModel('TeacherStudent\\ClassBoard');
+        $db = \App\Connection::getDb();
+        $ids = [];
+        $current = null;
+
         try {
-            $id = Container::getModel('TeacherStudent\\ClassBoard')->post($disciplineClassId, $this->teacherId(), $text, $pinned, $type);
+            $db->beginTransaction();
+            foreach ($targets as $dc) {
+                $current = $dc;
+                $ids[] = $Board->post($dc, $this->teacherId(), $text, $pinned, $type);
+            }
+            $db->commit();
         } catch (\PDOException $e) {
-            if (strpos($e->getMessage(), 'limite-fixados') !== false) return $this->json(['error' => 'limite-fixados'], 422);
+            if ($db->inTransaction()) $db->rollBack();
+            if (strpos($e->getMessage(), 'limite-fixados') !== false) return $this->json(['error' => 'limite-fixados', 'disciplineClass' => $current], 422);
             throw $e;
         }
 
-        $this->json(['id' => $id]);
+        $this->json(['id' => $ids[0], 'ids' => $ids]);
     }
 
 
