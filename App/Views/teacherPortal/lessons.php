@@ -56,7 +56,7 @@ require __DIR__ . '/components/classCards.php';
                         <li><b>3</b>Depois da aula, registre o que foi feito</li>
                     </ol>
 
-                    <div class="card m-panel m-cal" data-cal>
+                    <div class="card m-panel m-cal m-plan-cal" data-cal>
                         <div class="m-cal-head">
                             <div class="m-cal-nav">
                                 <button type="button" class="m-icon-btn" data-cal-move="-1" aria-label="Anterior"><i class="fas fa-chevron-left"></i></button>

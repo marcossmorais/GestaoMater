@@ -10,6 +10,7 @@ namespace App\Tools;
  * - Nota do bimestre = média aritmética das avaliações.
  * - Bimestre abaixo de 7 tem recuperação; vale a maior nota entre o bimestre e a recuperação.
  * - Média do ano = soma dos 4 bimestres ÷ 4; precisa de 7 (equivale a somar 28). Frequência não entra na conta.
+ * - Ano abaixo de 7 tem recuperação final; vale a maior nota entre a média do ano e a recuperação final.
  */
 class GradeSimulator
 {
@@ -37,6 +38,7 @@ class GradeSimulator
 
         return [
             'average' => $average === null ? null : round((float) $average, 2),
+            'recovery' => $taken ? round((float) $recovery, 2) : null,
             'grade' => $recovered ? round((float) $recovery, 2) : ($average === null ? null : round((float) $average, 2)),
             'closed' => $closed,
             'recoveryTaken' => $taken,
@@ -92,5 +94,36 @@ class GradeSimulator
         $needed = ceil(round($remaining / $missing, 4) * 10) / 10;
 
         return ['status' => $needed > $maxPerUnit ? 'impossivel' : 'possivel', 'needed' => $needed] + $base;
+    }
+
+
+    /**
+     * Recuperação final da disciplina (depois dos 4 bimestres)
+     *
+     * @param float|null $average  média do ano (soma dos bimestres ÷ total) ou null se algum bimestre ainda não fechou
+     * @param float|null $recovery nota da recuperação final (0 a 10) ou null
+     * @param float      $passing  média do ano (regra: 7)
+     *
+     * @return array eligible: fechou o ano abaixo da média (faz a recuperação final) · taken: tem nota lançada ·
+     *               recovery: a nota (só se eligible) · grade: média final que vale · recovered: a recuperação foi maior ·
+     *               needs: abaixo da média e sem nota lançada · passed: média final ≥ passing (null enquanto aberto)
+     */
+    public static function finalRecovery($average, $recovery, $passing)
+    {
+
+        $eligible = $average !== null && (float) $average < $passing - 0.0001;
+        $taken = $eligible && $recovery !== null;
+        $recovered = $taken && (float) $recovery > (float) $average;
+        $grade = $average === null ? null : round($recovered ? (float) $recovery : (float) $average, 2);
+
+        return [
+            'eligible' => $eligible,
+            'taken' => $taken,
+            'recovery' => $taken ? round((float) $recovery, 2) : null,
+            'grade' => $grade,
+            'recovered' => $recovered,
+            'needs' => $eligible && !$taken,
+            'passed' => $grade === null || ($eligible && !$taken) ? null : $grade >= $passing - 0.0001,
+        ];
     }
 }

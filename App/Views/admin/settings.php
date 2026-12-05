@@ -1,72 +1,33 @@
-<?php 
+<?php
 require __DIR__ . '../../../config/variables.php';
+
+// Perfil do administrador (e configurações da escola, para o Administrador) no mesmo padrão do perfil do aluno/docente.
+// Os campos mantêm os nomes do formulário antigo: salvar continua em /admin/configuracoes/perfil/atualizar e /admin/configuracoes/atualizar.
+$me = $this->view->data[0];
+$photoDir = "$app_url/assets/img/adminProfilePhotos/";
+$photo = $me->profile_photo ? $photoDir . $me->profile_photo : $photoDir . 'foto-vazia.jpg';
+$full = $this->view->modalType == 'data-and-config';
+$canConfig = $full && $_SESSION['Admin']['hierarchyFunction'] == 1;
+$h = function ($v) { return htmlspecialchars((string) $v); };
+// <option> atual primeiro e as demais sem repetir
+$options = function ($currentValue, $currentText, $list) use ($h) {
+    $html = '<option value="' . $h($currentValue) . '">' . $h($currentText) . '</option>';
+    foreach ($list as $o) if ($o->option_value != $currentValue) $html .= '<option value="' . $h($o->option_value) . '">' . $h($o->option_text) . '</option>';
+    return $html;
+};
 ?>
 
-<div class="row mb-4 d-flex justify-content-center" id="main-accordion-settings">
+<div class="m-profile m-profile-admin" id="adminProfile">
 
-    <div class="col-lg-3 col-12 col-sm-4">
-
-        <div class="col-lg-12 modal-sidebar">
-
-            <div class="row p-3">
-
-                <div class="col-lg-12">
-
-                    <div class="row">
-
-                        <?php $photoDir =  "$app_url/assets/img/adminProfilePhotos/" ?>
-
-                        <img class="mx-auto" src='<?= $this->view->data[0]->profile_photo == null ? $photoDir . "foto-vazia.jpg" : $photoDir . $this->view->data[0]->profile_photo ?>' onerror='this.src="<?= $photoDir . "foto-vazia.jpg" ?>" ' data-toggle="modal" <?= $this->view->modalType != 'data-and-config' ? 'data-target="#profilePhotoModal"' : '' ?>>
-
-                        <div class="col-lg-10 mx-auto main-sheet">
-                            <div class="row p-3">
-                                <span class="col-lg-12"><?= htmlspecialchars((string) $this->view->data[0]->name) ?></span>
-                                <span class="col-lg-12"><?= htmlspecialchars((string) $this->view->data[0]->hierarchy_function) ?></span>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <div class="row">
-
-                        <div class="col-lg-12 container-list-group p-0">
-
-                            <nav>
-
-                                <ul>
-
-                                    <a class="collapse" href="#" data-toggle="collapse" aria-expanded="true" data-target="#accordion-data-admin">
-                                        <span class="box-icon"><i class="fas fa-user"></i></span> Dados gerais</a>
-
-
-                                    <?php if ($this->view->modalType == 'data-and-config' && $_SESSION['Admin']['hierarchyFunction'] == 1) {
-
-                                    ?>
-
-                                        <a class="collapse show" href="#" data-toggle="collapse" aria-expanded="false" data-target="#accordion-settings">
-                                            <span class="box-icon"><i class="fas fa-cogs"></i></span> Configurações</a>
-
-
-                                    <?php } ?>
-
-                                    <?php if ($this->view->modalType == 'data-and-config') { ?>
-
-                                        
-                                        <a class="collapse" href="#" data-toggle="collapse" aria-expanded="false" data-target="#accordion-interface-admin">
-                                            <span class="box-icon"><i class="fas fa-magic"></i></span> Interface</a>
-
-                                    <?php } ?>
-
-                                </ul>
-
-                            </nav>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
+    <aside class="m-profile-side">
+        <img class="m-profile-photo" src="<?= $h($photo) ?>" alt="" onerror="this.src='<?= $photoDir ?>foto-vazia.jpg'" <?= $full ? '' : 'data-toggle="modal" data-target="#profilePhotoModal" style="cursor: pointer" title="Trocar foto"' ?>>
+        <h5><?= $h($me->name) ?></h5>
+        <span class="m-sticker"><i class="fas fa-shield-alt"></i><?= $h($me->hierarchy_function) ?></span>
+        <nav class="m-profile-nav" aria-label="Seções do perfil">
+            <button type="button" class="is-active" data-profile-tab="dados"><i class="fas fa-user"></i>Dados gerais</button>
+            <?php if ($canConfig) { ?><button type="button" data-profile-tab="config"><i class="fas fa-cogs"></i>Configurações</button><?php } ?>
+            <?php if ($full) { ?><button type="button" data-profile-tab="interface"><i class="fas fa-magic"></i>Interface</button><?php } ?>
+        </nav>
 
         <div class="modal fade" id="profilePhotoModal" tabindex="-1" aria-labelledby="profilePhotoModal" aria-hidden="true">
             <div class="modal-dialog">
@@ -112,388 +73,123 @@ require __DIR__ . '../../../config/variables.php';
 
 
                 </div>
-            </div>
-        </div>
+    </aside>
+
+    <div class="m-profile-main">
+
+        <form id="adminDate<?= $h($me->id) ?>" data-profile-panel="dados" novalidate>
+
+            <input type="hidden" value="<?= $h($me->id) ?>" name="adminId">
+            <input type="hidden" value="<?= $h($me->telephone_id) ?>" name="telephoneId">
+            <input type="hidden" value="<?= $h($me->address_id) ?>" name="addressId">
+
+            <section class="m-profile-card">
+                <header>
+                    <h6><i class="fas fa-id-card"></i>Dados pessoais</h6>
+                    <div class="m-profile-tools">
+                        <button type="button" class="btn btn-light edit-data-icon" idElement="#adminDate<?= $h($me->id) ?>" formGroup="containerSettingsModal"><i class="fas fa-pen mr-2" aria-hidden="true"></i>Editar</button>
+                        <button type="button" class="btn btn-primary update-data-icon" idElement="#adminDate<?= $h($me->id) ?>" routeUpdate="/admin/configuracoes/perfil/atualizar" toastData="Dados atualizados" routeData="#adminDate<?= $h($me->id) ?>" container="containerSettingsModal" routeList="/admin/configuracoes"><i class="fas fa-check mr-2" aria-hidden="true"></i>Salvar</button>
+                    </div>
+                </header>
+                <div class="m-form-grid">
+                    <label class="m-att-field m-span-2"><span class="m-att-label">Nome</span><input type="text" id="name" name="name" disabled class="form-control" value="<?= $h($me->name) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">CPF</span><input type="text" id="cpf" name="cpf" disabled class="form-control" value="<?= $h($me->cpf) ?>" inputmode="numeric"></label>
+                    <label class="m-att-field"><span class="m-att-label">Sexo</span><select id="sex" name="sex" disabled class="form-control custom-select"><?= $options($me->sex_id, $me->sex, $this->view->availableSex) ?></select></label>
+                    <label class="m-att-field"><span class="m-att-label">Nascimento</span><input type="date" id="birthDate" name="birthDate" disabled class="form-control" value="<?= $h($me->birth_date) ?>" max="2006-01-31" min="1940-01-31"></label>
+                    <label class="m-att-field"><span class="m-att-label">Nacionalidade</span><input type="text" id="nationality" name="nationality" disabled class="form-control" value="<?= $h($me->nationality) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">Naturalidade</span><input type="text" id="naturalness" name="naturalness" disabled class="form-control" value="<?= $h($me->naturalness) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">Pessoa com deficiência</span><select id="pcd" name="pcd" disabled class="form-control custom-select"><?= $options($me->pcd_id, $me->pcd, $this->view->pcd) ?></select></label>
+                    <label class="m-att-field"><span class="m-att-label">Tipo sanguíneo</span><select id="bloodType" name="bloodType" disabled class="form-control custom-select"><?= $options($me->blood_type_id, $me->blood_type, $this->view->bloodType) ?></select></label>
+                </div>
+            </section>
+
+            <section class="m-profile-card">
+                <header><h6><i class="fas fa-key"></i>Acesso ao sistema</h6></header>
+                <div class="m-form-grid">
+                    <label class="m-att-field"><span class="m-att-label">Código de acesso ao portal</span>
+                        <span class="m-code-input">
+                            <input id="accessCode" name="accessCode" type="password" disabled class="form-control" value="<?= $h($me->access_code) ?>" maxlength="30" autocomplete="off">
+                            <button type="button" class="m-icon-btn" data-reveal aria-label="Mostrar código"><i class="fas fa-eye"></i></button>
+                        </span>
+                    </label>
+                    <label class="m-att-field"><span class="m-att-label">Hierarquia no sistema</span><select id="hierarchyFunction" name="hierarchyFunction" disabled class="form-control custom-select"><?= $options($me->hierarchy_function_id, $me->hierarchy_function, $this->view->adminCurrentHierarchy == 1 ? $this->view->listHierarchyFunction : []) ?></select></label>
+                    <label class="m-att-field"><span class="m-att-label">Situação da conta</span><select id="accountState" name="accountState" disabled class="form-control custom-select"><?= $options($me->account_state_id, $me->account_state, $this->view->accountStates) ?></select></label>
+                </div>
+            </section>
+
+            <section class="m-profile-card">
+                <header><h6><i class="fas fa-address-book"></i>Endereço e contato</h6></header>
+                <div class="m-form-grid">
+                    <label class="m-att-field m-span-2"><span class="m-att-label">E-mail</span><input id="email" name="email" type="email" disabled class="form-control" value="<?= $h($me->email) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">Telefone</span><input id="telephoneNumber" name="telephoneNumber" type="text" disabled class="form-control" value="<?= $h($me->telephone_number) ?>" inputmode="tel"></label>
+                    <label class="m-att-field"><span class="m-att-label">CEP</span><input type="text" id="zipCode" name="zipCode" disabled class="form-control" value="<?= $h($me->zip_code) ?>" inputmode="numeric"></label>
+                    <label class="m-att-field m-span-2"><span class="m-att-label">Endereço</span><input type="text" id="address" name="address" disabled class="form-control" value="<?= $h($me->address) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">Bairro</span><input type="text" id="district" name="district" disabled class="form-control" value="<?= $h($me->district) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">Município</span><input type="text" id="county" name="county" disabled class="form-control" value="<?= $h($me->county) ?>"></label>
+                    <label class="m-att-field"><span class="m-att-label">UF</span><input type="text" id="uf" name="uf" disabled class="form-control" value="<?= $h($me->uf) ?>" maxlength="2"></label>
+                </div>
+            </section>
+        </form>
+
+        <?php if ($canConfig) { ?>
+            <form id="formSettings" data-profile-panel="config" hidden novalidate>
+                <section class="m-profile-card">
+                    <header>
+                        <h6><i class="fas fa-cogs"></i>Configurações da escola</h6>
+                        <div class="m-profile-tools">
+                            <button type="button" class="btn btn-light edit-data-icon" idElement="#formSettings" formGroup="containerSettingsModal"><i class="fas fa-pen mr-2" aria-hidden="true"></i>Editar</button>
+                            <button type="button" class="btn btn-primary update-data-icon" idElement="#formSettings" routeUpdate="/admin/configuracoes/atualizar" toastData="Configurações atualizadas" routeData="#formSettings" container="containerSettingsModal" routeList="/admin/configuracoes"><i class="fas fa-check mr-2" aria-hidden="true"></i>Salvar</button>
+                        </div>
+                    </header>
+                    <div class="m-form-grid m-form-grid-2">
+                        <label class="m-att-field"><span class="m-att-label">Rematrículas</span><select class="custom-select form-control" disabled name="controlRematrug"><?= $options($this->view->currentStatusRematrium[0]->option_value, $this->view->currentStatusRematrium[0]->option_text, $this->view->registrationControlOptions) ?></select></label>
+                        <label class="m-att-field"><span class="m-att-label">Unidades liberadas para edição</span><select class="custom-select form-control" disabled name="controlUnity"><?= $options($this->view->unitControlCurrent[0]->option_value, $this->view->unitControlCurrent[0]->option_text, $this->view->unitControlList) ?></select></label>
+                        <label class="m-att-field"><span class="m-att-label">Planejamento em sequência</span>
+                            <select class="custom-select form-control" disabled name="planningLock" id="planningLock">
+                                <option value="1" <?= $this->view->planningLock->enabled ? 'selected' : '' ?>>Travado: planeja e registra dia a dia, na ordem</option>
+                                <option value="0" <?= $this->view->planningLock->enabled ? '' : 'selected' ?>>Livre: qualquer ordem (registrar ainda exige o plano do dia)</option>
+                            </select>
+                        </label>
+                        <label class="m-att-field"><span class="m-att-label">Sequência conta a partir de <small>vazio = início do ano letivo; antes desta data o registro é livre</small></span>
+                            <input type="date" class="form-control" disabled name="planningSince" id="planningSince" value="<?= $h($this->view->planningLock->since) ?>">
+                        </label>
+                    </div>
+                </section>
+            </form>
+        <?php } ?>
+
+        <?php if ($full) { ?>
+            <section class="m-profile-card" data-profile-panel="interface" hidden>
+                <header><h6><i class="fas fa-magic"></i>Interface do portal</h6></header>
+                <div class="custom-control custom-switch m-switch">
+                    <input type="checkbox" class="custom-control-input" id="nightMode" portal="Admin">
+                    <label class="custom-control-label" for="nightMode">Modo noturno</label>
+                </div>
+            </section>
+        <?php } ?>
 
     </div>
-
-
-    <div class="col-lg-9 col-sm-8 col-12 mx-auto">
-
-        <div class="col-lg-12 card main-content">
-
-            <div class="row">
-
-                <?php if ($this->view->modalType == 'data-and-config') { ?>
-
-                    <div class="col-11 mx-auto collapse" id="accordion-settings" data-parent="#main-accordion-settings">
-
-                        <div class="row">
-
-                            <form class="col-lg-11 mx-auto" action="" id="formSettings">
-
-                                <div class="form-row d-flex align-items-center">
-
-                                    <h5 class="col-8 p-0">Configurações</h5>
-
-                                    <div class="col-4 d-flex justify-content-end">
-
-                                        <span idElement="#formSettings" formGroup="containerSettingsModal" class="mr-2 edit-data-icon" data-toggle="tooltip" data-placement="left" title="Editar"><i class="fas fa-edit"></i></span>
-
-                                        <span idElement="#formSettings" routeUpdate="/admin/configuracoes/atualizar" toastData="Configurações atualizadas" routeData="#formSettings" container="containerSettingsModal" routeList="/admin/configuracoes" class="mr-2 update-data-icon" data-toggle="tooltip" data-placement="top" title="Atualizar"><i class="fas fa-check"></i></span>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="form-group mt-4 d-flex align-items-center">
-
-                                    <label class="col-lg-5 p-0" for="">Rematrículas: </label>
-
-                                    <div class="col-lg-7">
-
-                                        <select class="custom-select form-control" disabled name="controlRematrug">
-
-                                            <option value="<?= htmlspecialchars((string) $this->view->currentStatusRematrium[0]->option_value) ?>"><?= htmlspecialchars((string) $this->view->currentStatusRematrium[0]->option_text) ?></option>
-
-                                            <?php foreach ($this->view->registrationControlOptions as $key => $value) { ?>
-
-                                                <?php if ($value->option_value != $this->view->currentStatusRematrium[0]->option_value) { ?>
-
-                                                    <option value="<?= htmlspecialchars((string) $value->option_value) ?>"><?= htmlspecialchars((string) $value->option_text) ?></option>
-
-                                            <?php }
-                                            } ?>
-
-                                        </select>
-
-                                    </div>
-
-
-                                </div>
-
-                                <div class="form-group d-flex align-items-center p-0">
-
-                                    <label class="col-lg-5 p-0" for="">Unidades liberadas para edição:</label>
-
-                                    <div class="col-lg-7">
-
-                                        <select class="custom-select form-control" disabled name="controlUnity">
-
-                                            <option value="<?= htmlspecialchars((string) $this->view->unitControlCurrent[0]->option_value) ?>"><?= htmlspecialchars((string) $this->view->unitControlCurrent[0]->option_text) ?></option>
-
-                                            <?php foreach ($this->view->unitControlList as $key => $value) { ?>
-                                                <?php if ($value->option_value != $this->view->unitControlCurrent[0]->option_value) { ?>
-                                                    <option value="<?= htmlspecialchars((string) $value->option_value) ?>"><?= htmlspecialchars((string) $value->option_text) ?></option>
-                                            <?php }
-                                            } ?>
-
-                                        </select>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="form-group d-flex align-items-center p-0">
-
-                                    <label class="col-lg-5 p-0" for="planningLock">Planejamento em sequência:</label>
-
-                                    <div class="col-lg-7">
-
-                                        <select class="custom-select form-control" disabled name="planningLock" id="planningLock">
-                                            <option value="1" <?= $this->view->planningLock->enabled ? 'selected' : '' ?>>Travado: planeja e registra dia a dia, na ordem</option>
-                                            <option value="0" <?= $this->view->planningLock->enabled ? '' : 'selected' ?>>Livre: qualquer ordem (registrar ainda exige o plano do dia)</option>
-                                        </select>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="form-group d-flex align-items-center p-0">
-
-                                    <label class="col-lg-5 p-0" for="planningSince">Sequência conta a partir de: <small class="d-block text-muted">vazio = início do ano letivo; antes desta data o registro é livre</small></label>
-
-                                    <div class="col-lg-7">
-
-                                        <input type="date" class="form-control" disabled name="planningSince" id="planningSince" value="<?= htmlspecialchars((string) $this->view->planningLock->since) ?>">
-
-                                    </div>
-
-                                </div>
-
-                            </form>
-
-                        </div>
-
-                    </div>
-
-                <?php } ?>
-
-                <?php foreach ($this->view->data as $key => $admin) { ?>
-
-                    <div class="col-lg-11 mx-auto collapse show" id="accordion-data-admin" data-parent="#main-accordion-settings">
-
-                        <form id="adminDate<?= htmlspecialchars((string) $admin->id) ?>" class="col-lg-12" action="">
-
-                            <input type="hidden" value="<?= htmlspecialchars((string) $admin->id) ?>" name="adminId">
-                            <input type="hidden" value="<?= htmlspecialchars((string) $admin->telephone_id) ?>" name="telephoneId">
-                            <input type="hidden" value="<?= htmlspecialchars((string) $admin->address_id) ?>" name="addressId">
-
-                            <div class="row mb-3 mt-2 ml-2 d-flex align-items-center">
-
-                                <div class="col-lg-12">
-
-                                    <div class="row d-flex align-items-center">
-
-                                        <h5 class="col-8">Dados pessoais</h5>
-
-                                        <div class="col-4 d-flex justify-content-end">
-
-                                            <span idElement="#adminDate<?= htmlspecialchars((string) $admin->id) ?>" formGroup="containerSettingsModal" class="mr-2 edit-data-icon" data-toggle="tooltip" data-placement="left" title="Editar"><i class="fas fa-edit"></i></span>
-
-                                            <span idElement="#adminDate<?= htmlspecialchars((string) $admin->id) ?>" routeUpdate="/admin/configuracoes/perfil/atualizar" toastData="Dados atualizados" routeData="#adminDate<?= htmlspecialchars((string) $admin->id) ?>" container="containerSettingsModal" routeList="/admin/configuracoes" class="mr-2 update-data-icon" data-toggle="tooltip" data-placement="top" title="Atualizar"><i class="fas fa-check"></i></span>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-
-                            </div>
-
-
-                            <div class="input-group d-flex col-12 col-lg-11 mt-2 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Nome:</span>
-                                </div>
-                                <input type="text" id="name" name="name" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->name) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">CPF:</span>
-                                </div>
-                                <input type="text" onload="this.value = this.value.mask('000.000.000-00')" id="cpf" name="cpf" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->cpf) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Sexo:</span>
-                                </div>
-
-                                <select id="sex" name="sex" disabled class="form-control custom-select">
-                                    <option value="<?= htmlspecialchars((string) $admin->sex_id) ?>"><?= htmlspecialchars((string) $admin->sex) ?></option>
-                                    <?php foreach ($this->view->availableSex as $key => $sex) { ?>
-                                        <?php if ($sex->option_value != $admin->sex_id) { ?>
-                                            <option value="<?= htmlspecialchars((string) $sex->option_value) ?>"><?= htmlspecialchars((string) $sex->option_text) ?></option>
-                                    <?php }
-                                    } ?>
-                                </select>
-
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Nacionalidade:</span>
-                                </div>
-                                <input type="text" id="nationality" name="nationality" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->nationality) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Naturalidade:</span>
-                                </div>
-                                <input type="text" id="naturalness" name="naturalness" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->naturalness) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Data de Nascimento:</span>
-                                </div>
-                                <input type="date" id="birthDate" name="birthDate" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->birth_date) ?>" max="2006-01-31" min="1940-01-31" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">PcD:</span>
-                                </div>
-
-                                <select id="pcd" name="pcd" disabled class="form-control custom-select">
-                                    <option value="<?= htmlspecialchars((string) $admin->pcd_id) ?>"><?= htmlspecialchars((string) $admin->pcd) ?></option>
-                                    <?php foreach ($this->view->pcd as $key => $pcd) { ?>
-                                        <?php if ($pcd->option_value != $admin->pcd_id) { ?>
-                                            <option value="<?= htmlspecialchars((string) $pcd->option_value) ?>"><?= htmlspecialchars((string) $pcd->option_text) ?></option>
-                                    <?php }
-                                    } ?>
-                                </select>
-
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Tipo sanguíneo:</span>
-                                </div>
-
-                                <select id="bloodType" name="bloodType" disabled class="form-control custom-select">
-                                    <option value="<?= htmlspecialchars((string) $admin->blood_type_id) ?>"><?= htmlspecialchars((string) $admin->blood_type) ?></option>
-                                    <?php foreach ($this->view->bloodType as $key => $bloodType) { ?>
-                                        <?php if ($bloodType->option_value != $admin->blood_type_id) { ?>
-                                            <option value="<?= htmlspecialchars((string) $bloodType->option_value) ?>"><?= htmlspecialchars((string) $bloodType->option_text) ?></option>
-                                    <?php }
-                                    } ?>
-                                </select>
-
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-9 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Código de acesso ao portal:</span>
-                                </div>
-                                <input id="accessCode" name="accessCode" type="password" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->access_code) ?>" maxlength="30" aria-label="Username" aria-describedby="addon-wrapping">
-                                <div class="input-group-append">
-                                    <div class="input-group-text input-group-accessCode"><i class="fas fa-eye-slash"></i></div>
-                                </div>
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-9 flex-nowrap">
-
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Hierarquia no sistema:</span>
-                                </div>
-
-
-                                <select id="hierarchyFunction" name="hierarchyFunction" disabled class="form-control custom-select">
-                                    <option value="<?= htmlspecialchars((string) $admin->hierarchy_function_id) ?>"><?= htmlspecialchars((string) $admin->hierarchy_function) ?></option>
-
-                                    <?php
-
-                                    if ($this->view->adminCurrentHierarchy == 1) {
-
-                                        foreach ($this->view->listHierarchyFunction as $key => $value) { ?>
-                                            <?php if ($value->option_value != $admin->hierarchy_function_id) { ?>
-                                                <option value="<?= htmlspecialchars((string) $value->option_value) ?>"><?= htmlspecialchars((string) $value->option_text) ?></option>
-                                    <?php }
-                                        }
-                                    } ?>
-                                </select>
-
-                            </div>
-
-
-                            <div class="input-group d-flex justify-content-start col-lg-9 flex-nowrap">
-
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Situação da conta:</span>
-                                </div>
-
-                                <select id="accountState" name="accountState" disabled class="form-control custom-select">
-                                    <option value="<?= htmlspecialchars((string) $admin->account_state_id) ?>"><?= htmlspecialchars((string) $admin->account_state) ?></option>
-                                    <?php foreach ($this->view->accountStates as $key => $account) { ?>
-                                        <?php if ($account->option_value != $admin->account_state_id) { ?>
-                                            <option value="<?= htmlspecialchars((string) $account->option_value) ?>"><?= htmlspecialchars((string) $account->option_text) ?></option>
-                                    <?php }
-                                    } ?>
-                                </select>
-
-                            </div>
-
-
-                            <h5 class="mt-5 mb-3 ml-4">Endereço e contato:</h5>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">CEP:</span>
-                                </div>
-                                <input type="text" id="zipCode" name="zipCode" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->zip_code) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">UF:</span>
-                                </div>
-                                <input type="text" id="uf" name="uf" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->uf) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Município:</span>
-                                </div>
-                                <input type="text" id="county" name="county" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->county) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Bairro:</span>
-                                </div>
-                                <input type="text" id="district" name="district" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->district) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Endereço:</span>
-                                </div>
-                                <input type="text" id="address" name="address" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->address) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Telefone: </span>
-                                </div>
-                                <input id="telephoneNumber" name="telephoneNumber" type="text" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->telephone_number) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-                            <div class="input-group d-flex justify-content-start col-lg-11 flex-nowrap">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text" id="addon-wrapping">Email: </span>
-                                </div>
-                                <input id="email" name="email" type="text" disabled class="form-control" value="<?= htmlspecialchars((string) $admin->email) ?>" aria-label="Username" aria-describedby="addon-wrapping">
-                            </div>
-
-
-
-                        <?php } ?>
-
-                        </form>
-
-                    </div>
-
-                    <div class="col-11 mx-auto collapse" id="accordion-interface-admin" data-parent="#main-accordion-settings">
-
-                        <div class="row mb-3 mt-2 ml-2 d-flex align-items-center">
-
-                            <div class="col-lg-12">
-
-                                <div class="row d-flex align-items-center">
-
-                                    <h5 class="col-8 p-0">Interface do portal</h5>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="row">
-                            <div class="col-lg-11 ml-2">
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="nightMode" portal="Admin">
-                                <label class="custom-control-label" for="nightMode">Modo Noturno</label>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
 </div>
+
+<script>
+    (function () {
+        const root = document.getElementById('adminProfile');
+        if (!root) return;
+        root.querySelectorAll('[data-profile-tab]').forEach((tab) => tab.addEventListener('click', () => {
+            root.querySelectorAll('[data-profile-tab]').forEach((t) => t.classList.toggle('is-active', t === tab));
+            root.querySelectorAll('[data-profile-panel]').forEach((p) => { p.hidden = p.dataset.profilePanel !== tab.dataset.profileTab; });
+        }));
+        const reveal = root.querySelector('[data-reveal]');
+        if (reveal) reveal.addEventListener('click', () => {
+            const input = reveal.previousElementSibling;
+            input.type = input.type === 'password' ? 'text' : 'password';
+            reveal.querySelector('i').className = `fas ${input.type === 'password' ? 'fa-eye' : 'fa-eye-slash'}`;
+        });
+        if (localStorage.getItem('nightModeAdmin')) { const night = document.getElementById('nightMode'); if (night) night.checked = true; }
+        if (window.jQuery && jQuery.fn.mask) {
+            jQuery('#cpf').mask('000.000.000-00');
+            jQuery('#zipCode').mask('00000-000');
+            jQuery('#telephoneNumber').mask('(00) 00000-0000');
+        }
+    })();
+</script>

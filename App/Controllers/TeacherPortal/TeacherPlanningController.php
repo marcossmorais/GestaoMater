@@ -130,7 +130,23 @@ class TeacherPlanningController extends Action
                 return ['id' => (int) $n->id, 'classId' => (int) $n->class_id, 'dc' => $n->dc === null ? null : (int) $n->dc, 'date' => $n->date, 'reason' => $n->reason];
             }, Container::getModel('TeacherStudent\\PlanSequence')->noClassBetween($classIds, $from, $to)),
             'sequence' => $this->sequence($ids),
+            'days' => $this->dayKinds($from, $to),
         ]);
+    }
+
+
+    /**
+     * Cor de cada dia, a mesma do Cronograma do admin (App\Tools\SchoolDays): feriado, recesso, início/fim do ano,
+     * avaliação, evento, fim de semana, letivo ou fora do ano. Só os eventos da escola toda, como a visão padrão de lá.
+     *
+     * @return array Y-m-d => tipo do dia
+     */
+    private function dayKinds($from, $to)
+    {
+        $Calendar = Container::getModel('GeneralManagement\\SchoolCalendar');
+        $days = \App\Tools\SchoolDays::classify($Calendar->between($from, $to, 'escola'), $Calendar->periodsBetween($from, $to), $from, $to);
+
+        return array_map(function ($d) { return $d['kind']; }, $days);
     }
 
 

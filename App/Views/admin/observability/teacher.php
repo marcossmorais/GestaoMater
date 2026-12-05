@@ -83,7 +83,7 @@ $suggest = [
             </form>
 
             <nav class="m-obs-tabs" aria-label="Visões do professor">
-                <?php foreach (['resumo' => ['fa-chart-line', 'Resumo'], 'planejamento' => ['fa-clipboard-check', 'Planejamento'], 'registros' => ['fa-book-open', 'Registros'], 'notas' => ['fa-star-half-alt', 'Notas e boletins'], 'notificacoes' => ['fa-bell', 'Notificações']] as $key => [$icon, $label]) { ?>
+                <?php foreach (['resumo' => ['fa-chart-line', 'Resumo'], 'planejamento' => ['fa-clipboard-check', 'Planejamento'], 'registros' => ['fa-book-open', 'Registros'], 'notas' => ['fa-star-half-alt', 'Notas e boletins'], 'notificacoes' => ['fa-bell', 'Notificações'], 'cadastro' => ['fa-id-card', 'Cadastro']] as $key => [$icon, $label]) { ?>
                     <a href="<?= $h($tabUrl($key)) ?>" class="<?= $tab === $key ? 'is-active' : '' ?>" <?= $tab === $key ? 'aria-current="page"' : '' ?>><i class="fas <?= $icon ?>"></i><?= $label ?><?= $key === 'planejamento' && $counts['aguardando'] ? ' <span class="m-pill m-pill-info">' . (int) $counts['aguardando'] . '</span>' : '' ?></a>
                 <?php } ?>
             </nav>
@@ -115,7 +115,6 @@ $suggest = [
                             <div><div class="m-kpi-label">Tempo para lançar notas</div><div class="m-kpi-value"><?= $total['avgEntryDays'] === null ? '—' : $h(number_format($total['avgEntryDays'], 1, ',', '')) . ' dias' ?></div><div class="m-kpi-extra">média da data da prova ao lançamento</div></div>
                         </div>
                     </div>
-                    <p class="m-obs-help">Não é um índice: cada número vale por si. Chamadas contam os dias letivos com aula na grade até ontem (sem feriado e recesso), desde o início do ano ou da atribuição; planejamento e registro contam desde o início da sequência<?= $this->view->sequenceEnabled ? '' : ' (trava desligada)' ?>.</p>
 
                     <div class="card m-panel m-review-seq">
                         <h6>Por turma</h6>
@@ -290,7 +289,9 @@ $suggest = [
                 foreach ($this->view->indicators['exams'] ?? [] as $e) $examsByDc[$e['dc']][] = $e;
                 $today = date('Y-m-d');
                 ?>
-                <p class="m-obs-help">Avaliações regulares de cada turma (sem recuperação). O tempo para lançar vai da data da prova ao primeiro lançamento da última nota. Toque na avaliação para ver as notas, o histórico de cada uma, pedir alteração ou alterar (<a href="/admin/avaliacoes?professor=<?= (int) $t->id ?>">todas as avaliações dele</a>). O boletim de cada aluno abre na página da turma.</p>
+                <div class="mb-3">
+                    <a class="btn btn-light btn-sm" href="/admin/avaliacoes?professor=<?= (int) $t->id ?>"><i class="fas fa-marker mr-2" aria-hidden="true"></i>Todas as avaliações</a>
+                </div>
 
                 <?php foreach ($this->view->assignments as $a) { $exams = $examsByDc[(int) $a->dc] ?? []; ?>
                     <div class="card m-panel">
@@ -331,7 +332,7 @@ $suggest = [
                     </div>
                 <?php } ?>
 
-            <?php } else { ?>
+            <?php } elseif ($tab === 'notificacoes') { ?>
 
                 <?php if (!$this->view->notifications) { ?>
                     <div class="card m-panel m-empty"><p>Nenhuma notificação enviada a este professor.</p></div>
@@ -348,7 +349,61 @@ $suggest = [
                     </div>
                 <?php } ?>
 
+            <?php } else {
+                $prof = $this->view->teacherProfile;
+                $assign = $this->view->assignment;
+                $subjects = $this->view->subjectsThatTeacherTeaches;
+                $roleText = !empty($assign['role']) ? $assign['role'] : 'Não definida';
+            ?>
+
+                <div class="card m-panel mb-3">
+                    <div class="m-panel-head">
+                        <h6>Dados cadastrais</h6>
+                        <button type="button" class="btn btn-primary" data-teacher-profile="<?= (int) $t->id ?>"><i class="fas fa-user-edit mr-2" aria-hidden="true"></i>Editar cadastro</button>
+                    </div>
+                    <?php if ($prof) { ?>
+                        <dl class="m-data-list">
+                            <div><dt>Nome</dt><dd><?= $h($prof->name) ?></dd></div>
+                            <div><dt>E-mail</dt><dd><?= $prof->email ? $h($prof->email) : 'Não informado' ?></dd></div>
+                            <div><dt>Telefone</dt><dd><?= $prof->telephone_number ? $h($prof->telephone_number) : 'Não informado' ?></dd></div>
+                            <div>
+                                <dt>Situação da conta</dt>
+                                <dd>
+                                    <span class="m-pill <?= (int) $prof->account_state_id === 1 ? 'm-pill-ok' : 'm-pill-bad' ?>"><?= $h($prof->account_state) ?></span>
+                                </dd>
+                            </div>
+                            <div><dt>Atuação</dt><dd><?= $h($roleText) ?></dd></div>
+                            <?php if (!empty($assign['subjects'])) { ?>
+                                <div><dt>Disciplinas habilitadas</dt><dd><?= $h(implode(', ', $assign['subjects'])) ?></dd></div>
+                            <?php } ?>
+                        </dl>
+                    <?php } else { ?>
+                        <p class="m-muted-note mb-0">Não foi possível carregar os dados cadastrais.</p>
+                    <?php } ?>
+                </div>
+
+                <div class="card m-panel">
+                    <div class="m-panel-head"><h6>Turmas e disciplinas que leciona</h6></div>
+                    <?php if (!$subjects && !$this->view->assignments) { ?>
+                        <div class="m-empty"><p>Nenhuma disciplina atribuída no período letivo ativo.</p></div>
+                    <?php } else { ?>
+                        <div class="m-obs-scroll"><table class="m-obs-table">
+                            <thead><tr><th>Turma</th><th>Disciplina</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($this->view->assignments as $a) { ?>
+                                    <tr>
+                                        <td data-label="Turma"><a class="m-obs-link" href="/admin/observabilidade/turma?id=<?= (int) $a->class_id ?>"><?= $h($a->class_label) ?></a></td>
+                                        <td data-label="Disciplina"><?= $h($a->discipline) ?></td>
+                                    </tr>
+                                <?php } ?>
+                            </tbody>
+                        </table></div>
+                    <?php } ?>
+                </div>
+
             <?php } ?>
+
+            <?php require __DIR__ . '/components/profileModals.php' ?>
 
         </div>
     </div>

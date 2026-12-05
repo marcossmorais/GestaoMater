@@ -177,6 +177,8 @@ class AdminCalendarController extends Action
         $text = SchoolCalendar::noticeText($event, (bool) $event->changed_after_notice);
         $noticeType = SchoolCalendar::TYPES[$event->type]['notice'] ?? 'aviso';
         $classIds = $event->class_id ? [(int) $event->class_id] : [];
+        // avaliação/evento leva a data de início para o quadradinho de calendário do mural
+        $eventDate = in_array($noticeType, \App\Models\TeacherStudent\ClassBoard::WITH_DATE, true) ? ($event->start ?? null) : null;
         $db = \App\Connection::getDb();
 
         // tudo ou nada: se um público falhar, nenhum aviso fica publicado
@@ -185,7 +187,7 @@ class AdminCalendarController extends Action
         try {
             $ids = [];
             foreach ($audiences as $audience) {
-                $ids[] = $Board->post($_SESSION['Admin']['id'] ?? null, $text, $noticeType, false, $audience, $classIds);
+                $ids[] = $Board->post($_SESSION['Admin']['id'] ?? null, $text, $noticeType, false, $audience, $classIds, null, $eventDate);
             }
             $Calendar->markNotified($event->id);
             $db->commit();

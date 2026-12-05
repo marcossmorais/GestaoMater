@@ -39,7 +39,9 @@
         'recuperacao-ja-existe': 'Este bimestre já tem recuperação.',
         'tipo-invalido': 'Tipo de avaliação inválido.',
         'recuperacao-antes-das-avaliacoes': 'A recuperação só abre depois das 3 avaliações do bimestre.',
-        'sem-recuperacao': 'Só lança recuperação quem fechou o bimestre abaixo de 7.',
+        'sem-recuperacao': 'Só lança recuperação quem ficou abaixo da média (no bimestre ou, na final, no ano).',
+        'recuperacao-final-ja-existe': 'A recuperação final já existe.',
+        'final-no-ultimo-bimestre': 'A recuperação final fica no último bimestre.',
         'descricao-invalida': 'Informe a descrição da avaliação.',
         'valor-invalido': 'Informe o valor da avaliação.',
         'data-invalida': 'Data inválida.',
@@ -48,7 +50,7 @@
         'nota-acima-do-valor': 'Há nota acima do valor da avaliação.',
         'aluno-fora-da-turma': 'A lista de alunos mudou. Abra a avaliação novamente.',
         'nao-autenticado': 'Sua sessão expirou. Entre novamente.',
-        'recuperacao-antes': 'Este bimestre já tem recuperação: exclua a recuperação antes.',
+        'recuperacao-antes': 'Este bimestre já tem recuperação (ou recuperação final): exclua-a antes.',
         'falha-ao-salvar': 'Não foi possível salvar. Tente de novo.'
     };
 
@@ -115,7 +117,7 @@
     }
 
     // Cada bimestre tem vagas fixas: 1ª, 2ª e 3ª avaliação e a recuperação (liberada depois das 3)
-    function slot(exam, title, badge, emptyText, creatable, unity, recovery) {
+    function slot(exam, title, badge, emptyText, creatable, unity, recovery, final) {
         if (exam) {
             const custom = exam.description !== title ? ` · ${escapeHtml(exam.description)}` : '';
             return `
@@ -129,7 +131,7 @@
                 </button>`;
         }
         return `
-            <button type="button" class="m-exam ${creatable ? 'is-empty' : 'is-locked'}" ${creatable ? `data-new-unity="${unity}" data-new-recovery="${recovery ? 1 : 0}" data-new-title="${title}"` : 'disabled'}>
+            <button type="button" class="m-exam ${creatable ? 'is-empty' : 'is-locked'}" ${creatable ? `data-new-unity="${unity}" data-new-recovery="${recovery ? 1 : 0}" data-new-final="${final ? 1 : 0}" data-new-title="${title}"` : 'disabled'}>
                 <span class="m-att-class-badge">${badge}</span>
                 <span class="m-exam-body">
                     <strong>${title}</strong>
@@ -147,7 +149,7 @@
         $('[data-gr-bimesters]').innerHTML = units.map((u) => {
             const editable = open.includes(u);
             const regular = state.exams.filter((e) => e.unity === u && !e.recovery);
-            const recovery = state.exams.find((e) => e.unity === u && e.recovery);
+            const recovery = state.exams.find((e) => e.unity === u && e.recovery && !e.final);
             const slots = [];
 
             for (let i = 0; i < Math.max(per, regular.length); i++) {
@@ -162,6 +164,14 @@
             slots.push(slot(recovery, 'Recuperação', '<i class="fas fa-redo"></i>',
                 !editable ? 'Bimestre fechado' : complete ? `Para quem fechou o bimestre abaixo de ${fmt(data.passing)} · toque para criar` : `Liberada depois da ${per}ª avaliação`,
                 editable && complete, u, true));
+
+            // recuperação final: no último bimestre, para quem fechar o ano abaixo da média
+            if (u === data.lastUnit) {
+                const final = state.exams.find((e) => e.final);
+                slots.push(slot(final, 'Recuperação final', '<i class="fas fa-flag-checkered"></i>',
+                    !editable ? 'Bimestre fechado' : complete ? `Para quem fechou o ano abaixo de ${fmt(data.passing)} · toque para criar` : `Liberada depois da ${per}ª avaliação`,
+                    editable && complete, u, true, true));
+            }
 
             return `
                 <div class="card m-panel mb-3 ${state.cls.subject || ''}">
@@ -244,7 +254,7 @@
 
         const empty = event.target.closest('[data-new-unity]');
         if (!empty) return;
-        state.newExam = { unity: parseInt(empty.dataset.newUnity, 10), recovery: empty.dataset.newRecovery === '1' };
+        state.newExam = { unity: parseInt(empty.dataset.newUnity, 10), recovery: empty.dataset.newRecovery === '1', final: empty.dataset.newFinal === '1' };
         $('[data-gr-new-title]').textContent = `${empty.dataset.newTitle} · ${state.newExam.unity}º bimestre`;
         newBox.hidden = false;
         newBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -269,6 +279,7 @@
                 disciplineClass: state.cls.id,
                 unity: state.newExam.unity,
                 recovery: state.newExam.recovery,
+                final: state.newExam.final,
                 date: data.get('date'),
                 types
             });
@@ -287,7 +298,7 @@
     $('[data-gr-delete]').addEventListener('click', async () => {
         if (!state.exam || state.busy) return;
         const graded = state.students.filter((s) => s.grade !== null).length;
-        const what = state.exam.recovery ? 'a recuperação' : `a ${state.exam.description}`;
+        const what = state.exam.final ? 'a recuperação final' : state.exam.recovery ? 'a recuperação' : `a ${state.exam.description}`;
         const notes = graded ? ` As ${graded} nota${graded === 1 ? '' : 's'} lançada${graded === 1 ? '' : 's'} nela ${graded === 1 ? 'será apagada' : 'serão apagadas'}.` : '';
         if (!window.confirm(`Excluir ${what} (${state.exam.unity}º bimestre)?${notes} Não dá para desfazer.`)) return;
 
@@ -326,7 +337,7 @@
             state.editable = data.editable;
             $('[data-gr-closed]').hidden = data.editable;
             $('[data-gr-delete-box]').hidden = !data.editable;
-            $('[data-gr-exam-subtitle]').textContent = `${state.cls.label} · ${state.cls.discipline} · ${data.exam.recovery ? 'recuperação · ' : ''}nota de 0 a ${fmt(data.exam.value)} · ${data.exam.unity}º bimestre`;
+            $('[data-gr-exam-subtitle]').textContent = `${state.cls.label} · ${state.cls.discipline} · ${data.exam.final ? 'recuperação final · ' : data.exam.recovery ? 'recuperação · ' : ''}nota de 0 a ${fmt(data.exam.value)} · ${data.exam.unity}º bimestre`;
             state.passing = data.passing;
             state.perBimester = data.perBimester;
             render();
@@ -343,6 +354,9 @@
 
     // Linha de apoio: média do bimestre ao vivo e quanto falta na última avaliação para fechar a média
     function hint(s, grade) {
+        if (state.exam.final) {
+            return `média do ano ${s.annualAverage === null ? '– (bimestres em aberto)' : fmt(s.annualAverage)}${s.eligible ? '' : ' · sem recuperação final'}`;
+        }
         if (state.exam.recovery) {
             return `média do bimestre ${s.bimesterAverage === null ? '–' : fmt(s.bimesterAverage)}${s.eligible ? '' : ' · sem recuperação'}`;
         }
@@ -482,6 +496,8 @@
             state.dirty = false;
             clearDraft();
             toast('Notas salvas');
+            saveButton.classList.remove('is-loading');
+            tools.flashSaved(saveButton, 'Notas salvas');
             await loadExams();
         } catch (e) {
             toast(errors[e.message] || errors['falha-ao-salvar'], 'error');

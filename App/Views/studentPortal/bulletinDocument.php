@@ -5,7 +5,8 @@ $enrollment = $this->view->enrollment;
 $rule = $this->view->rule;
 $rows = $this->view->rows;
 $fmt = function ($n) { return $n === null ? '–' : str_replace('.', ',', (string) round((float) $n, 1)); };
-$statusText = ['aprovado' => 'Média atingida', 'possivel' => 'Em andamento', 'impossivel' => 'Abaixo da média'];
+$statusText = ['aprovado' => 'Média atingida', 'possivel' => 'Em andamento', 'impossivel' => 'Abaixo da média',
+               'recuperacao' => 'Em recuperação', 'recFinal' => 'Recuperação final', 'abaixo' => 'Abaixo da média'];
 // Fund. 1: frequência em dias (chamada do titular), não por disciplina
 $daily = $this->view->dailyAttendance ?? null;
 
@@ -29,11 +30,16 @@ require __DIR__ . '/documentHead.php';
             <table class="sheet-table sheet-bulletin">
                 <thead>
                     <tr>
-                        <th>Disciplina</th>
-                        <?php for ($u = 1; $u <= $rule['units']; $u++) { ?><th><?= $u ?>º bim.</th><?php } ?>
-                        <th>Média do ano</th>
-                        <?php if ($daily === null) { ?><th>Faltas (abonadas)</th><?php } ?>
-                        <th>Situação</th>
+                        <th rowspan="2">Disciplina</th>
+                        <?php for ($u = 1; $u <= $rule['units']; $u++) { ?><th colspan="2"><?= $u ?>º bim.</th><?php } ?>
+                        <th rowspan="2">Média do ano</th>
+                        <th rowspan="2">Rec. final</th>
+                        <th rowspan="2">Média final</th>
+                        <?php if ($daily === null) { ?><th rowspan="2">Faltas (abonadas)</th><?php } ?>
+                        <th rowspan="2">Situação</th>
+                    </tr>
+                    <tr>
+                        <?php for ($u = 1; $u <= $rule['units']; $u++) { ?><th>Nota</th><th>Rec.</th><?php } ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,17 +47,20 @@ require __DIR__ . '/documentHead.php';
                         <tr>
                             <td><?= htmlspecialchars($d['discipline']) ?></td>
                             <?php foreach ($d['units'] as $unit) { ?>
-                                <td class="<?= $unit['grade'] !== null && $unit['closed'] && $unit['grade'] < $rule['passing'] ? 'low' : '' ?>"><?= $unit['grade'] === null ? '–' : $fmt($unit['grade']) . ($unit['recovered'] ? ' <small>(R)</small>' : (!$unit['closed'] ? ' <small>*</small>' : '')) ?></td>
+                                <td class="<?= $unit['average'] !== null && $unit['closed'] && $unit['average'] < $rule['passing'] ? 'low' : '' ?>"><?= $unit['average'] === null ? '–' : $fmt($unit['average']) . (!$unit['closed'] ? ' <small>*</small>' : '') ?></td>
+                                <td><?= $unit['recoveryTaken'] ? $fmt($unit['recovery']) : '–' ?></td>
                             <?php } ?>
                             <td><?= $d['simulation']['missing'] ? '–' : $fmt($d['simulation']['average']) ?></td>
+                            <td><?= $d['final']['taken'] ? $fmt($d['final']['recovery']) : '–' ?></td>
+                            <td class="<?= $d['final']['passed'] === false ? 'low' : '' ?>"><?= $d['final']['passed'] === null ? '–' : $fmt($d['final']['grade']) ?></td>
                             <?php if ($daily === null) { ?><td><?= (int) $d['absences'] ?> (<?= (int) $d['excused'] ?>)</td><?php } ?>
-                            <td><?= $statusText[$d['simulation']['status']] ?></td>
+                            <td><?= $statusText[$d['situation']] ?></td>
                         </tr>
                     <?php } ?>
                 </tbody>
             </table>
         </div>
-        <p class="rule"><?= htmlspecialchars((string) $rule['units']) ?> bimestres; nota do bimestre = média das avaliações do bimestre (0 a <?= $fmt($rule['maxPerUnit']) ?>); média <?= $fmt($rule['passing']) ?> por bimestre. (R) = vale a recuperação (maior que a média do bimestre). * = parcial. Média do ano = soma dos <?= htmlspecialchars((string) $rule['units']) ?> bimestres ÷ <?= htmlspecialchars((string) $rule['units']) ?> (precisa de <?= $fmt($rule['passing']) ?>); aparece quando os <?= htmlspecialchars((string) $rule['units']) ?> bimestres fecham. Faltas são informativas e não entram na nota.</p>
+        <p class="rule"><?= htmlspecialchars((string) $rule['units']) ?> bimestres; nota do bimestre = média das avaliações do bimestre (0 a <?= $fmt($rule['maxPerUnit']) ?>); média <?= $fmt($rule['passing']) ?> por bimestre. Rec. = recuperação do bimestre (vale a maior entre ela e a nota). * = parcial. Média do ano = soma dos <?= htmlspecialchars((string) $rule['units']) ?> bimestres ÷ <?= htmlspecialchars((string) $rule['units']) ?> (precisa de <?= $fmt($rule['passing']) ?>); aparece quando os <?= htmlspecialchars((string) $rule['units']) ?> bimestres fecham; abaixo de <?= $fmt($rule['passing']) ?>, há recuperação final e a média final é a maior entre as duas. Faltas são informativas e não entram na nota.</p>
 
         <footer>
             <div>

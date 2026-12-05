@@ -94,10 +94,15 @@ class AdminController extends Action
 
     public function home()
     {
+        $today = date('Y-m-d');
 
         $Student = Container::getModel('Student\\Student');
         $Settings = Container::getModel('Admin\\Settings');
         $SchoolTerm = Container::getModel('GeneralManagement\\SchoolTerm');
+        $Dashboard = Container::getModel('Admin\\Dashboard');
+        $Observability = Container::getModel('Admin\\Observability');
+        $Assessments = Container::getModel('Admin\\Assessments');
+
         $Exam = Container::getModel('TeacherStudent\\Exam');
         $Note = Container::getModel('TeacherStudent\\Note');
         $Lack = Container::getModel('TeacherStudent\\Lack');
@@ -105,20 +110,73 @@ class AdminController extends Action
         $DisciplineAverage = Container::getModel('TeacherStudent\\DisciplineAverage');
         $Observation = Container::getModel('TeacherStudent\\Observation');
 
-        $this->view->recentlyEnrolledStudents = $Student->recentlyEnrolledStudents(15);
+        $exams = $Assessments->exams([]);
+        $pendingExams = \App\Models\Admin\Dashboard::pendingExams($Assessments->dueWithMissingGrades($today), $today);
+
+        $periods = $Observability->periods();
+        $periodId = $periods ? (int) $periods[0]->id : 0;
+        $summary = $periodId
+            ? $Observability->summarize($Observability->collect($periodId), $Observability->rule(), null, $Observability->openUnits())
+            : ['stages' => [], 'charts' => null, 'classes' => []];
+
+        $this->view->today = $today;
         $this->view->studentTotal = $Student->countActive();
-        $this->view->studentsAddedToday = $Student->studentsAddedToday();
         $this->view->unitControlCurrent = $Settings->unitControlCurrent();
         $this->view->SchoolTermActive = $SchoolTerm->active();
+        $this->view->todayAttendance = $Dashboard->todayAttendance($today);
+        $this->view->todaySummary = $Dashboard->todaySummary($today, !empty($this->view->todayAttendance['schoolDay']));
+        $this->view->pendingExams = $pendingExams;
+        $this->view->attention = $Dashboard->attentionList([], $pendingExams['items'], 8);
+        $this->view->agenda = $Dashboard->agenda($today, $exams);
+        $this->view->boardPosts = $Dashboard->recentBoardPosts(6);
+        $this->view->homeCharts = [
+            'stages' => array_map(function ($s) {
+                return ['key' => $s['key'], 'label' => $s['short'], 'full' => $s['label'], 'attendance' => $s['attendance'], 'students' => $s['students']];
+            }, $summary['stages'] ?? []),
+        ];
+
         $this->view->listExam = $Exam->readAll(40);
         $this->view->listNote = $Note->readAll(40);
         $this->view->listLack = $Lack->readAll(40);
         $this->view->listObservation = $Observation->readAll();
         $this->view->listDisciplineAverage = $DisciplineAverage->readAll();
         $this->view->listWarning = $ClasseWarning->readAll();
-        $this->view->totals = Container::getModel('Admin\Dashboard')->totals();
 
         $this->render('home', 'AdminLayout');
+    }
+
+
+    /**
+     * Indicadores pesados do Painel (TeacherIndicators) carregados em paralelo para manter /admin/home < 1s.
+     */
+    public function homeIndicators()
+    {
+        $today = date('Y-m-d');
+        $Dashboard = Container::getModel('Admin\\Dashboard');
+        $TeacherIndicators = Container::getModel('Admin\\TeacherIndicators');
+        $Assessments = Container::getModel('Admin\\Assessments');
+
+        $teachers = $TeacherIndicators->forTeachers([], $today);
+        $pendingExams = \App\Models\Admin\Dashboard::pendingExams($Assessments->dueWithMissingGrades($today), $today);
+
+        header('Content-Type: application/json');
+        echo json_encode([
+            'planning' => \App\Models\Admin\Dashboard::planningOnTime($teachers),
+            'attention' => $Dashboard->attentionList($teachers, $pendingExams['items'], 8),
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
+
+    /**
+     * Busca global do topo do portal Admin (alunos, professores e turmas). Não registra o termo em log (LGPD).
+     */
+    public function globalSearch()
+    {
+        $q = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
+        $result = Container::getModel('Admin\\Search')->find($q);
+
+        header('Content-Type: application/json');
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
     }
 
 

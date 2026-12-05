@@ -39,6 +39,8 @@ class GeneralBoard extends Model
             "SELECT aviso_geral.id_aviso_geral AS id, aviso_geral.aviso AS text, aviso_geral.tipo AS type, aviso_geral.fixado AS pinned,
                     aviso_geral.publico AS audience,
                     TO_CHAR(aviso_geral.data_postagem, 'DD/MM/YYYY HH24:MI') AS posted_at,
+                    " . ClassBoard::whenSql('aviso_geral.data_postagem') . " AS posted_when,
+                    TO_CHAR(aviso_geral.data_evento, 'YYYY-MM-DD') AS event_date,
                     EXISTS (
                         SELECT 1 FROM aviso_geral_leitura
                         WHERE fk_id_aviso_geral = aviso_geral.id_aviso_geral AND fk_id_matricula = :enrollment
@@ -66,6 +68,8 @@ class GeneralBoard extends Model
         $stmt = $this->db->prepare(
             "SELECT aviso_geral.id_aviso_geral AS id, aviso_geral.aviso AS text, aviso_geral.tipo AS type, aviso_geral.fixado AS pinned,
                     TO_CHAR(aviso_geral.data_postagem, 'DD/MM/YYYY HH24:MI') AS posted_at,
+                    " . ClassBoard::whenSql('aviso_geral.data_postagem') . " AS posted_when,
+                    TO_CHAR(aviso_geral.data_evento, 'YYYY-MM-DD') AS event_date,
                     aviso_geral.fk_id_professor_destino IS NOT NULL AS direct,
                     EXISTS (
                         SELECT 1 FROM aviso_geral_leitura_professor
@@ -99,6 +103,8 @@ class GeneralBoard extends Model
             "SELECT aviso_geral.id_aviso_geral AS id, aviso_geral.aviso AS text, aviso_geral.tipo AS type, aviso_geral.fixado AS pinned,
                     aviso_geral.publico AS audience,
                     TO_CHAR(aviso_geral.data_postagem, 'DD/MM/YYYY HH24:MI') AS posted_at,
+                    " . ClassBoard::whenSql('aviso_geral.data_postagem') . " AS posted_when,
+                    TO_CHAR(aviso_geral.data_evento, 'YYYY-MM-DD') AS event_date,
                     (SELECT STRING_AGG(serie.sigla || ' ' || cedula_turma.cedula || ' ' || curso.sigla, ', ' ORDER BY serie.sigla, cedula_turma.cedula)
                      FROM aviso_geral_turma agt
                      INNER JOIN turma ON (agt.fk_id_turma = turma.id_turma)
@@ -179,7 +185,7 @@ class GeneralBoard extends Model
      * @return int id do aviso
      * @throws \PDOException 'limite-fixados'
      */
-    public function post($adminId, $text, $type, $pinned, $audience, array $classIds, $teacherId = null)
+    public function post($adminId, $text, $type, $pinned, $audience, array $classIds, $teacherId = null, $eventDate = null)
     {
 
         // dentro de uma transação de quem chamou (ex.: Notificar no mural do cronograma), quem fecha é ela
@@ -188,8 +194,8 @@ class GeneralBoard extends Model
 
         try {
             $stmt = $this->db->prepare(
-                "INSERT INTO aviso_geral (aviso, tipo, fixado, publico, fk_id_administrador, fk_id_professor_destino)
-                 VALUES (:text, :type, :pinned, :audience, :admin, :teacher)
+                "INSERT INTO aviso_geral (aviso, tipo, fixado, publico, fk_id_administrador, fk_id_professor_destino, data_evento)
+                 VALUES (:text, :type, :pinned, :audience, :admin, :teacher, :eventDate)
                  RETURNING id_aviso_geral"
             );
 
@@ -199,6 +205,7 @@ class GeneralBoard extends Model
             $stmt->bindValue(':audience', $audience);
             $stmt->bindValue(':admin', $adminId === null ? null : (int) $adminId, $adminId === null ? \PDO::PARAM_NULL : \PDO::PARAM_INT);
             $stmt->bindValue(':teacher', $teacherId ? (int) $teacherId : null, $teacherId ? \PDO::PARAM_INT : \PDO::PARAM_NULL);
+            $stmt->bindValue(':eventDate', $eventDate ?: null, $eventDate ? \PDO::PARAM_STR : \PDO::PARAM_NULL);
             $stmt->execute();
 
             $id = (int) $stmt->fetchColumn();

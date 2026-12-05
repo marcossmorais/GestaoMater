@@ -26,7 +26,7 @@ class Assessments extends Model
 
     const FIELDS = "
         av.id_avaliacao AS id, av.descricao_avaliacao AS description, av.fk_id_unidade_avaliacao AS unity,
-        av.valor_avaliacao AS value, av.recuperacao AS recovery, TO_CHAR(av.data_realizada, 'YYYY-MM-DD') AS date,
+        av.valor_avaliacao AS value, av.recuperacao AS recovery, av.recuperacao_final AS final, TO_CHAR(av.data_realizada, 'YYYY-MM-DD') AS date,
         td.id_turma_disciplina AS dc, turma.id_turma AS class_id, serie.sigla || ' ' || cedula_turma.cedula AS class_label,
         disciplina.nome_disciplina AS discipline, professor.id_professor AS teacher_id, professor.nome_professor AS teacher,
         curso.etapa AS stage,
@@ -60,6 +60,26 @@ class Assessments extends Model
              LIMIT 600"
         );
         $stmt->execute($params);
+
+        return $stmt->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
+    /**
+     * Avaliações regulares do período ativo já realizadas (até $today) com aluno ativo sem nota, mais antigas primeiro.
+     * Sem limite: alimenta o total de notas pendentes do Painel. Recuperação fica de fora (só quem ficou abaixo faz).
+     */
+    public function dueWithMissingGrades($today)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT * FROM (
+                SELECT " . self::FIELDS . self::BASE . "
+                WHERE pl.fk_id_situacao_periodo_letivo = 1 AND NOT av.recuperacao AND av.data_realizada::date <= :today
+             ) pendentes
+             WHERE pendentes.students > pendentes.graded
+             ORDER BY pendentes.date, pendentes.id"
+        );
+        $stmt->execute([':today' => $today]);
 
         return $stmt->fetchAll(\PDO::FETCH_OBJ);
     }
@@ -126,6 +146,54 @@ class Assessments extends Model
         $stmt->execute([':exam' => (int) $examId]);
 
         return $stmt->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
+    /**
+     * Pedidos de alteração de nota ainda não atendidos pelo professor no período letivo ativo (mais antigos primeiro).
+     *
+     * @return object[]
+     */
+    public function pendingGradeRequests(): array
+    {
+        $rows = $this->db->query(
+            "SELECT n.id_notificacao AS id, n.fk_id_avaliacao AS exam_id, n.texto AS text,
+                    TO_CHAR(n.criado_em AT TIME ZONE current_setting('TimeZone'), 'YYYY-MM-DD HH24:MI:SS') AS created_at,
+                    TO_CHAR(n.criado_em AT TIME ZONE current_setting('TimeZone'), 'DD/MM/YYYY \"às\" HH24:MI') AS created_br,
+                    a.nome_administrador AS admin,
+                    av.descricao_avaliacao AS description, av.fk_id_unidade_avaliacao AS unity,
+                    disciplina.nome_disciplina AS discipline,
+                    " . self::LABEL . " AS class_label,
+                    professor.nome_professor AS teacher
+             FROM notificacao n
+             INNER JOIN avaliacoes av ON (n.fk_id_avaliacao = av.id_avaliacao)
+             INNER JOIN turma_disciplina td ON (av.fk_id_turma_disciplina_avaliacao = td.id_turma_disciplina)
+             INNER JOIN disciplina ON (td.fk_id_disciplina = disciplina.id_disciplina)
+             INNER JOIN professor ON (td.fk_id_professor = professor.id_professor)
+             INNER JOIN turma ON (td.fk_id_turma = turma.id_turma)
+             INNER JOIN serie ON (turma.fk_id_serie = serie.id_serie)
+             INNER JOIN cedula_turma ON (turma.fk_id_cedula = cedula_turma.id_cedula_turma)
+             INNER JOIN periodo_letivo pl ON (turma.fk_id_periodo_letivo = pl.id_ano_letivo)
+             LEFT JOIN administrador a ON (n.fk_id_administrador = a.id_administrador)
+             WHERE n.tipo = 'nota_solicitacao' AND n.fk_id_avaliacao IS NOT NULL
+               AND pl.fk_id_situacao_periodo_letivo = 1
+             ORDER BY n.criado_em ASC"
+        )->fetchAll(\PDO::FETCH_OBJ);
+
+        if (!$rows) return [];
+
+        $examIds = array_map(function ($r) { return (int) $r->exam_id; }, $rows);
+        $history = $this->historyRows($examIds);
+
+        $pending = [];
+        foreach ($rows as $r) {
+            $entries = \App\Tools\GradeHistory::entries($history[(int) $r->exam_id] ?? []);
+            if (!\App\Tools\GradeHistory::answered($r->created_at, $entries)) {
+                $pending[] = $r;
+            }
+        }
+
+        return $pending;
     }
 
 

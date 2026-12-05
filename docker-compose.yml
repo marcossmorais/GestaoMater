@@ -60,6 +60,8 @@ services:
       - ./database/46_area_avaliacoes.sql:/docker-entrypoint-initdb.d/46_area_avaliacoes.sql:ro
       - ./database/47_frases_prontas.sql:/docker-entrypoint-initdb.d/47_frases_prontas.sql:ro
       - ./database/48_sequencia_desde_implantacao.sql:/docker-entrypoint-initdb.d/48_sequencia_desde_implantacao.sql:ro
+      - ./database/49_recuperacao_final.sql:/docker-entrypoint-initdb.d/49_recuperacao_final.sql:ro
+      - ./database/50_mural_data_evento.sql:/docker-entrypoint-initdb.d/50_mural_data_evento.sql:ro
       - ./database/dev/99_dev_seed.sql:/docker-entrypoint-initdb.d/99_dev_seed.sql:ro
       - ./database/dev/99b_dev_grade_horario.sql:/docker-entrypoint-initdb.d/99b_dev_grade_horario.sql:ro
       - ./database/dev/99c_dev_07_atestado_falta.sql:/docker-entrypoint-initdb.d/99c_dev_07_atestado_falta.sql:ro

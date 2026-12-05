@@ -67,12 +67,14 @@ class StudentPerformance extends Model
         }
 
         $Gradebook = new \App\Models\TeacherStudent\Gradebook($this->db);
+        $finals = [];
 
         foreach ($Gradebook->bimesterGrades($classId, $enrollmentId) as $g) {
             $id = (int) $g->discipline_class_id;
             $u = (int) $g->unity;
             if (!isset($rows[$id]) || $u < 1 || $u > $rule['units']) continue;
             $rows[$id]['units'][$u] = \App\Models\TeacherStudent\Gradebook::applyRule($g, $rule) + ['graded' => (int) $g->graded];
+            if ($g->final_recovery !== null) $finals[$id] = (float) $g->final_recovery;
         }
 
         $attendance = $this->attendance($enrollmentId, $classId);
@@ -86,6 +88,10 @@ class StudentPerformance extends Model
 
             $row['simulation'] = GradeSimulator::simulate($grades, $rule['passing'], $rule['units'], $rule['maxPerUnit']);
             $row['pendingRecovery'] = array_keys(array_filter($row['units'], function ($unit) { return $unit['needsRecovery']; }));
+            // recuperação final: só quando os 4 bimestres fecharam (média do ano definida)
+            $annual = \App\Models\TeacherStudent\Gradebook::annualAverage($row['units'], $rule);
+            $row['final'] = GradeSimulator::finalRecovery($annual, $finals[$id] ?? null, $rule['passing']);
+            $row['situation'] = self::situation($row);
 
             $a = $attendance[$id] ?? ['absences' => 0, 'excused' => 0, 'lessons' => 0];
             $counted = max(0, $a['absences'] - $a['excused']);
@@ -96,6 +102,31 @@ class StudentPerformance extends Model
         }
 
         return array_values($rows);
+    }
+
+
+    /**
+     * Situação da disciplina no boletim: aprovado · possivel (em andamento) · impossivel (atenção) ·
+     * recuperacao (bimestre aguardando recuperação) · recFinal (aguardando a recuperação final) · abaixo (não atingiu depois da final)
+     */
+    public static function situation(array $row)
+    {
+        if (!empty($row['pendingRecovery'])) return 'recuperacao';
+        if ($row['final']['eligible']) return $row['final']['needs'] ? 'recFinal' : ($row['final']['passed'] ? 'aprovado' : 'abaixo');
+
+        return $row['simulation']['status'];
+    }
+
+
+    /**
+     * Recuperações finais para o conteúdo assinado do boletim: [disciplina => nota] (vazio se ninguém fez)
+     */
+    public static function finalsForDocument(array $rows)
+    {
+        $finals = [];
+        foreach ($rows as $d) if ($d['final']['taken']) $finals[$d['discipline']] = $d['final']['recovery'];
+
+        return $finals;
     }
 
 

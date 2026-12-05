@@ -211,6 +211,30 @@ class PlanReview extends Model
     }
 
 
+    /**
+     * Planos aguardando revisão no período letivo ativo, agrupados por professor (mais antigos primeiro).
+     *
+     * @return object[] id, name, waiting, oldest (Y-m-d), oldest_br (DD/MM/YYYY)
+     */
+    public function waitingByTeacher(): array
+    {
+        return $this->db->query(
+            "SELECT prof.id_professor AS id, prof.nome_professor AS name,
+                    COUNT(p.id_plano)::int AS waiting,
+                    TO_CHAR(MIN(p.data_aula), 'YYYY-MM-DD') AS oldest,
+                    TO_CHAR(MIN(p.data_aula), 'DD/MM/YYYY') AS oldest_br
+             FROM plano_aula p
+             INNER JOIN professor prof ON (p.fk_id_professor = prof.id_professor)
+             INNER JOIN turma_disciplina td ON (p.fk_id_turma_disciplina = td.id_turma_disciplina)
+             INNER JOIN turma ON (td.fk_id_turma = turma.id_turma)
+             INNER JOIN periodo_letivo pl ON (turma.fk_id_periodo_letivo = pl.id_ano_letivo)
+             WHERE p.revisao = 'aguardando' AND pl.fk_id_situacao_periodo_letivo = 1
+             GROUP BY prof.id_professor, prof.nome_professor
+             ORDER BY MIN(p.data_aula) ASC, COUNT(p.id_plano) DESC, prof.nome_professor ASC"
+        )->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
     public function find($planId)
     {
         $stmt = $this->db->prepare(

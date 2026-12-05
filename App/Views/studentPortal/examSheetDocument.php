@@ -10,11 +10,23 @@ $blocks = [];
 $all = [];
 foreach ($this->view->examSheet as $e) {
     if ((int) $e->unity !== $unit) continue;
-    $e->label = $e->recovery ? 'Recuperação' : $e->description;
-    if ($examFilter !== '' && $e->label !== $examFilter) continue;
+    $e->label = Gradebook::examLabel($e);
     if ($subjectFilter !== '' && $e->discipline !== $subjectFilter) continue;
-    $blocks[$e->discipline][] = $e;
-    $all[] = $e;
+    $byDiscipline[$e->discipline][] = $e;
+}
+
+// recuperação e recuperação final ainda sem data entram como "a definir" (respeitando o filtro de avaliação)
+$lastUnit = (int) ($this->view->performanceRule['units'] ?? 4);
+foreach ($byDiscipline ?? [] as $discipline => $list) {
+    foreach ($list as $e) {
+        if ($examFilter !== '' && $e->label !== $examFilter) continue;
+        $blocks[$discipline][] = $e;
+        $all[] = $e;
+    }
+    foreach (Gradebook::missingRecoveries($list, $unit, $lastUnit) as $label) {
+        if ($examFilter !== '' && $label !== $examFilter) continue;
+        $blocks[$discipline][] = (object) ['label' => $label, 'tbd' => true, 'teacher' => $list[0]->teacher, 'recovery' => true];
+    }
 }
 
 $today = (new DateTime('now', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
@@ -35,7 +47,7 @@ require __DIR__ . '/documentHead.php';
             <?php } ?>
         </div>
 
-        <?php if (!$all) { ?>
+        <?php if (!$blocks) { ?>
             <p class="none">Nenhuma avaliação lançada aqui ainda.</p>
         <?php } else { ?>
             <table class="sheet-table sheet-exams">
@@ -46,6 +58,17 @@ require __DIR__ . '/documentHead.php';
                 <?php foreach ($blocks as $discipline => $exams) { ?>
                     <tbody>
                         <?php foreach ($exams as $i => $e) {
+                            if (!empty($e->tbd)) { ?>
+                                <tr>
+                                    <?php if ($i === 0) { ?>
+                                        <th scope="rowgroup" rowspan="<?= count($exams) ?>"><?= htmlspecialchars($discipline) ?><small><?= htmlspecialchars($e->teacher) ?></small></th>
+                                    <?php } ?>
+                                    <td class="is-rec"><strong><?= htmlspecialchars($e->label) ?></strong></td>
+                                    <td class="date"><em>A definir</em></td>
+                                    <td><em>A divulgar</em></td>
+                                    <td></td>
+                                </tr>
+                            <?php continue; }
                             $topics = Gradebook::guideTopics($e->guide_topics);
                             $types = Gradebook::typeLabels($e->types);
                             $time = strtotime($e->date);

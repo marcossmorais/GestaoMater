@@ -23,11 +23,23 @@ class AdminObservabilityController extends Action
         $Observability = Container::getModel('Admin\\Observability');
 
         $filters = $this->filters($Observability);
-        $this->load($Observability, $filters);
+        $this->load($Observability, $filters, $filters['class']);
 
         $this->view->tab = in_array($_GET['aba'] ?? '', self::TABS, true) ? $_GET['aba'] : 'turmas';
-        // painel de indicadores dos professores (ano letivo ativo; não depende dos filtros de período)
-        $this->view->indicators = $this->view->tab === 'professores' ? Container::getModel('Admin\\TeacherIndicators')->forTeachers() : [];
+        $this->view->obsMode = ($_GET['modo'] ?? '') === 'obs' || $this->view->tab === 'disciplinas';
+        // painel de indicadores dos professores (respeita filtro de turma/turno/segmento na Observabilidade)
+        if ($this->view->tab === 'professores' || $this->view->obsMode) {
+            $filtered = $this->view->obsMode && ($filters['class'] || $filters['shift'] || $filters['stage']);
+            if ($filtered) {
+                // só as turmas do filtro entram nos números (não as outras turmas do mesmo professor)
+                $cids = array_values(array_unique(array_map(function ($c) { return (int) $c['id']; }, $this->view->summary['classes'] ?? [])));
+                $this->view->indicators = $cids ? Container::getModel('Admin\\TeacherIndicators')->forTeachers([], null, $cids) : [];
+            } else {
+                $this->view->indicators = Container::getModel('Admin\\TeacherIndicators')->forTeachers();
+            }
+        } else {
+            $this->view->indicators = [];
+        }
 
         $this->render('observability/index', 'AdminLayout');
     }
@@ -52,7 +64,8 @@ class AdminObservabilityController extends Action
         }
 
         $this->view->class = $this->view->summary['classes'][0];
-        $this->view->tab = ($_GET['ver'] ?? '') === 'carometro' ? 'carometro' : 'alunos';
+        $rawVer = (string) ($_GET['ver'] ?? '');
+        $this->view->tab = in_array($rawVer, ['carometro', 'frequencia'], true) ? $rawVer : 'alunos';
 
         $students = array_values($this->view->summary['students']);
         // em risco primeiro, depois pela menor média
@@ -62,6 +75,9 @@ class AdminObservabilityController extends Action
         });
         $this->view->students = $students;
         $this->view->roster = $this->view->tab === 'carometro' ? $this->roster($classId) : [];
+        $this->view->matrix = $this->view->tab === 'frequencia'
+            ? $Observability->attendanceMatrix($classId, (string) ($_GET['mes'] ?? ''), (int) ($_GET['dc'] ?? 0))
+            : null;
 
         $this->render('observability/class', 'AdminLayout');
     }
@@ -180,6 +196,8 @@ class AdminObservabilityController extends Action
         $content = ['matricula' => $enrollmentId, 'nome' => $enrollment->name, 'ano' => $enrollment->school_year, 'regra' => $rule, 'disciplinas' => array_map(function ($d) {
             return [$d['discipline'], array_column($d['units'], 'grade'), $d['absences'], $d['excused'], $d['simulation']['status']];
         }, $rows)];
+        // recuperação final entra no que o código de validação garante (só quando alguém fez)
+        if ($finals = \App\Models\Student\StudentPerformance::finalsForDocument($rows)) $content['recuperacao_final'] = $finals;
         if ($daily !== null) $content['frequencia_dias'] = $daily;
 
         if (!isset($_SESSION)) session_start();
@@ -255,11 +273,17 @@ class AdminObservabilityController extends Action
         $stage = (string) ($_GET['etapa'] ?? '');
         if (!isset(Observability::STAGES[$stage])) $stage = null;
 
+        $classOptions = $period ? $Observability->classList($period, $shift, $stage) : [];
+        $classIds = array_map(function ($c) { return (int) $c->id; }, $classOptions);
+        $classFilter = (int) ($_GET['turma'] ?? 0);
+        if (!in_array($classFilter, $classIds, true)) $classFilter = null;
+
         $this->view->periods = $periods;
         $this->view->shifts = $shifts;
         $this->view->stages = Observability::STAGES;
+        $this->view->classOptions = $classOptions;
 
-        return ['period' => $period, 'unit' => $unit, 'shift' => $shift, 'stage' => $stage];
+        return ['period' => $period, 'unit' => $unit, 'shift' => $shift, 'stage' => $stage, 'class' => $classFilter];
     }
 
 
@@ -271,6 +295,7 @@ class AdminObservabilityController extends Action
             'bimestre' => $filters['unit'],
             'turno' => $filters['shift'],
             'etapa' => $filters['stage'],
+            'turma' => $filters['class'] ?? null,
         ]);
     }
 }
