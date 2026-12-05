@@ -129,48 +129,6 @@
                 }
             }));
         }
-
-        const riskCanvas = document.getElementById('homeChartClassRisk');
-        if (riskCanvas) {
-            const classes = data.risk || [];
-            const labels = classes.length ? classes.map((c) => c.label.split(' · ')[0]) : ['Sem dados'];
-            const values = classes.length ? classes.map((c) => c.atRisk) : [0];
-
-            charts.push(new Chart(riskCanvas, {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'Alunos em risco',
-                        data: values,
-                        backgroundColor: classes.length ? '#F2643D' : theme.grid,
-                        hoverBackgroundColor: classes.length ? '#F2643D' : theme.grid,
-                        borderRadius: 8,
-                        maxBarThickness: 44
-                    }]
-                },
-                options: {
-                    maintainAspectRatio: false,
-                    onHover: classes.length ? pointer : undefined,
-                    onClick: (event, items) => {
-                        if (items.length && classes[items[0].index]) {
-                            window.location.href = '/admin/observabilidade/turma?id=' + encodeURIComponent(classes[items[0].index].id);
-                        }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: MATER_CHART.tooltip(theme, {
-                            enabled: classes.length > 0,
-                            callbacks: {
-                                title: (items) => classes[items[0].dataIndex].label,
-                                label: (c) => `${c.raw} de ${classes[c.dataIndex].students} alunos em risco`
-                            }
-                        })
-                    },
-                    scales: scales(theme)
-                }
-            }));
-        }
     }
 
     draw();

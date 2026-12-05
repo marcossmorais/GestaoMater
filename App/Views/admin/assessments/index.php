@@ -73,9 +73,9 @@ $table = function (array $exams) use ($row) {
                     </div>
                 </div>
                 <div class="m-att-field">
-                    <span class="m-att-label">Etapa</span>
+                    <span class="m-att-label">Segmento</span>
                     <div class="m-seg">
-                        <a href="<?= $h($url(['etapa' => null, 'turma' => null])) ?>" role="button" class="btn <?= $f['stage'] === '' ? 'is-active' : '' ?>">Todas</a>
+                        <a href="<?= $h($url(['etapa' => null, 'turma' => null])) ?>" role="button" class="btn <?= $f['stage'] === '' ? 'is-active' : '' ?>">Todos</a>
                         <?php foreach (Observability::STAGES as $key => $stage) { ?>
                             <a href="<?= $h($url(['etapa' => $key, 'turma' => null])) ?>" role="button" class="btn <?= $f['stage'] === $key ? 'is-active' : '' ?>"><?= $h($stage['short']) ?></a>
                         <?php } ?>

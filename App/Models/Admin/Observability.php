@@ -364,7 +364,8 @@ class Observability extends Model
                     avaliacoes.fk_id_unidade_avaliacao AS unity,
                     COUNT(nota_avaliacao.id_nota) FILTER (WHERE NOT avaliacoes.recuperacao) AS graded,
                     AVG(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE NOT avaliacoes.recuperacao) AS average,
-                    MAX(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE avaliacoes.recuperacao AND NOT avaliacoes.recuperacao_final) AS recovery
+                    MAX(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE avaliacoes.recuperacao AND NOT avaliacoes.recuperacao_final) AS recovery,
+                    MAX(nota_avaliacao.valor_nota / NULLIF(avaliacoes.valor_avaliacao, 0) * 10) FILTER (WHERE avaliacoes.recuperacao_final) AS final_recovery
              FROM nota_avaliacao
              INNER JOIN matricula ON (nota_avaliacao.fk_id_matricula_aluno = matricula.id_matricula)
              INNER JOIN avaliacoes ON (nota_avaliacao.fk_id_avaliacao = avaliacoes.id_avaliacao)
@@ -572,19 +573,32 @@ class Observability extends Model
         }
         unset($t);
 
-        // nota do aluno na disciplina: do bimestre escolhido ou média dos bimestres com nota
+        // nota do aluno na disciplina: do bimestre escolhido ou média dos bimestres com nota (+ recuperação final quando fecha os 4 bimestres)
         $byUnit = [];
+        $finalRecovery = [];
         foreach ($data['grades'] as $g) {
             $e = (int) $g->enrollment_id;
             $id = (int) $g->discipline_class_id;
-            if (!isset($students[$e], $tds[$id]) || (int) $g->graded === 0) continue;
+            if (!isset($students[$e], $tds[$id])) continue;
+            if ($g->final_recovery !== null) {
+                $fr = (float) $g->final_recovery;
+                if (!isset($finalRecovery[$e][$id]) || $fr > $finalRecovery[$e][$id]) {
+                    $finalRecovery[$e][$id] = $fr;
+                }
+            }
+            if ((int) $g->graded === 0) continue;
             $applied = Gradebook::applyRule($g, $rule);
             if ($applied['grade'] !== null) $byUnit[$e][$id][(int) $g->unity] = $applied['grade'];
         }
 
+        $totalUnits = (int) ($rule['units'] ?? 4);
         foreach ($byUnit as $e => $disciplines) {
             foreach ($disciplines as $id => $units) {
                 $grade = round(array_sum($units) / count($units), 2);
+                if ($unit === null && count($units) >= $totalUnits) {
+                    $fr = \App\Tools\GradeSimulator::finalRecovery($grade, $finalRecovery[$e][$id] ?? null, $passing);
+                    if ($fr['grade'] !== null) $grade = $fr['grade'];
+                }
                 $students[$e]['grades'][$id] = $grade;
                 $tds[$id]['gradeSum'] += $grade;
                 $tds[$id]['gradeCount']++;

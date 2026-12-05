@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Mater — Suavização visual dos portais Docente e Aluno
+   Carregado após edu.css em TeacherPortalLayout e studentPortal/pages/home.
+   Substitui bordas grossas (2px) e degrau 3D (0 4px 0 / 0 3px 0) por
+   bordas sutis (1px) e sombras difusas suaves, preservando 100% do layout e UX.
+   ========================================================================== */
+
+html body#teacherPortal,
+html body#studentPortal {
+  --m-bg: #F6F8FC;
+  --m-surface: #FFFFFF;
+  --m-surface-2: #F1F5FB;
+  --m-border: rgba(15, 23, 42, .08);
+  --m-border-strong: #DCE4F0;
+  --m-input-border: #D4DEEC;
+  --m-shadow: 0 2px 12px rgba(15, 23, 42, .045);
+  --m-shadow-hover: 0 8px 24px rgba(15, 23, 42, .085);
+  --m-radius: 16px;
+  --m-radius-md: 12px;
+  --m-radius-sm: 10px;
+  --m-nav-bg: rgba(255, 255, 255, .92);
+  --m-side-bg: #FFFFFF;
+  background: var(--m-bg) !important;
+}
+
+html.nightMode body#teacherPortal,
+html.nightMode body#studentPortal {
+  --m-bg: #0D1117;
+  --m-surface: #161B22;
+  --m-surface-2: #1E2530;
+  --m-border: rgba(255, 255, 255, .08);
+  --m-border-strong: #2B3442;
+  --m-input-border: #2F3947;
+  --m-shadow: 0 2px 14px rgba(0, 0, 0, .28);
+  --m-shadow-hover: 0 8px 24px rgba(0, 0, 0, .42);
+  --m-nav-bg: rgba(18, 23, 30, .92);
+  --m-side-bg: #12171E;
+}
+
+html body#teacherPortal #pagina,
+html body#studentPortal #pagina { background: var(--m-bg) !important; }
+
+/* ---------- Cartões suaves: borda sutil 1px + sombra difusa (preserva estilo rico do feedPost .m-post) */
+html body#teacherPortal .card:not(.m-post),
+html body#studentPortal .card:not(.m-post) {
+  border: 1px solid var(--m-border) !important;
+  box-shadow: var(--m-shadow) !important;
+  border-radius: var(--m-radius) !important;
+}
+html body#teacherPortal .card.m-post,
+html body#studentPortal .card.m-post {
+  border-width: 1px !important;
+  box-shadow: var(--m-shadow) !important;
+  border-radius: var(--m-radius) !important;
+}
+html body#teacherPortal .card.m-att-class:hover,
+html body#teacherPortal a.card:hover,
+html body#studentPortal a.card:hover {
+  box-shadow: var(--m-shadow-hover) !important;
+  border-color: rgba(47, 111, 237, .24) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* ---------- Remove degrau 3D e borda 2px dos botões */
+html body#teacherPortal .btn,
+html body#studentPortal .btn {
+  border-width: 1px !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s, filter .15s;
+}
+html body#teacherPortal .btn-primary,
+html body#studentPortal .btn-primary,
+html body#teacherPortal .m-att-save {
+  background: var(--m-primary) !important;
+  border: 1px solid var(--m-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(47, 111, 237, .22) !important;
+}
+html body#teacherPortal .btn-primary:hover,
+html body#studentPortal .btn-primary:hover,
+html body#teacherPortal .m-att-save:hover {
+  filter: brightness(.96);
+  box-shadow: 0 4px 12px rgba(47, 111, 237, .28) !important;
+}
+html body#teacherPortal .btn-primary:active,
+html body#studentPortal .btn-primary:active {
+  transform: none !important;
+  box-shadow: 0 1px 4px rgba(47, 111, 237, .2) !important;
+}
+html body#teacherPortal .btn-light,
+html body#studentPortal .btn-light,
+html body#teacherPortal .btn-white,
+html body#studentPortal .btn-white {
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border-strong) !important;
+  box-shadow: none !important;
+  color: var(--m-text) !important;
+}
+html body#teacherPortal .btn-light:hover,
+html body#studentPortal .btn-light:hover {
+  background: var(--m-surface-2) !important;
+  border-color: rgba(47, 111, 237, .28) !important;
+}
+html body#teacherPortal .btn-outline-primary,
+html body#studentPortal .btn-outline-primary {
+  border-width: 1px !important;
+}
+
+/* ---------- Campos e selects com borda fina 1px */
+html body#teacherPortal :is(.form-control, .custom-select),
+html body#studentPortal :is(.form-control, .custom-select) {
+  border: 1px solid var(--m-input-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+html body#teacherPortal :is(.form-control, .custom-select):focus,
+html body#studentPortal :is(.form-control, .custom-select):focus {
+  border-color: var(--m-primary) !important;
+  box-shadow: 0 0 0 3px rgba(47, 111, 237, .14) !important;
+}
+
+/* ---------- Blocos internos do edu.css (sem 2px nem 0 4px 0) */
+html body:is(#teacherPortal, #studentPortal) .m-hero {
+  border-width: 1px !important;
+  border-radius: 20px !important;
+  box-shadow: var(--m-shadow) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-tile {
+  border-width: 1px !important;
+  border-radius: 16px !important;
+  box-shadow: var(--m-shadow) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-tile:hover {
+  box-shadow: var(--m-shadow-hover) !important;
+  transform: translateY(-1px) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-tile:active {
+  transform: none !important;
+  box-shadow: var(--m-shadow) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-week-col,
+html body:is(#teacherPortal, #studentPortal) .m-teacher,
+html body:is(#teacherPortal, #studentPortal) .m-profile-side,
+html body:is(#teacherPortal, #studentPortal) .m-profile-card,
+html body:is(#teacherPortal, #studentPortal) .m-profile-bar {
+  border: 1px solid var(--m-border) !important;
+  box-shadow: var(--m-shadow) !important;
+  border-radius: var(--m-radius) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-week-col.is-today {
+  border-color: rgba(47, 111, 237, .35) !important;
+  box-shadow: 0 4px 16px rgba(47, 111, 237, .12) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-day-chip {
+  border: 1px solid var(--m-border-strong) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .05) !important;
+  border-radius: 12px !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-day-chip.is-active {
+  border-color: var(--m-primary) !important;
+  box-shadow: 0 3px 10px rgba(47, 111, 237, .24) !important;
+}
+html body:is(#teacherPortal, #studentPortal) :is(
+  .m-exam,
+  .m-grade-row,
+  .m-slot,
+  .m-guardians li,
+  .m-enrollment,
+  .m-board-type,
+  .m-today-item.m-subj,
+  .m-lesson-item.m-subj,
+  .m-guide-fields,
+  .m-profile-nav button,
+  .m-todo a,
+  .m-sticker
+) {
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+html body#teacherPortal .m-today-item.m-subj {
+  border-left-width: 4px !important;
+}
+html body#studentPortal #studentPortalNavbar .dropdown-menu {
+  border: 1px solid var(--m-border-strong) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .12) !important;
+}
+html body:is(#teacherPortal, #studentPortal) .m-seg {
+  border: 1px solid var(--m-border-strong) !important;
+  box-shadow: none !important;
+}
+html body#teacherPortal #left-panel #sidebar {
+  border-right: 1px solid var(--m-border) !important;
+  box-shadow: 2px 0 16px rgba(15, 23, 42, .03) !important;
+}
+html body#teacherPortal #navbar-top,
+html body#studentPortal #studentPortalNavbar {
+  border-bottom: 1px solid var(--m-border) !important;
+  box-shadow: 0 1px 8px rgba(15, 23, 42, .03) !important;
+}

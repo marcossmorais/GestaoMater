@@ -97,6 +97,112 @@ class Dashboard extends Model
 
 
     /**
+     * Resumo diário do Painel: professores que registraram aula hoje (diário/aula) e alunos ausentes hoje.
+     *
+     * @return array{schoolDay: bool, diary: array{done: int, expected: int, allDone: bool}, absences: array{absent: int, checked: int, pct: ?int}}
+     */
+    public function todaySummary(string $today, bool $schoolDay): array
+    {
+        $weekday = (int) date('w', strtotime($today)) + 1;
+
+        $diaryDone = 0;
+        $diaryExpected = 0;
+        if ($schoolDay) {
+            // Professores com aula hoje (titulares do Fund. 1 + docentes com horário na grade hoje)
+            // e se já registraram diário (diario_dia) ou aula (aula) na data de hoje
+            $stmt = $this->db->prepare(
+                "WITH previstos AS (
+                    SELECT DISTINCT t.fk_id_professor_titular AS teacher_id, t.id_turma AS class_id, NULL::int AS dc_id, TRUE AS homeroom
+                    FROM turma t
+                    INNER JOIN periodo_letivo pl ON (t.fk_id_periodo_letivo = pl.id_ano_letivo)
+                    INNER JOIN curso c ON (t.fk_id_curso = c.id_curso)
+                    WHERE pl.fk_id_situacao_periodo_letivo = 1
+                      AND c.etapa = 'iniciais'
+                      AND t.fk_id_professor_titular IS NOT NULL
+                      AND EXISTS (SELECT 1 FROM matricula m WHERE m.fk_id_turma_matricula = t.id_turma AND m.fk_id_situacao_aluno = 1)
+                    UNION
+                    SELECT DISTINCT td.fk_id_professor AS teacher_id, t.id_turma AS class_id, td.id_turma_disciplina AS dc_id, FALSE AS homeroom
+                    FROM grade_horario gh
+                    INNER JOIN turma_disciplina td ON (gh.fk_id_turma_disciplina = td.id_turma_disciplina)
+                    INNER JOIN turma t ON (td.fk_id_turma = t.id_turma)
+                    INNER JOIN periodo_letivo pl ON (t.fk_id_periodo_letivo = pl.id_ano_letivo)
+                    INNER JOIN curso c ON (t.fk_id_curso = c.id_curso)
+                    WHERE pl.fk_id_situacao_periodo_letivo = 1
+                      AND NOT (c.etapa = 'iniciais' AND t.fk_id_professor_titular = td.fk_id_professor)
+                      AND gh.dia_semana = :weekday
+                ),
+                por_professor AS (
+                    SELECT p.teacher_id,
+                           BOOL_AND(
+                               CASE WHEN p.homeroom
+                                    THEN EXISTS (SELECT 1 FROM diario_dia dd WHERE dd.fk_id_turma = p.class_id AND dd.data_aula = :today1)
+                                    ELSE EXISTS (SELECT 1 FROM aula a WHERE a.fk_id_turma_disciplina = p.dc_id AND a.data_aula = :today2)
+                               END
+                           ) AS registered
+                    FROM previstos p
+                    GROUP BY p.teacher_id
+                )
+                SELECT COUNT(*)::int AS expected,
+                       COUNT(*) FILTER (WHERE registered)::int AS done
+                FROM por_professor"
+            );
+            $stmt->execute([':weekday' => $weekday, ':today1' => $today, ':today2' => $today]);
+            $row = $stmt->fetch(\PDO::FETCH_OBJ);
+            $diaryExpected = (int) ($row->expected ?? 0);
+            $diaryDone = (int) ($row->done ?? 0);
+        }
+
+        // Alunos ausentes hoje (distintos em chamada_diaria e chamada) vs alunos das turmas que já tiveram chamada hoje
+        $stmtAbs = $this->db->prepare(
+            "WITH turmas_chamadas AS (
+                SELECT DISTINCT fk_id_turma AS class_id FROM chamada_diaria WHERE data_aula = :t1
+                UNION
+                SELECT DISTINCT td.fk_id_turma AS class_id
+                FROM chamada ch
+                INNER JOIN turma_disciplina td ON (ch.fk_id_turma_disciplina = td.id_turma_disciplina)
+                WHERE ch.data_aula = :t2
+            ),
+            ausentes AS (
+                SELECT DISTINCT UNNEST(cd.matriculas_ausentes) AS enrollment_id
+                FROM chamada_diaria cd
+                WHERE cd.data_aula = :t3
+                UNION
+                SELECT DISTINCT UNNEST(ch.matriculas_ausentes) AS enrollment_id
+                FROM chamada ch
+                WHERE ch.data_aula = :t4
+            )
+            SELECT
+                (SELECT COUNT(DISTINCT m.id_matricula)::int
+                 FROM matricula m
+                 INNER JOIN turmas_chamadas tc ON (m.fk_id_turma_matricula = tc.class_id)
+                 WHERE m.fk_id_situacao_aluno = 1) AS checked,
+                (SELECT COUNT(DISTINCT m.id_matricula)::int
+                 FROM matricula m
+                 INNER JOIN ausentes a ON (m.id_matricula = a.enrollment_id)
+                 WHERE m.fk_id_situacao_aluno = 1) AS absent"
+        );
+        $stmtAbs->execute([':t1' => $today, ':t2' => $today, ':t3' => $today, ':t4' => $today]);
+        $absRow = $stmtAbs->fetch(\PDO::FETCH_OBJ);
+        $checked = (int) ($absRow->checked ?? 0);
+        $absent = (int) ($absRow->absent ?? 0);
+
+        return [
+            'schoolDay' => $schoolDay,
+            'diary' => [
+                'done' => $diaryDone,
+                'expected' => $diaryExpected,
+                'allDone' => $diaryExpected > 0 && $diaryDone >= $diaryExpected,
+            ],
+            'absences' => [
+                'absent' => $absent,
+                'checked' => $checked,
+                'pct' => $checked > 0 ? (int) round((100 * $absent) / $checked) : null,
+            ],
+        ];
+    }
+
+
+    /**
      * Média de "% de planejamento em dia" a partir de TeacherIndicators::forTeachers().
      *
      * @return array{pct: ?int, teachers: int}
@@ -360,5 +466,97 @@ class Dashboard extends Model
             'days' => $days,
             'upcoming' => array_slice($upcoming, 0, 6),
         ];
+    }
+
+
+    /**
+     * Últimas publicações no mural da escola (aviso_geral) e nas turmas do período ativo (aviso_turma),
+     * para o card de Mural no Painel inicial do admin.
+     *
+     * @return array[]
+     */
+    public function recentBoardPosts(int $limit = 6): array
+    {
+        $whenGeneral = \App\Models\TeacherStudent\ClassBoard::whenSql('ag.data_postagem');
+        $whenClass = \App\Models\TeacherStudent\ClassBoard::whenSql('at.data_postagem');
+        $types = \App\Models\TeacherStudent\ClassBoard::TYPES;
+
+        $stmt = $this->db->prepare(
+            "SELECT * FROM (
+                SELECT 'escola' AS scope,
+                       ag.id_aviso_geral AS id,
+                       NULL::int AS class_id,
+                       ag.aviso AS text,
+                       ag.tipo AS type,
+                       ag.fixado AS pinned,
+                       CASE
+                           WHEN ag.fk_id_professor_destino IS NOT NULL THEN 'Para ' || COALESCE((SELECT p.nome_professor FROM professor p WHERE p.id_professor = ag.fk_id_professor_destino), 'Professor')
+                           WHEN ag.publico = 'professores' THEN 'Todos os professores'
+                           ELSE COALESCE((
+                               SELECT STRING_AGG(s.sigla || ' ' || ct.cedula, ', ' ORDER BY s.sigla, ct.cedula)
+                               FROM aviso_geral_turma agt
+                               INNER JOIN turma t ON (agt.fk_id_turma = t.id_turma)
+                               INNER JOIN serie s ON (t.fk_id_serie = s.id_serie)
+                               INNER JOIN cedula_turma ct ON (t.fk_id_cedula = ct.id_cedula_turma)
+                               WHERE agt.fk_id_aviso_geral = ag.id_aviso_geral
+                           ), 'Toda a escola')
+                       END AS target,
+                       CASE
+                           WHEN ag.fk_id_professor_destino IS NOT NULL THEN 'Direto'
+                           WHEN ag.publico = 'professores' THEN 'Professores'
+                           WHEN ag.publico = 'responsaveis' THEN 'Responsáveis'
+                           ELSE 'Alunos'
+                       END AS meta,
+                       ag.data_postagem AS posted_raw,
+                       $whenGeneral AS posted_when
+                FROM aviso_geral ag
+
+                UNION ALL
+
+                SELECT 'turma' AS scope,
+                       at.id_aviso_turma AS id,
+                       t.id_turma AS class_id,
+                       at.aviso AS text,
+                       at.tipo AS type,
+                       at.fixado AS pinned,
+                       s.sigla || ' ' || ct.cedula || ' · ' || d.nome_disciplina AS target,
+                       COALESCE(autor.nome_professor, titular.nome_professor) AS meta,
+                       at.data_postagem AS posted_raw,
+                       $whenClass AS posted_when
+                FROM aviso_turma at
+                INNER JOIN turma_disciplina td ON (at.fk_id_turma_disciplina = td.id_turma_disciplina)
+                INNER JOIN turma t ON (td.fk_id_turma = t.id_turma)
+                INNER JOIN periodo_letivo pl ON (t.fk_id_periodo_letivo = pl.id_ano_letivo AND pl.fk_id_situacao_periodo_letivo = 1)
+                INNER JOIN serie s ON (t.fk_id_serie = s.id_serie)
+                INNER JOIN cedula_turma ct ON (t.fk_id_cedula = ct.id_cedula_turma)
+                INNER JOIN disciplina d ON (td.fk_id_disciplina = d.id_disciplina)
+                INNER JOIN professor titular ON (td.fk_id_professor = titular.id_professor)
+                LEFT JOIN professor autor ON (at.fk_id_professor = autor.id_professor)
+            ) mural
+            ORDER BY mural.posted_raw DESC, mural.id DESC
+            LIMIT :limit"
+        );
+        $stmt->bindValue(':limit', $limit, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        $out = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_OBJ) as $row) {
+            $typeMeta = $types[$row->type] ?? $types['aviso'];
+            $isSchool = $row->scope === 'escola';
+            $out[] = [
+                'scope' => $row->scope,
+                'scopeLabel' => $isSchool ? 'Escola' : 'Turma',
+                'target' => (string) $row->target,
+                'text' => (string) $row->text,
+                'meta' => (string) $row->meta,
+                'when' => (string) $row->posted_when,
+                'type' => (string) $row->type,
+                'icon' => $typeMeta['icon'],
+                'pinned' => (bool) $row->pinned,
+                'url' => $isSchool ? '/admin/mural' : '/admin/observabilidade/turma?id=' . (int) $row->class_id,
+            ];
+        }
+
+        return $out;
     }
 }

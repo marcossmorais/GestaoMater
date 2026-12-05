@@ -119,24 +119,20 @@ class AdminController extends Action
             ? $Observability->summarize($Observability->collect($periodId), $Observability->rule(), null, $Observability->openUnits())
             : ['stages' => [], 'charts' => null, 'classes' => []];
 
-        $riskClasses = $summary['charts']['classes'] ?? [];
-        usort($riskClasses, function ($a, $b) {
-            return ($b['atRisk'] <=> $a['atRisk']) ?: ($b['students'] <=> $a['students']);
-        });
-
         $this->view->today = $today;
         $this->view->studentTotal = $Student->countActive();
         $this->view->unitControlCurrent = $Settings->unitControlCurrent();
         $this->view->SchoolTermActive = $SchoolTerm->active();
         $this->view->todayAttendance = $Dashboard->todayAttendance($today);
+        $this->view->todaySummary = $Dashboard->todaySummary($today, !empty($this->view->todayAttendance['schoolDay']));
         $this->view->pendingExams = $pendingExams;
-        $this->view->attention = $Dashboard->attentionList([], $pendingExams['items'], 6);
+        $this->view->attention = $Dashboard->attentionList([], $pendingExams['items'], 8);
         $this->view->agenda = $Dashboard->agenda($today, $exams);
+        $this->view->boardPosts = $Dashboard->recentBoardPosts(6);
         $this->view->homeCharts = [
             'stages' => array_map(function ($s) {
                 return ['key' => $s['key'], 'label' => $s['short'], 'full' => $s['label'], 'attendance' => $s['attendance'], 'students' => $s['students']];
             }, $summary['stages'] ?? []),
-            'risk' => array_slice($riskClasses, 0, 8),
         ];
 
         $this->view->listExam = $Exam->readAll(40);
@@ -166,7 +162,7 @@ class AdminController extends Action
         header('Content-Type: application/json');
         echo json_encode([
             'planning' => \App\Models\Admin\Dashboard::planningOnTime($teachers),
-            'attention' => $Dashboard->attentionList($teachers, $pendingExams['items'], 6),
+            'attention' => $Dashboard->attentionList($teachers, $pendingExams['items'], 8),
         ], JSON_UNESCAPED_UNICODE);
     }
 

@@ -62,7 +62,8 @@ $renderNavItem = function (string $key, string $href, string $icon, string $labe
         <div class="col-lg-12 logo d-flex justify-content-center">
             <img class="logo-light" src="<?= $app_url ?>/assets/img/logo-components/logo-completa-480.png" alt="Mater">
             <img class="logo-dark" src="<?= $app_url ?>/assets/img/logo-components/logo-completa-branca-480.png" alt="Mater">
-            <img class="logo-mini" src="<?= $app_url ?>/assets/img/app/icon-192.png" alt="Mater">
+            <img class="logo-mini logo-mini-light" src="<?= $app_url ?>/assets/img/logo-components/logo.png" alt="Mater">
+            <img class="logo-mini logo-mini-dark" src="<?= $app_url ?>/assets/img/logo-components/logo-branco.png" alt="Mater">
         </div>
 
         <ul class="sidebar-lists">
@@ -74,7 +75,7 @@ $renderNavItem = function (string $key, string $href, string $icon, string $labe
             $renderNavItem('painel', '/admin/home', 'fa-home', 'Painel');
             $renderNavItem('turmas', '/admin/observabilidade?aba=turmas', 'fa-users', 'Turmas');
             $renderNavItem('alunos', '/admin/aluno/lista', 'fa-user-graduate', 'Alunos');
-            $renderNavItem('professores', '/admin/observabilidade?aba=professores', 'fa-chalkboard-teacher', 'Professores');
+            $renderNavItem('professores', '/admin/observabilidade?aba=professores', 'fa-chalkboard-teacher', 'Docentes');
             $renderNavItem('avaliacoes', '/admin/avaliacoes', 'fa-marker', 'Avaliações');
             $renderNavItem('pendencias', '/admin/pedagogico', 'fa-inbox', 'Pendências', $adminInboxTotal);
             $renderNavItem('mural', '/admin/mural', 'fa-thumbtack', 'Mural');

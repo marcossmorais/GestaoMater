@@ -33,7 +33,7 @@ $postCard = function ($post, $general) {
     require __DIR__ . '/../../components/feedPost.php';
     return ob_get_clean();
 };
-?>?>
+?>
 
 <section class="m-board m-feed" id="studentBoard">
 

@@ -90,8 +90,8 @@
         if (counter) {
             const total = rows.length;
             counter.textContent = visible === total
-                ? `${total} professor${total === 1 ? '' : 'es'}`
-                : `${visible} de ${total} professor${total === 1 ? '' : 'es'}`;
+                ? `${total} docente${total === 1 ? '' : 's'}`
+                : `${visible} de ${total} docente${total === 1 ? '' : 's'}`;
         }
         if (emptyMsg) {
             emptyMsg.hidden = visible > 0;

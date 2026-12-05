@@ -8,38 +8,6 @@ $audiences = GeneralBoard::AUDIENCES;
 $posts = $this->view->posts;
 $current = $this->view->audience;
 $startCompose = !empty($this->view->teacherId);
-
-$prepared = [];
-foreach ($posts as $p) {
-    $type = $types[$p->type] ?? $types['aviso'];
-    $audience = $audiences[$p->audience] ?? $audiences['alunos'];
-    $read = (int) $p->read_total;
-    $of = (int) $p->audience_total;
-    $direct = $p->teacher_name !== null;
-    $target = $direct ? 'Para ' . $p->teacher_name : ($p->audience === 'professores' ? 'Todos os professores' : ($p->class_label ?: 'Toda a escola'));
-    $readers = ['professores' => 'professores', 'responsaveis' => 'famílias', 'alunos' => 'alunos'][$p->audience] ?? 'alunos';
-    $stat = $direct
-        ? ($read ? 'Lida' : 'Não lida')
-        : $read . ' de ' . $of . ' ' . $readers . ($of ? ' (' . round($read * 100 / $of) . '%)' : '');
-
-    $prepared[] = [
-        'id' => (int) $p->id,
-        'type' => $p->type,
-        'typeLabel' => $type['label'],
-        'typeIcon' => $type['icon'],
-        'audienceLabel' => $direct ? 'Mensagem direta' : $audience['label'],
-        'audienceIcon' => $audience['icon'],
-        'pinned' => (bool) $p->pinned,
-        'direct' => $direct,
-        'target' => $target,
-        'when' => $p->posted_when,
-        'at' => $p->posted_at,
-        'eventDate' => $p->event_date ? date('d/m/Y', strtotime($p->event_date)) : '',
-        'text' => (string) $p->text,
-        'stat' => $stat,
-    ];
-}
-$first = $prepared[0] ?? null;
 ?>
 
 <section id="adminBoard" class="m-att">
@@ -85,7 +53,7 @@ $first = $prepared[0] ?? null;
                     </select>
                 </label>
                 <div class="m-att-field">
-                    <span class="m-att-label">Tipo</span>
+                    <span class="m-att-label">Tipo de aviso</span>
                     <div class="m-board-types" data-board-types>
                         <?php foreach ($types as $key => $t) { ?>
                             <button type="button" class="m-board-type is-type-<?= $key ?> <?= $key === 'aviso' ? 'is-active' : '' ?>" data-type="<?= $key ?>" aria-pressed="<?= $key === 'aviso' ? 'true' : 'false' ?>"><i class="fas <?= $h($t['icon']) ?>" aria-hidden="true"></i><?= $h($t['label']) ?></button>
@@ -93,23 +61,17 @@ $first = $prepared[0] ?? null;
                     </div>
                 </div>
                 <label class="m-att-field m-board-date" data-board-date hidden>
-                    <span class="m-att-label" data-board-date-label>Data da avaliação <small>(opcional)</small></span>
+                    <span class="m-att-label" data-board-date-label>Data do evento <small>(opcional)</small></span>
                     <input type="date" class="form-control" name="eventDate">
                 </label>
-                <label class="m-att-field">
-                    <span class="m-att-label">Mensagem</span>
-                    <textarea class="form-control" name="text" rows="3" maxlength="2000" required placeholder="Ex.: Reunião de pais na quarta-feira, às 19h"></textarea>
-                </label>
-                <div class="m-post-form-actions">
-                    <label class="m-overview-low mb-0" data-board-pin><input type="checkbox" name="pinned"> Fixar no topo</label>
-                    <div class="m-actions">
-                        <button type="button" class="btn btn-light" data-board-compose-cancel>Cancelar</button>
-                        <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane mr-2"></i>Publicar</button>
-                    </div>
+                <textarea class="form-control mb-3" name="text" rows="3" maxlength="2000" placeholder="Escreva o aviso…"></textarea>
+                <div class="m-post-form-bar">
+                    <label class="m-check" data-board-pin><input type="checkbox" name="pinned"> Fixar no topo</label>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane mr-2" aria-hidden="true"></i>Publicar</button>
                 </div>
             </form>
 
-            <nav class="m-seg m-board-filter mb-3" aria-label="Filtrar por público">
+            <nav class="m-seg m-board-filter mb-3" aria-label="Filtrar avisos por público">
                 <a class="btn <?= $current === '' ? 'is-active' : '' ?>" href="/admin/mural">Todos</a>
                 <?php foreach ($audiences as $key => $a) { ?>
                     <a class="btn <?= $current === $key ? 'is-active' : '' ?>" href="/admin/mural?publico=<?= $key ?>"><?= $h($a['label']) ?></a>
@@ -117,53 +79,38 @@ $first = $prepared[0] ?? null;
                 <a class="btn <?= $current === 'direto' ? 'is-active' : '' ?>" href="/admin/mural?publico=direto">Mensagens diretas</a>
             </nav>
 
-            <?php if (!$prepared) { ?>
-                <div class="card m-panel m-empty"><?= $current === 'direto' ? 'Nenhuma mensagem direta enviada.' : 'Nenhum aviso publicado.' ?></div>
+            <?php if (!$posts) { ?>
+                <div class="card m-panel m-empty"><?= $current === 'direto' ? 'Nenhuma mensagem direta enviada' : 'Nenhum aviso geral publicado' . ($current ? ' para ' . $h(mb_strtolower($audiences[$current]['label'])) : '') ?>.</div>
             <?php } else { ?>
-                <div class="m-board-split">
-                    <div class="m-board-list" role="list">
-                        <?php foreach ($prepared as $idx => $item) { ?>
-                            <button type="button" class="m-board-row<?= $idx === 0 ? ' is-selected' : '' ?>" data-board-select="<?= $idx ?>">
-                                <span class="m-board-row-ico"><i class="fas <?= $h($item['typeIcon']) ?>" aria-hidden="true"></i></span>
-                                <span class="m-board-row-body">
-                                    <span class="m-board-row-top">
-                                        <strong><?= $h($item['target']) ?></strong>
-                                        <small><?= $h($item['when']) ?></small>
-                                    </span>
-                                    <p class="m-board-row-preview"><?= $h($item['text']) ?></p>
-                                    <span class="m-board-row-meta">
-                                        <span class="m-pill m-pill-info"><?= $h($item['audienceLabel']) ?></span>
-                                        <span class="m-pill m-pill-muted"><?= $h($item['typeLabel']) ?></span>
-                                        <?php if ($item['pinned']) { ?><span class="m-pill m-pill-warn"><i class="fas fa-thumbtack mr-1" aria-hidden="true"></i>Fixado</span><?php } ?>
-                                        <span><?= $h($item['stat']) ?></span>
-                                    </span>
-                                </span>
-                            </button>
-                        <?php } ?>
-                    </div>
-
-                    <article class="card m-panel m-board-detail" data-board-detail data-admin-post="<?= $first['id'] ?>">
-                        <div class="m-panel-head">
-                            <h6 data-bd-title><?= $h($first['target']) ?></h6>
-                            <div class="d-flex align-items-center" style="gap:6px" data-bd-pills>
-                                <span class="m-pill m-pill-info"><?= $h($first['audienceLabel']) ?></span>
-                                <span class="m-pill m-pill-muted"><?= $h($first['typeLabel']) ?></span>
-                                <?php if ($first['pinned']) { ?><span class="m-pill m-pill-warn"><i class="fas fa-thumbtack mr-1" aria-hidden="true"></i>Fixado</span><?php } ?>
-                            </div>
-                        </div>
-                        <div class="m-board-detail-meta" data-bd-meta>
-                            <span><i class="far fa-clock mr-1" aria-hidden="true"></i><?= $h($first['at']) ?></span>
-                            <?php if ($first['eventDate']) { ?><span><i class="far fa-calendar mr-1" aria-hidden="true"></i><?= $h($first['eventDate']) ?></span><?php } ?>
-                            <span><i class="far fa-eye mr-1" aria-hidden="true"></i><?= $h($first['stat']) ?></span>
-                        </div>
-                        <div class="m-board-detail-text" data-bd-text><?= nl2br($h($first['text'])) ?></div>
-                        <div class="m-board-detail-actions" data-bd-actions>
-                            <?php if (!$first['direct']) { ?>
-                                <button type="button" class="btn btn-light btn-sm" data-admin-pin="<?= $first['pinned'] ? 0 : 1 ?>"><i class="fas fa-thumbtack mr-2" aria-hidden="true"></i><?= $first['pinned'] ? 'Desafixar' : 'Fixar' ?></button>
-                            <?php } ?>
-                            <button type="button" class="btn btn-light btn-sm text-danger ml-auto" data-admin-delete><i class="fas fa-trash-alt mr-2" aria-hidden="true"></i>Excluir</button>
-                        </div>
-                    </article>
+                <div class="m-board-feed">
+                    <?php foreach ($posts as $p) {
+                        $audience = $audiences[$p->audience] ?? $audiences['alunos'];
+                        $read = (int) $p->read_total;
+                        $of = (int) $p->audience_total;
+                        $direct = $p->teacher_name !== null;
+                        $target = $direct ? 'Mensagem direta para ' . $p->teacher_name : ($p->audience === 'professores' ? 'Todos os professores' : ($p->class_label ?: 'Toda a escola'));
+                        $readers = ['professores' => 'professores', 'responsaveis' => 'famílias', 'alunos' => 'alunos'][$p->audience] ?? 'alunos';
+                        $card = [
+                            'attrs' => 'data-admin-post="' . (int) $p->id . '"',
+                            'type' => $p->type,
+                            'pinned' => (bool) $p->pinned,
+                            'author' => 'Coordenação',
+                            'photo' => null,
+                            'to' => $target,
+                            'badges' => [['icon' => (string) $audience['icon'], 'label' => $direct ? 'Mensagem direta' : $audience['label']]],
+                            'when' => $p->posted_when,
+                            'at' => $p->posted_at,
+                            'date' => ClassBoard::eventDate($p->event_date),
+                            'details' => [['Organização', 'Coordenação'], ['Para', $target]],
+                            'text' => $p->text,
+                            'actions' => ($direct ? '' : '<button type="button" class="m-post-act" data-admin-pin="' . ($p->pinned ? 0 : 1) . '"><i class="fas fa-thumbtack" aria-hidden="true"></i>' . ($p->pinned ? 'Desafixar' : 'Fixar') . '</button>')
+                                . '<button type="button" class="m-post-act is-danger" data-admin-delete><i class="fas fa-trash-alt" aria-hidden="true"></i>Excluir</button>',
+                            'stat' => $direct
+                                ? '<i class="fas ' . ($read ? 'fa-check-double' : 'fa-check') . '" aria-hidden="true"></i>' . ($read ? 'Lida' : 'Ainda não lida')
+                                : '<i class="far fa-eye" aria-hidden="true"></i>' . $read . ' de ' . $of . ' ' . $readers . ($of ? ' · ' . round($read * 100 / $of) . '%' : ''),
+                        ];
+                        require __DIR__ . '/../components/feedPost.php';
+                    } ?>
                 </div>
             <?php } ?>
 
@@ -175,10 +122,8 @@ $first = $prepared[0] ?? null;
 <script>
     (function () {
         const root = document.getElementById('adminBoard');
-        const posts = <?= json_encode($prepared, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
         const form = root.querySelector('[data-admin-board-form]');
         const composeBtn = root.querySelector('[data-board-compose-toggle]');
-        const cancelBtn = root.querySelector('[data-board-compose-cancel]');
         const classes = root.querySelector('[data-board-classes]');
         const summary = root.querySelector('[data-board-classes-summary]');
         const teachers = root.querySelector('[data-board-teachers]');
@@ -187,50 +132,14 @@ $first = $prepared[0] ?? null;
         let type = 'aviso';
         let audience = 'alunos';
 
-        const escapeHtml = (s) => String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-        function setCompose(open) {
-            form.hidden = !open;
-            if (composeBtn) composeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (open) {
-                const ta = form.querySelector('[name="text"]');
-                if (ta) ta.focus();
-            }
-        }
-        if (composeBtn) composeBtn.addEventListener('click', () => setCompose(form.hidden));
-        if (cancelBtn) cancelBtn.addEventListener('click', () => setCompose(false));
-
-        // mestre-detalhe: troca o aviso exibido na coluna direita
-        const detail = root.querySelector('[data-board-detail]');
-        function showPost(index) {
-            const p = posts[index];
-            if (!p || !detail) return;
-            detail.dataset.adminPost = String(p.id);
-            detail.querySelector('[data-bd-title]').textContent = p.target;
-            detail.querySelector('[data-bd-pills]').innerHTML =
-                `<span class="m-pill m-pill-info">${escapeHtml(p.audienceLabel)}</span>`
-                + `<span class="m-pill m-pill-muted">${escapeHtml(p.typeLabel)}</span>`
-                + (p.pinned ? `<span class="m-pill m-pill-warn"><i class="fas fa-thumbtack mr-1" aria-hidden="true"></i>Fixado</span>` : '');
-            detail.querySelector('[data-bd-meta]').innerHTML =
-                `<span><i class="far fa-clock mr-1" aria-hidden="true"></i>${escapeHtml(p.at)}</span>`
-                + (p.eventDate ? `<span><i class="far fa-calendar mr-1" aria-hidden="true"></i>${escapeHtml(p.eventDate)}</span>` : '')
-                + `<span><i class="far fa-eye mr-1" aria-hidden="true"></i>${escapeHtml(p.stat)}</span>`;
-            detail.querySelector('[data-bd-text]').innerHTML = escapeHtml(p.text).replace(/\n/g, '<br>');
-            detail.querySelector('[data-bd-actions]').innerHTML =
-                (p.direct ? '' : `<button type="button" class="btn btn-light btn-sm" data-admin-pin="${p.pinned ? 0 : 1}"><i class="fas fa-thumbtack mr-2" aria-hidden="true"></i>${p.pinned ? 'Desafixar' : 'Fixar'}</button>`)
-                + `<button type="button" class="btn btn-light btn-sm text-danger ml-auto" data-admin-delete><i class="fas fa-trash-alt mr-2" aria-hidden="true"></i>Excluir</button>`;
-            root.querySelectorAll('[data-board-select]').forEach((b) => {
-                b.classList.toggle('is-selected', parseInt(b.dataset.boardSelect, 10) === index);
+        if (composeBtn) {
+            composeBtn.addEventListener('click', () => {
+                const open = form.hidden;
+                form.hidden = !open;
+                composeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) form.querySelector('[name="text"]').focus();
             });
         }
-
-        root.addEventListener('click', (event) => {
-            const row = event.target.closest('[data-board-select]');
-            if (row) {
-                showPost(parseInt(row.dataset.boardSelect, 10));
-            }
-        });
 
         function syncTeacher() {
             const direct = audience === 'professores' && teacherSelect.value !== '';
@@ -332,7 +241,7 @@ $first = $prepared[0] ?? null;
             const pin = event.target.closest('[data-admin-pin]');
             const del = event.target.closest('[data-admin-delete]');
             if (!pin && !del) return;
-            if (del && !window.confirm('Excluir este aviso?')) return;
+            if (del && !window.confirm('Excluir este aviso? Ele some para todos que recebem.')) return;
             const id = parseInt((pin || del).closest('[data-admin-post]').dataset.adminPost, 10);
             busy(pin || del, true);
             try {

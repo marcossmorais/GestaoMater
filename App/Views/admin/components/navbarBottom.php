@@ -9,11 +9,7 @@ $inboxCount = isset($adminInboxTotal) ? (int) $adminInboxTotal : 0;
     <ul class="navbar-nav">
 
         <li class="nav-item">
-            <a class="nav-link<?= $navActive === 'painel' ? ' link-active' : '' ?>" href="/admin/home"<?= $navActive === 'painel' ? ' aria-current="page"' : '' ?>><i class="fas fa-home" aria-hidden="true"></i> <span>Painel</span></a>
-        </li>
-
-        <li class="nav-item">
-            <a class="nav-link<?= $navActive === 'turmas' ? ' link-active' : '' ?>" href="/admin/observabilidade?aba=turmas"<?= $navActive === 'turmas' ? ' aria-current="page"' : '' ?>><i class="fas fa-users" aria-hidden="true"></i> <span>Turmas</span></a>
+            <a class="nav-link<?= $navActive === 'observabilidade' ? ' link-active' : '' ?>" href="/admin/observabilidade?aba=disciplinas"<?= $navActive === 'observabilidade' ? ' aria-current="page"' : '' ?>><i class="fas fa-chart-line" aria-hidden="true"></i> <span>Observabilidade</span></a>
         </li>
 
         <li class="nav-item">
@@ -29,7 +25,11 @@ $inboxCount = isset($adminInboxTotal) ? (int) $adminInboxTotal : 0;
         </li>
 
         <li class="nav-item">
-            <button type="button" class="nav-link m-more-toggle bars-xs" aria-label="Mais opções"><i class="fas fa-bars" aria-hidden="true"></i> <span>Mais</span></button>
+            <a class="nav-link<?= $navActive === 'mural' ? ' link-active' : '' ?>" href="/admin/mural"<?= $navActive === 'mural' ? ' aria-current="page"' : '' ?>><i class="fas fa-thumbtack" aria-hidden="true"></i> <span>Mural</span></a>
+        </li>
+
+        <li class="nav-item">
+            <button type="button" class="nav-link m-more-toggle" data-mobile-drawer-toggle aria-expanded="false" aria-controls="sidebar" aria-label="Mais opções"><i class="fas fa-bars" aria-hidden="true"></i> <span>Mais</span></button>
         </li>
 
     </ul>
@@ -37,3 +37,36 @@ $inboxCount = isset($adminInboxTotal) ? (int) $adminInboxTotal : 0;
 </div>
 
 </nav>
+
+<script>
+(function () {
+    const toggle = document.querySelector('[data-mobile-drawer-toggle]');
+    const panel = document.querySelector('body#admin .panel-side');
+    const sidebar = document.getElementById('sidebar');
+    if (!toggle || !panel || !sidebar) return;
+
+    function setOpen(open) {
+        document.body.classList.toggle('m-drawer-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    toggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        setOpen(!document.body.classList.contains('m-drawer-open'));
+    });
+
+    panel.addEventListener('click', (e) => {
+        if (!sidebar.contains(e.target)) setOpen(false);
+    });
+
+    sidebar.addEventListener('click', (e) => {
+        if (e.target.closest('a[href]') && window.matchMedia('(max-width: 767.98px)').matches) {
+            setOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('m-drawer-open')) setOpen(false);
+    });
+})();
+</script>

@@ -19,7 +19,7 @@ $filterHidden = array_filter([
 ]);
 $stageUrl = function ($stage) use ($query, $tab, $obsMode) {
     $q = $query;
-    unset($q['etapa']);
+    unset($q['etapa'], $q['turma']);
     return '/admin/observabilidade?' . http_build_query($q + array_filter([
         'etapa' => $stage,
         'aba' => $tab,
@@ -46,6 +46,13 @@ $averages = array_filter(array_column($summary['students'], 'average'), function
 $schoolAverage = $averages ? array_sum($averages) / count($averages) : null;
 $pendingGrades = array_sum(array_column($summary['disciplineClasses'], 'pendingGrades'));
 $lateTeachers = count(array_filter($summary['teachers'], function ($t) { return $t['status'] === 'atrasado'; }));
+$planStats = \App\Models\Admin\Dashboard::planningOnTime($this->view->indicators);
+$planLateTeachers = 0;
+$recordLateTeachers = 0;
+foreach ($this->view->indicators as $ind) {
+    if (($ind['total']['planLate'] ?? 0) > 0) $planLateTeachers++;
+    if (($ind['total']['recordLate'] ?? 0) > 0) $recordLateTeachers++;
+}
 
 $teacherPhotoDir = "$app_url/assets/img/teacherProfilePhotos/";
 $teacherAvatar = function ($name, $photo) use ($teacherPhotoDir, $h) {
@@ -104,7 +111,7 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
     $stages = $this->view->stages;
     $totalCount = count($indicators);
     if (!$indicators) {
-        echo '<div class="card m-panel m-empty"><p>Nenhum professor com turmas no período ativo.</p></div>';
+        echo '<div class="card m-panel m-empty"><p>Nenhum docente com turmas no período ativo.</p></div>';
         return;
     }
     $lvl = function ($kind, $value) { $l = \App\Tools\TeacherIndicators::level($kind, $value); return $l ? 'is-' . $l : ''; };
@@ -112,11 +119,11 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
     <div class="card m-panel">
         <div class="m-table-head">
             <div>
-                <h6>Painel dos professores</h6>
-                <small class="m-obs-note" data-teacher-count><?= $totalCount ?> professor<?= $totalCount === 1 ? '' : 'es' ?></small>
+                <h6>Painel dos docentes</h6>
+                <small class="m-obs-note" data-teacher-count><?= $totalCount ?> docente<?= $totalCount === 1 ? '' : 's' ?></small>
             </div>
             <div class="m-table-tools" data-teacher-filters>
-                <input type="search" class="form-control" placeholder="Buscar professor…" aria-label="Buscar professor" data-tf-name autocomplete="off">
+                <input type="search" class="form-control" placeholder="Buscar docente…" aria-label="Buscar docente" data-tf-name autocomplete="off">
                 <select class="form-control custom-select" aria-label="Disciplina" data-tf-discipline>
                     <option value="">Todas as disciplinas</option>
                     <?php foreach ($teacherDisciplines as $dn) { ?>
@@ -135,7 +142,7 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
         <div class="m-obs-scroll"><table class="m-obs-table m-ind-table" data-ind-table>
             <thead>
                 <tr>
-                    <th><button type="button" data-sort="text">Professor</button></th>
+                    <th><button type="button" data-sort="text">Docente</button></th>
                     <th><button type="button" data-sort="num">Chamadas</button></th>
                     <th><button type="button" data-sort="num">Planejamento</button></th>
                     <th><button type="button" data-sort="num">Sem plano</button></th>
@@ -179,7 +186,7 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
                 <?php } ?>
             </tbody>
         </table></div>
-        <p class="m-empty mb-0 mt-2" data-tf-empty hidden>Nenhum professor encontrado.</p>
+        <p class="m-empty mb-0 mt-2" data-tf-empty hidden>Nenhum docente encontrado.</p>
     </div>
     <?php require __DIR__ . '/components/profileModals.php'; ?>
     <?php
@@ -194,12 +201,12 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
 
                 <div class="m-page-head">
                     <div>
-                        <h5>Professores</h5>
+                        <h5>Docentes</h5>
                     </div>
                     <div class="m-actions">
                         <a href="/admin/observabilidade?aba=disciplinas" class="btn btn-light"><i class="fas fa-chart-line mr-2" aria-hidden="true"></i>Observabilidade</a>
                         <a href="/admin/professor/lista" class="btn btn-light"><i class="fas fa-list mr-2" aria-hidden="true"></i>Lista completa</a>
-                        <a href="/admin/professor/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo professor</a>
+                        <a href="/admin/professor/cadastro" class="btn btn-primary"><i class="fas fa-plus mr-2" aria-hidden="true"></i>Novo docente</a>
                     </div>
                 </div>
 
@@ -231,38 +238,41 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
                     <div>
                         <h5>Observabilidade</h5>
                     </div>
-                    <div class="m-actions">
-                        <a href="/admin/aluno/lista" class="btn btn-light"><i class="fas fa-user-graduate mr-2" aria-hidden="true"></i>Alunos</a>
-                        <a href="/admin/observabilidade?aba=professores" class="btn btn-light"><i class="fas fa-chalkboard-teacher mr-2" aria-hidden="true"></i>Professores</a>
-                        <a href="/admin/observabilidade?aba=turmas" class="btn btn-light"><i class="fas fa-users mr-2" aria-hidden="true"></i>Turmas</a>
-                    </div>
                 </div>
 
                 <div class="mb-3">
-                    <?php require __DIR__ . '/components/filters.php' ?>
+                    <?php $filterClass = true; require __DIR__ . '/components/filters.php' ?>
                 </div>
 
                 <?php require __DIR__ . '/components/stages.php' ?>
 
                 <div class="m-kpis m-obs-kpis">
                     <div class="card m-kpi">
-                        <div class="m-kpi-icon"><i class="fas fa-user-graduate"></i></div>
+                        <div class="m-kpi-icon is-blue"><i class="fas fa-user-graduate"></i></div>
                         <div><div class="m-kpi-label">Alunos ativos</div><div class="m-kpi-value"><?= $students ?></div></div>
                     </div>
                     <div class="card m-kpi">
-                        <div class="m-kpi-icon"><i class="fas fa-chart-bar"></i></div>
+                        <div class="m-kpi-icon is-teal"><i class="fas fa-chart-bar"></i></div>
                         <div><div class="m-kpi-label">Média geral</div><div class="m-kpi-value"><?= obsGrade($schoolAverage) ?></div></div>
                     </div>
                     <div class="card m-kpi">
-                        <div class="m-kpi-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div class="m-kpi-icon is-coral"><i class="fas fa-exclamation-triangle"></i></div>
                         <div><div class="m-kpi-label">Alunos em risco</div><div class="m-kpi-value"><?= $atRisk ?></div></div>
                     </div>
+                    <a class="card m-kpi m-kpi-link" href="<?= $h($obsTabUrl('professores')) ?>" data-obs-jump="professores">
+                        <div class="m-kpi-icon is-purple"><i class="fas fa-clipboard-list"></i></div>
+                        <div>
+                            <div class="m-kpi-label">Planejamento</div>
+                            <div class="m-kpi-value"><?= $planStats['pct'] !== null ? $planStats['pct'] . '%' : '—' ?></div>
+                            <div class="m-kpi-sub"><?= $planLateTeachers ?> sem plano · <?= $recordLateTeachers ?> sem registro</div>
+                        </div>
+                    </a>
                     <div class="card m-kpi">
-                        <div class="m-kpi-icon"><i class="fas fa-pen"></i></div>
+                        <div class="m-kpi-icon is-amber"><i class="fas fa-pen"></i></div>
                         <div><div class="m-kpi-label">Notas pendentes</div><div class="m-kpi-value"><?= $pendingGrades ?></div></div>
                     </div>
                     <div class="card m-kpi">
-                        <div class="m-kpi-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+                        <div class="m-kpi-icon is-green"><i class="fas fa-chalkboard-teacher"></i></div>
                         <div><div class="m-kpi-label">Docentes com atraso</div><div class="m-kpi-value"><?= $lateTeachers ?></div></div>
                     </div>
                 </div>
@@ -328,31 +338,26 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
 
                         <div class="card m-panel">
                             <div class="m-panel-head">
-                                <h6>Pendências dos professores</h6>
+                                <h6>Pendências dos docentes</h6>
                             </div>
-                            <div class="m-chart"><canvas id="obsChartTeacherPending" aria-label="Pendências dos professores"></canvas></div>
+                            <div class="m-chart"><canvas id="obsChartTeacherPending" aria-label="Pendências dos docentes"></canvas></div>
                         </div>
                     </div>
                     <script>window.MATER_OBS = <?= json_encode($chartData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
                     <script src="<?= asset('/assets/js/adminObservability.js') ?>" defer></script>
                 <?php } ?>
 
-                <nav class="m-obs-tabs" aria-label="Visões">
-                    <a href="<?= $h($obsTabUrl('turmas')) ?>" class="<?= $tab === 'turmas' ? 'is-active' : '' ?>"<?= $tab === 'turmas' ? ' aria-current="page"' : '' ?>><i class="fas fa-users" aria-hidden="true"></i>Por turma</a>
-                    <a href="<?= $h($obsTabUrl('disciplinas')) ?>" class="<?= $tab === 'disciplinas' ? 'is-active' : '' ?>"<?= $tab === 'disciplinas' ? ' aria-current="page"' : '' ?>><i class="fas fa-book" aria-hidden="true"></i>Por disciplina</a>
-                    <a href="<?= $h($obsTabUrl('professores')) ?>" class="<?= $tab === 'professores' ? 'is-active' : '' ?>"<?= $tab === 'professores' ? ' aria-current="page"' : '' ?>><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>Por professor</a>
+                <nav class="m-obs-tabs" data-obs-tabs aria-label="Visões">
+                    <a href="<?= $h($obsTabUrl('turmas')) ?>" data-obs-tab="turmas" class="<?= $tab === 'turmas' ? 'is-active' : '' ?>"<?= $tab === 'turmas' ? ' aria-current="page"' : '' ?>><i class="fas fa-users" aria-hidden="true"></i>Por turma</a>
+                    <a href="<?= $h($obsTabUrl('disciplinas')) ?>" data-obs-tab="disciplinas" class="<?= $tab === 'disciplinas' ? 'is-active' : '' ?>"<?= $tab === 'disciplinas' ? ' aria-current="page"' : '' ?>><i class="fas fa-book" aria-hidden="true"></i>Por disciplina</a>
+                    <a href="<?= $h($obsTabUrl('professores')) ?>" data-obs-tab="professores" class="<?= $tab === 'professores' ? 'is-active' : '' ?>"<?= $tab === 'professores' ? ' aria-current="page"' : '' ?>><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>Por docente</a>
                 </nav>
 
-                <?php if ($tab === 'turmas') { ?>
-
+                <div data-obs-panel="turmas"<?= $tab === 'turmas' ? '' : ' hidden' ?>>
                     <?php $renderClassesTable(); ?>
+                </div>
 
-                <?php } elseif ($tab === 'professores') { ?>
-
-                    <?php $renderTeachersTable(); ?>
-
-                <?php } else { ?>
-
+                <div data-obs-panel="disciplinas"<?= $tab === 'disciplinas' ? '' : ' hidden' ?>>
                     <?php if (!$summary['disciplines']) { ?>
                         <div class="card m-panel m-empty"><p>Nenhuma disciplina encontrada.</p></div>
                     <?php } else { ?>
@@ -390,7 +395,7 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
                                             <td colspan="6">
                                                 <table class="m-obs-table m-disc-subtable">
                                                     <thead>
-                                                        <tr><th>Turma</th><th>Professor</th><th>Média</th><th>Abaixo da média</th><th>Avaliações</th><th>Notas pendentes</th></tr>
+                                                        <tr><th>Turma</th><th>Docente</th><th>Média</th><th>Abaixo da média</th><th>Avaliações</th><th>Notas pendentes</th></tr>
                                                     </thead>
                                                     <tbody>
                                                         <?php foreach ($d['classes'] as $t) { ?>
@@ -412,8 +417,51 @@ $renderTeachersTable = function () use ($teacherDisciplines, $teacherAvatar, $h)
                             </table></div>
                         </div>
                     <?php } ?>
+                </div>
 
-                <?php } ?>
+                <div data-obs-panel="professores"<?= $tab === 'professores' ? '' : ' hidden' ?>>
+                    <?php $renderTeachersTable(); ?>
+                </div>
+
+                <script>
+                (function () {
+                    const nav = document.querySelector('[data-obs-tabs]');
+                    if (!nav) return;
+                    const links = Array.from(nav.querySelectorAll('[data-obs-tab]'));
+                    const panels = Array.from(document.querySelectorAll('[data-obs-panel]'));
+                    const abaInput = document.querySelector('.m-obs-filters input[name="aba"]');
+
+                    function activate(name, pushUrl, scrollToTabs) {
+                        links.forEach((a) => {
+                            const on = a.dataset.obsTab === name;
+                            a.classList.toggle('is-active', on);
+                            if (on) a.setAttribute('aria-current', 'page');
+                            else a.removeAttribute('aria-current');
+                            if (on && pushUrl && window.history && window.history.replaceState) {
+                                window.history.replaceState(null, '', a.getAttribute('href'));
+                            }
+                        });
+                        panels.forEach((p) => { p.hidden = p.dataset.obsPanel !== name; });
+                        if (abaInput) abaInput.value = name;
+                        if (scrollToTabs) nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+
+                    nav.addEventListener('click', (e) => {
+                        const a = e.target.closest('[data-obs-tab]');
+                        if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                        e.preventDefault();
+                        activate(a.dataset.obsTab, true, false);
+                    });
+
+                    document.querySelectorAll('[data-obs-jump]').forEach((el) => {
+                        el.addEventListener('click', (e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                            e.preventDefault();
+                            activate(el.dataset.obsJump, true, true);
+                        });
+                    });
+                })();
+                </script>
 
             <?php } ?>
 
