@@ -11,6 +11,24 @@ use MF\Model\Container;
 class Inbox extends Model
 {
 
+    const CACHE_SECONDS = 120;
+
+
+    /**
+     * Contadores para o badge do menu lateral: guardados na sessão por 2 minutos para não pesar em toda página.
+     * A página de Pendências chama counts() e renova o valor na hora.
+     */
+    public function cachedCounts(): array
+    {
+        $cache = $_SESSION['adminInboxCounts'] ?? null;
+        if (is_array($cache) && isset($cache['at'], $cache['data']) && time() - (int) $cache['at'] < self::CACHE_SECONDS) {
+            return $cache['data'];
+        }
+
+        return $this->counts();
+    }
+
+
     /**
      * @return array{guides: int, certificates: int, occurrences: int, plans: int, gradeRequests: int, total: int}
      */
@@ -41,7 +59,7 @@ class Inbox extends Model
 
         $gradeRequests = count(Container::getModel('Admin\\Assessments')->pendingGradeRequests());
 
-        return [
+        $counts = [
             'guides' => $guides,
             'certificates' => $certificates,
             'occurrences' => $occurrences,
@@ -49,5 +67,9 @@ class Inbox extends Model
             'gradeRequests' => $gradeRequests,
             'total' => $guides + $certificates + $occurrences + $plans + $gradeRequests,
         ];
+
+        if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['adminInboxCounts'] = ['at' => time(), 'data' => $counts];
+
+        return $counts;
     }
 }

@@ -19,14 +19,16 @@ class TeacherIndicators extends Model
 
     /**
      * @param int[] $teacherIds vazio = todos
+     * @param int[] $classIds vazio = todas as turmas; com filtro, só as disciplinas dessas turmas entram na conta
      * @return array id => [id, name, units => [...], exams => [...], total => [...]] em ordem de nome
      */
-    public function forTeachers(array $teacherIds = [], $today = null)
+    public function forTeachers(array $teacherIds = [], $today = null, array $classIds = [])
     {
         $today = $today ?: date('Y-m-d');
 
         $where = 'pl.fk_id_situacao_periodo_letivo = 1';
         if ($teacherIds) $where .= ' AND td.fk_id_professor IN (' . implode(',', array_map('intval', $teacherIds)) . ')';
+        if ($classIds) $where .= ' AND td.fk_id_turma IN (' . implode(',', array_map('intval', $classIds)) . ')';
 
         $rows = $this->db->query(
             "SELECT td.id_turma_disciplina AS dc, td.fk_id_turma AS class_id, td.fk_id_professor AS teacher_id,

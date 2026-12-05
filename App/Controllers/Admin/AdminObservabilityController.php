@@ -31,8 +31,9 @@ class AdminObservabilityController extends Action
         if ($this->view->tab === 'professores' || $this->view->obsMode) {
             $filtered = $this->view->obsMode && ($filters['class'] || $filters['shift'] || $filters['stage']);
             if ($filtered) {
-                $tids = array_values(array_unique(array_map(function ($t) { return (int) $t['id']; }, $this->view->summary['teachers'] ?? [])));
-                $this->view->indicators = $tids ? Container::getModel('Admin\\TeacherIndicators')->forTeachers($tids) : [];
+                // só as turmas do filtro entram nos números (não as outras turmas do mesmo professor)
+                $cids = array_values(array_unique(array_map(function ($c) { return (int) $c['id']; }, $this->view->summary['classes'] ?? [])));
+                $this->view->indicators = $cids ? Container::getModel('Admin\\TeacherIndicators')->forTeachers([], null, $cids) : [];
             } else {
                 $this->view->indicators = Container::getModel('Admin\\TeacherIndicators')->forTeachers();
             }

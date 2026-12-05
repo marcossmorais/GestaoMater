@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '../../../../config/variables.php';
 
-$adminInboxCounts = \MF\Model\Container::getModel('Admin\\Inbox')->counts();
+$adminInboxCounts = \MF\Model\Container::getModel('Admin\\Inbox')->cachedCounts();
 $adminInboxTotal = (int) ($adminInboxCounts['total'] ?? 0);
 
 $path = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
