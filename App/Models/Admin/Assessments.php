@@ -65,6 +65,26 @@ class Assessments extends Model
     }
 
 
+    /**
+     * Avaliações regulares do período ativo já realizadas (até $today) com aluno ativo sem nota, mais antigas primeiro.
+     * Sem limite: alimenta o total de notas pendentes do Painel. Recuperação fica de fora (só quem ficou abaixo faz).
+     */
+    public function dueWithMissingGrades($today)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT * FROM (
+                SELECT " . self::FIELDS . self::BASE . "
+                WHERE pl.fk_id_situacao_periodo_letivo = 1 AND NOT av.recuperacao AND av.data_realizada::date <= :today
+             ) pendentes
+             WHERE pendentes.students > pendentes.graded
+             ORDER BY pendentes.date, pendentes.id"
+        );
+        $stmt->execute([':today' => $today]);
+
+        return $stmt->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
     public function exam($examId)
     {
         $stmt = $this->db->prepare(

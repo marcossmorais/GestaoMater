@@ -140,6 +140,9 @@ $low = function ($grade) use ($passing) {
                                                     echo '<td><span class="m-att-dot is-present" title="Presente"><i class="fas fa-check" aria-hidden="true"></i></span></td>';
                                                 } elseif ($state === 'absent') {
                                                     echo '<td><span class="m-att-dot is-absent" title="Falta"><i class="fas fa-times" aria-hidden="true"></i></span></td>';
+                                                } elseif ($state === 'partial') {
+                                                    [$missed, $total] = $mx['partial'][$eid][$d];
+                                                    echo '<td><span class="m-att-dot is-partial" title="Faltou ' . (int) $missed . ' de ' . (int) $total . ' aulas">' . (int) $missed . '/' . (int) $total . '</span></td>';
                                                 } elseif ($state === 'excused') {
                                                     echo '<td><span class="m-att-dot is-excused" title="Abonada">A</span></td>';
                                                 } else {
@@ -155,6 +158,7 @@ $low = function ($grade) use ($passing) {
                             <span><i class="m-att-dot is-present"><i class="fas fa-check"></i></i> Presente</span>
                             <span><i class="m-att-dot is-absent"><i class="fas fa-times"></i></i> Falta</span>
                             <span><i class="m-att-dot is-excused">A</i> Abonada</span>
+                            <?php if (!$mx['daily'] && !$mx['selectedDc']) { ?><span><i class="m-att-dot is-partial">1/5</i> Faltou parte das aulas do dia</span><?php } ?>
                         </div>
                     <?php } ?>
                 </div>

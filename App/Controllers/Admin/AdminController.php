@@ -111,7 +111,7 @@ class AdminController extends Action
         $Observation = Container::getModel('TeacherStudent\\Observation');
 
         $exams = $Assessments->exams([]);
-        $pendingExams = \App\Models\Admin\Dashboard::pendingExams($exams, $today);
+        $pendingExams = \App\Models\Admin\Dashboard::pendingExams($Assessments->dueWithMissingGrades($today), $today);
 
         $periods = $Observability->periods();
         $periodId = $periods ? (int) $periods[0]->id : 0;
@@ -157,7 +157,7 @@ class AdminController extends Action
         $Assessments = Container::getModel('Admin\\Assessments');
 
         $teachers = $TeacherIndicators->forTeachers([], $today);
-        $pendingExams = \App\Models\Admin\Dashboard::pendingExams($Assessments->exams([]), $today);
+        $pendingExams = \App\Models\Admin\Dashboard::pendingExams($Assessments->dueWithMissingGrades($today), $today);
 
         header('Content-Type: application/json');
         echo json_encode([

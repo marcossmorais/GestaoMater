@@ -607,10 +607,12 @@ html body#admin .m-att-dot {
 html body#admin .m-att-dot.is-present { background: #E3F2FF; color: #1D70D8; }
 html body#admin .m-att-dot.is-absent { background: #FEE4E2; color: #D92D20; }
 html body#admin .m-att-dot.is-excused { background: #FEF3C7; color: #B45309; }
+html body#admin .m-att-dot.is-partial { width: auto; min-width: 26px; padding: 0 5px; border-radius: 12px; font-size: .68rem; font-weight: 800; background: #FFEDD5; color: #C2410C; }
 html body#admin .m-att-dot.is-none { color: var(--m-muted); opacity: .45; }
 html.nightMode body#admin .m-att-dot.is-present { background: rgba(47, 111, 237, .22); color: #7CC4FA; }
 html.nightMode body#admin .m-att-dot.is-absent { background: rgba(229, 72, 77, .22); color: #FF9EA1; }
 html.nightMode body#admin .m-att-dot.is-excused { background: rgba(245, 158, 11, .22); color: #FCD34D; }
+html.nightMode body#admin .m-att-dot.is-partial { background: rgba(249, 115, 22, .22); color: #FDBA74; }
 html body#admin .m-att-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--m-muted); margin-top: 12px; }
 html body#admin .m-att-legend span { display: inline-flex; align-items: center; gap: 6px; }
 

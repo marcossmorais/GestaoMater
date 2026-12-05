@@ -237,6 +237,8 @@ class Dashboard extends Model
 
         foreach ($exams as $e) {
             $missing = max(0, (int) $e->students - (int) $e->graded);
+            // recuperação: só os alunos abaixo da média fazem, então não vira pendência da turma toda
+            if (!empty($e->recovery)) continue;
             if ($e->date <= $today && $missing > 0) {
                 $e->missing = $missing;
                 $items[] = $e;

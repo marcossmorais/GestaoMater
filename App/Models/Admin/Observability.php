@@ -209,15 +209,16 @@ class Observability extends Model
             );
         }
 
+        // por dia: quantas chamadas houve e em quantas cada aluno faltou (todas as disciplinas = várias chamadas no dia)
         $dates = [];
         $absentByDate = [];
         foreach ($calls as $call) {
             $day = (string) $call->day;
-            $dates[$day] = true;
+            $dates[$day] = ($dates[$day] ?? 0) + 1;
             $absentList = json_decode((string) $call->absent_json, true);
             if (is_array($absentList)) {
-                foreach ($absentList as $eid) {
-                    $absentByDate[$day][(int) $eid] = true;
+                foreach (array_unique(array_map('intval', $absentList)) as $eid) {
+                    $absentByDate[$day][$eid] = ($absentByDate[$day][$eid] ?? 0) + 1;
                 }
             }
         }
@@ -244,11 +245,13 @@ class Observability extends Model
         }
 
         $cells = [];
+        $partial = [];
         foreach ($students as $st) {
             $eid = (int) $st->id;
             $ranges = $excusedMap[$eid] ?? [];
             foreach ($dateList as $d) {
-                if (!empty($absentByDate[$d][$eid])) {
+                $missed = $absentByDate[$d][$eid] ?? 0;
+                if ($missed > 0) {
                     $excused = false;
                     foreach ($ranges as $r) {
                         if ($d >= $r[0] && $d <= $r[1]) {
@@ -256,7 +259,15 @@ class Observability extends Model
                             break;
                         }
                     }
-                    $cells[$eid][$d] = $excused ? 'excused' : 'absent';
+                    // faltou só a parte das aulas do dia: não é falta no dia inteiro
+                    if ($excused) {
+                        $cells[$eid][$d] = 'excused';
+                    } elseif ($missed < $dates[$d]) {
+                        $cells[$eid][$d] = 'partial';
+                        $partial[$eid][$d] = [$missed, $dates[$d]];
+                    } else {
+                        $cells[$eid][$d] = 'absent';
+                    }
                 } else {
                     $cells[$eid][$d] = 'present';
                 }
@@ -270,6 +281,7 @@ class Observability extends Model
             'dates' => $dateList,
             'students' => $students,
             'cells' => $cells,
+            'partial' => $partial,
             'disciplines' => $disciplines,
             'selectedDc' => $selectedDc,
         ];
@@ -576,6 +588,7 @@ class Observability extends Model
         // nota do aluno na disciplina: do bimestre escolhido ou média dos bimestres com nota (+ recuperação final quando fecha os 4 bimestres)
         $byUnit = [];
         $finalRecovery = [];
+        $closedUnit = [];
         foreach ($data['grades'] as $g) {
             $e = (int) $g->enrollment_id;
             $id = (int) $g->discipline_class_id;
@@ -588,14 +601,19 @@ class Observability extends Model
             }
             if ((int) $g->graded === 0) continue;
             $applied = Gradebook::applyRule($g, $rule);
-            if ($applied['grade'] !== null) $byUnit[$e][$id][(int) $g->unity] = $applied['grade'];
+            if ($applied['grade'] !== null) {
+                $byUnit[$e][$id][(int) $g->unity] = $applied['grade'];
+                // o ano só fecha (e a recuperação final só vale) com todo bimestre fechado e sem recuperação pendente
+                $closedUnit[$e][$id][(int) $g->unity] = $applied['closed'] && !$applied['needsRecovery'];
+            }
         }
 
         $totalUnits = (int) ($rule['units'] ?? 4);
         foreach ($byUnit as $e => $disciplines) {
             foreach ($disciplines as $id => $units) {
                 $grade = round(array_sum($units) / count($units), 2);
-                if ($unit === null && count($units) >= $totalUnits) {
+                $yearClosed = count(array_filter($closedUnit[$e][$id] ?? [])) >= $totalUnits;
+                if ($unit === null && $yearClosed) {
                     $fr = \App\Tools\GradeSimulator::finalRecovery($grade, $finalRecovery[$e][$id] ?? null, $passing);
                     if ($fr['grade'] !== null) $grade = $fr['grade'];
                 }
