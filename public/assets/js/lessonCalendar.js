@@ -67,7 +67,7 @@
         anchor: parse(linked || config.today),
         selected: linked || config.today,
         filter: 0,
-        data: { lessons: [], plans: [], exams: [], events: [], slots: [], noClass: [], sequence: { enabled: false, units: [] } },
+        data: { lessons: [], plans: [], exams: [], events: [], slots: [], noClass: [], sequence: { enabled: false, units: [] }, days: {} },
         request: 0
     };
 
@@ -169,8 +169,8 @@
         event: ['fa-flag', 'Evento da escola']
     };
 
-    function pill(kind, text, title) {
-        return `<span class="m-cal-pill is-${kind}" title="${escapeHtml(title || text)}"><i class="fas ${kinds[kind][0]}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></span>`;
+    function pill(kind, text, title, extra) {
+        return `<span class="m-cal-pill is-${kind}${extra ? ` ${extra}` : ''}" title="${escapeHtml(title || text)}"><i class="fas ${kinds[kind][0]}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></span>`;
     }
 
     function openSlots(date, items) {
@@ -182,7 +182,7 @@
         const items = dayItems(date);
         const pills = [];
         const label = (dc) => (classOf(dc) || {}).label || '';
-        items.events.forEach((e) => pills.push(pill('event', e.title, `${eventTypes[e.type] || 'Evento'}: ${e.title}`)));
+        items.events.forEach((e) => pills.push(pill('event', e.title, `${eventTypes[e.type] || 'Evento'}: ${e.title}`, `is-ev-${String(e.type).replace(/\W/g, '')}`)));
         items.exams.forEach((e) => pills.push(pill('exam', `${label(e.dc)}: ${e.description}`, `${classLabel(e.dc)}: ${e.description}`)));
         items.lessons.forEach((l) => {
             const plan = items.plans.find((p) => p.dc === l.dc && p.given);
@@ -194,10 +194,21 @@
         return { pills, items };
     }
 
-    // legenda com o total de cada cor no período mostrado
+    // legenda no padrão do Cronograma: cor do dia (bolinha) e, ao lado, o total de cada tipo de registro no período
+    const dayKinds = {
+        feriado: 'Feriado', recesso: 'Recesso', inicio: 'Início e fim do ano letivo', avaliacao: 'Avaliação',
+        evento: 'Evento', fimdesemana: 'Sábado e domingo', letivo: 'Dia letivo', fora: 'Fora do ano letivo'
+    };
     function renderLegend(counts) {
-        $('[data-cal-legend]').innerHTML = Object.keys(kinds).map((kind) => `
-            <span class="is-${kind}"><i class="fas ${kinds[kind][0]}" aria-hidden="true"></i>${kinds[kind][1]}<b>${counts[kind] || 0}</b></span>`).join('');
+        $('[data-cal-legend]').innerHTML = `
+            <div class="m-cal-legend-row">${Object.keys(dayKinds).map((k) => `<span><i class="is-day-${k}"></i>${dayKinds[k]}</span>`).join('')}</div>
+            <div class="m-cal-legend-row is-records">${Object.keys(kinds).filter((k) => k !== 'event').map((kind) => `
+                <span><i class="is-${kind}"></i>${kind === 'exam' ? 'Suas avaliações' : kinds[kind][1]}<b>${counts[kind] || 0}</b></span>`).join('')}</div>`;
+    }
+
+    function dayKind(date) {
+        const kind = (state.data.days || {})[date];
+        return kind && dayKinds[kind] !== undefined || kind === 'fim' ? ` is-day-${kind}` : '';
     }
 
     function countPills(date, counts) {
@@ -223,7 +234,7 @@
             const { pills } = dayPills(date);
             if (day.getMonth() === month) countPills(date, counts);
             cells.push(`
-                <button type="button" class="m-cal-day${day.getMonth() !== month ? ' is-out' : ''}${date === state.selected ? ' is-selected' : ''}" data-cal-date="${date}" aria-label="${weekdays[weekday(day) - 1]}, ${short(date)}${pills.length ? `: ${pills.length} registro${pills.length > 1 ? 's' : ''}` : ''}">
+                <button type="button" class="m-cal-day${day.getMonth() !== month ? ' is-out' : dayKind(date)}${date === state.selected ? ' is-selected' : ''}" data-cal-date="${date}" aria-label="${weekdays[weekday(day) - 1]}, ${short(date)}${pills.length ? `: ${pills.length} registro${pills.length > 1 ? 's' : ''}` : ''}">
                     ${dayNumber(date, day)}
                     <span class="m-cal-pills">${pills.join('')}</span>
                     <span class="m-cal-dots" aria-hidden="true">${pills.slice(0, 6).map((p) => `<i class="${p.match(/is-\w+/)[0]}"></i>`).join('')}</span>
@@ -258,7 +269,7 @@
             const { pills } = dayPills(date);
             const extras = pills.filter((p) => p.includes('is-event') || p.includes('is-exam')).join('');
             columns.push(`
-                <button type="button" class="m-cal-col${date === state.selected ? ' is-selected' : ''}" data-cal-date="${date}">
+                <button type="button" class="m-cal-col${dayKind(date)}${date === state.selected ? ' is-selected' : ''}" data-cal-date="${date}">
                     <span class="m-cal-col-head">${weekdays[i].slice(0, 3)} ${dayNumber(date, day)}</span>
                     <span class="m-cal-pills">${extras}${rows.join('') || (extras ? '' : '<small class="m-cal-free">Sem aulas</small>')}</span>
                 </button>`);
@@ -478,19 +489,27 @@
             bar = document.createElement('div');
             bar.className = 'm-cal-seq';
             bar.setAttribute('data-cal-seq', '');
-            $('[data-cal-grid]').before(bar);
+            $('[data-cal-legend]').after(bar);
         }
         const units = locked() ? state.data.sequence.units.filter((u) => !state.filter || u.dcs.includes(state.filter)) : [];
         const dayName = (d) => `${weekdays[weekday(parse(d)) - 1].slice(0, 3).toLowerCase()} ${short(d)}`;
-        const rows = units.filter((u) => u.nextPlan || u.nextRecord).map((u) => `
+        const pending = units.filter((u) => u.nextPlan || u.nextRecord);
+        const late = pending.filter((u) => u.nextRecord).length;
+        const rows = pending.map((u) => `
             <li>
-                <span><b>${escapeHtml(unitLabel(u))}</b></span>
-                ${u.nextRecord ? `<button type="button" class="btn btn-sm m-cal-seq-late" data-cal-goto="${u.nextRecord}" title="Primeiro dia sem registro"><i class="fas fa-exclamation mr-1" aria-hidden="true"></i>Registrar ${dayName(u.nextRecord)}</button>` : ''}
-                ${u.nextPlan ? `<button type="button" class="btn btn-sm btn-light" data-cal-goto="${u.nextPlan}" title="Próximo dia para planejar"><i class="fas fa-pen mr-1" aria-hidden="true"></i>Planejar ${dayName(u.nextPlan)}</button>` : ''}
+                <b>${escapeHtml(unitLabel(u))}</b>
+                <span class="m-cal-seq-acts">
+                    ${u.nextRecord ? `<button type="button" class="m-cal-seq-chip is-late" data-cal-goto="${u.nextRecord}" title="Primeiro dia sem registro"><i class="fas fa-exclamation" aria-hidden="true"></i>Registrar ${dayName(u.nextRecord)}</button>` : ''}
+                    ${u.nextPlan ? `<button type="button" class="m-cal-seq-chip is-plan" data-cal-goto="${u.nextPlan}" title="Próximo dia para planejar"><i class="fas fa-pen" aria-hidden="true"></i>Planejar ${dayName(u.nextPlan)}</button>` : ''}
+                </span>
             </li>`);
         bar.hidden = !units.length;
         bar.innerHTML = units.length ? `
-            <p class="m-cal-seq-title"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i>Planejamento em sequência: cada dia letivo é planejado e registrado depois do anterior.</p>
+            <div class="m-cal-seq-head">
+                <h6><i class="fas fa-list-ol" aria-hidden="true"></i>Sequência do planejamento</h6>
+                ${late ? `<span class="m-pill m-pill-bad">${late} sem registro</span>` : ''}
+                <small>Cada dia letivo é planejado e registrado depois do anterior.</small>
+            </div>
             ${rows.length ? `<ul>${rows.join('')}</ul>` : '<p class="m-cal-seq-ok"><i class="fas fa-check mr-1" aria-hidden="true"></i>Planejamento e registros em dia.</p>'}` : '';
     }
 

@@ -1417,3 +1417,42 @@ html body .card.m-post.is-read .m-post-text { color: color-mix(in srgb, var(--m-
   .m-board-date input { max-width: none; }
 }
 .m-board-date[hidden] { display: none !important; }
+
+/* ---------- Planejamento no padrão do Cronograma do admin: dia colorido pelo tipo, eventos na cor do tipo,
+   legenda em bolinhas e a sequência como lista compacta embaixo do calendário */
+.m-plan-cal { --cal-exam: #F97316; }
+.m-plan-cal .m-cal-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.m-plan-cal .m-cal-legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; font-weight: 700; color: var(--m-muted); }
+.m-plan-cal .m-cal-legend-row > span { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0; color: var(--m-muted); }
+.m-plan-cal .m-cal-legend-row i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.m-plan-cal .m-cal-legend-row.is-records { padding-top: 8px; border-top: 1px dashed var(--m-border); }
+.m-plan-cal .m-cal-legend-row.is-records b { margin-left: 2px; font-weight: 900; color: var(--m-text); }
+.m-plan-cal .m-cal-legend i.is-open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cal-open); }
+.m-plan-cal .m-cal-legend i.is-exam { background: var(--cal-exam); }
+/* evento da escola na mesma cor do Cronograma (evento/reunião/outro roxo, avaliação laranja, feriado vermelho, recesso verde) */
+.m-plan-cal .m-cal-pill.is-event.is-ev-evento, .m-plan-cal .m-cal-pill.is-event.is-ev-reuniao, .m-plan-cal .m-cal-pill.is-event.is-ev-outro { --k: #7B61FF; }
+.m-plan-cal .m-cal-pill.is-event.is-ev-prova { --k: #F97316; }
+.m-plan-cal .m-cal-pill.is-event.is-ev-feriado { --k: #E5484D; }
+.m-plan-cal .m-cal-pill.is-event.is-ev-recesso { --k: #46A758; }
+.m-plan-cal .m-cal-day[class*="is-day-"] .m-cal-pill.is-open { background: transparent; border: 1px dashed color-mix(in srgb, var(--m-text) 35%, transparent); box-shadow: none; }
+.m-plan-cal .m-cal-day.is-selected, .m-plan-cal .m-cal-col.is-selected { box-shadow: 0 0 0 2px var(--m-primary); }
+
+/* sequência: lista compacta no rodapé do calendário */
+.m-plan-cal .m-cal-seq { margin: 14px 0 0; padding: 12px 0 0; background: none; border: 0; border-top: 1px solid var(--m-border); border-radius: 0; }
+.m-cal-seq-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
+.m-cal-seq-head h6 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 800; color: var(--m-text); }
+.m-cal-seq-head h6 i { color: var(--m-primary); }
+.m-cal-seq-head small { flex-basis: 100%; font-size: 12px; color: var(--m-muted); }
+.m-plan-cal .m-cal-seq ul { gap: 0; }
+.m-plan-cal .m-cal-seq li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 5px 0; font-size: 13.5px; }
+.m-plan-cal .m-cal-seq li + li { padding-top: 5px; border-top: 1px solid var(--m-border); }
+.m-plan-cal .m-cal-seq li > b { font-weight: 800; color: var(--m-text); }
+.m-cal-seq-acts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.m-cal-seq-chip { --k: var(--cal-plan); display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; font-size: 12.5px; font-weight: 800; color: var(--m-text); background: color-mix(in srgb, var(--k) 12%, var(--m-surface)); border: 0; border-left: 3px solid var(--k); border-radius: 6px; cursor: pointer; }
+.m-cal-seq-chip i { font-size: 11px; color: var(--k); }
+.m-cal-seq-chip:hover, .m-cal-seq-chip:focus-visible { background: color-mix(in srgb, var(--k) 22%, var(--m-surface)); outline: none; }
+.m-cal-seq-chip.is-late { --k: #E5484D; }
+@media (max-width: 575.98px) {
+  .m-cal-seq-chip { min-height: 44px; }
+  .m-plan-cal .m-cal-seq li { align-items: flex-start; flex-direction: column; padding: 8px 0; }
+}

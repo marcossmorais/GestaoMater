@@ -1742,12 +1742,12 @@ html body #pagina .m-imp-rollover select.form-control { height: 44px; font-size:
 .is-day-fimdesemana { --d: #3B82F6; }
 .is-day-letivo { --d: #94A3B8; }
 .is-day-fora { --d: transparent; }
-.m-admin-cal .m-cal-day[class*="is-day-"], .m-admin-cal .m-cal-col[class*="is-day-"] { background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border-color: var(--d); }
-.m-admin-cal .m-cal-day.is-day-fimdesemana, .m-admin-cal .m-cal-col.is-day-fimdesemana { background: color-mix(in srgb, var(--d) 32%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 60%, var(--m-surface)); }
-.m-admin-cal .m-cal-day.is-day-letivo, .m-admin-cal .m-cal-col.is-day-letivo { background: color-mix(in srgb, var(--d) 16%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 45%, var(--m-surface)); }
-.m-admin-cal .m-cal-day.is-day-fora, .m-admin-cal .m-cal-col.is-day-fora { background: var(--m-surface); border-color: var(--m-border); }
-.m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-pill, .m-admin-cal .m-cal-col[class*="is-day-"] .m-cal-slot { background: color-mix(in srgb, var(--m-surface) 88%, transparent); border: 1.5px solid #fff; box-shadow: inset 3px 0 0 var(--k); }
-html.nightMode .m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-pill, html.nightMode .m-admin-cal .m-cal-col[class*="is-day-"] .m-cal-slot { border-color: rgba(255, 255, 255, .55); }
+:is(.m-admin-cal, .m-plan-cal) .m-cal-day[class*="is-day-"], :is(.m-admin-cal, .m-plan-cal) .m-cal-col[class*="is-day-"] { background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border-color: var(--d); }
+:is(.m-admin-cal, .m-plan-cal) .m-cal-day.is-day-fimdesemana, :is(.m-admin-cal, .m-plan-cal) .m-cal-col.is-day-fimdesemana { background: color-mix(in srgb, var(--d) 32%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 60%, var(--m-surface)); }
+:is(.m-admin-cal, .m-plan-cal) .m-cal-day.is-day-letivo, :is(.m-admin-cal, .m-plan-cal) .m-cal-col.is-day-letivo { background: color-mix(in srgb, var(--d) 16%, var(--m-surface)); border-color: color-mix(in srgb, var(--d) 45%, var(--m-surface)); }
+:is(.m-admin-cal, .m-plan-cal) .m-cal-day.is-day-fora, :is(.m-admin-cal, .m-plan-cal) .m-cal-col.is-day-fora { background: var(--m-surface); border-color: var(--m-border); }
+:is(.m-admin-cal, .m-plan-cal) .m-cal-day[class*="is-day-"] .m-cal-pill, :is(.m-admin-cal, .m-plan-cal) .m-cal-col[class*="is-day-"] .m-cal-slot { background: color-mix(in srgb, var(--m-surface) 88%, transparent); border: 1.5px solid #fff; box-shadow: inset 3px 0 0 var(--k); }
+html.nightMode :is(.m-admin-cal, .m-plan-cal) .m-cal-day[class*="is-day-"] .m-cal-pill, html.nightMode :is(.m-admin-cal, .m-plan-cal) .m-cal-col[class*="is-day-"] .m-cal-slot { border-color: rgba(255, 255, 255, .55); }
 .m-cal-legend i[class*="is-day-"] { background: var(--d); }
 .m-cal-legend i.is-day-fora { background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border); }
 .m-cal-daykind { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 4px 10px; font-size: 13px; font-weight: 800; border-radius: 8px; background: color-mix(in srgb, var(--d) 50%, var(--m-surface)); border: 1.5px solid var(--d); }
@@ -1866,7 +1866,7 @@ html body #pagina .teacher-role-chip {
   border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-surface); color: var(--m-text); font-size: 14px;
 }
 html body #pagina .teacher-role-chip:has(input:checked) { border-color: var(--m-primary); background: var(--m-primary-soft); }
-.m-admin-cal .m-cal-day[class*="is-day-"] .m-cal-dots i { box-shadow: 0 0 0 1.5px #fff; }
+:is(.m-admin-cal, .m-plan-cal) .m-cal-day[class*="is-day-"] .m-cal-dots i { box-shadow: 0 0 0 1.5px #fff; }
 
 /* ---------- Planejamento em sequência (portal docente, docs/PLANO_COORDENACAO.md) */
 .m-cal-seq { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--m-border); border-left: 4px solid var(--m-primary); border-radius: 10px; background: var(--m-surface); }
