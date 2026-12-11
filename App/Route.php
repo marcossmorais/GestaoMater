@@ -32,6 +32,18 @@ class Route extends Bootstrap
 			'action' => 'home'
 		);
 
+		$routes['adminHomeIndicators'] = array(
+			'route' => '/admin/home/indicadores',
+			'controller' => 'Admin\\AdminController',
+			'action' => 'homeIndicators'
+		);
+
+		$routes['adminGlobalSearch'] = array(
+			'route' => '/admin/busca',
+			'controller' => 'Admin\\AdminController',
+			'action' => 'globalSearch'
+		);
+
 		$routes['adminLogin'] = array(
 			'route' => '/admin/login',
 			'controller' => 'Admin\\AdminController',

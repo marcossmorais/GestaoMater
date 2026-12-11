@@ -26,6 +26,7 @@ require __DIR__ . '/../../config/variables.php';
 	<link href="<?= asset('/node_modules/@fortawesome/fontawesome-free/css/all.css') ?>" rel="stylesheet">
 	<link rel="preload" href="<?= $app_url ?>/assets/fonts/nunito/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="<?= asset('/assets/css/edu.css') ?>">
+	<link rel="stylesheet" href="<?= asset('/assets/css/soft.css') ?>">
 
 </head>
 

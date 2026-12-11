@@ -85,23 +85,29 @@ class TeacherClassController extends Action
     }
 
 
+    /**
+     * Feed do mural: ?turma=ID traz a turma (com os avisos gerais da escola para ela); sem turma, as turmas do professor
+     */
     public function boardList()
     {
         $classId = (int) ($_GET['turma'] ?? 0);
-
-        if (!Container::getModel('Teacher\\TeacherAccess')->canViewClass($this->teacherId(), $classId)) {
-            return $this->json(['error' => 'sem-permissao'], 403);
-        }
-
-        $posts = Container::getModel('TeacherStudent\\ClassBoard')->forClass($classId);
         $access = Container::getModel('Teacher\\TeacherAccess');
         $teacherId = $this->teacherId();
         $canManage = [];
 
-        $general = Container::getModel('TeacherStudent\\GeneralBoard')->forClass($classId);
+        if ($classId === 0) {
+            $classIds = array_map(function ($c) { return (int) $c->class_id; }, Container::getModel('TeacherStudent\\Attendance')->disciplineClassesByTeacher($teacherId));
+            $posts = Container::getModel('TeacherStudent\\ClassBoard')->forClasses($classIds);
+            $general = [];
+        } else {
+            if (!$access->canViewClass($teacherId, $classId)) return $this->json(['error' => 'sem-permissao'], 403);
+            $posts = Container::getModel('TeacherStudent\\ClassBoard')->forClass($classId);
+            $general = Container::getModel('TeacherStudent\\GeneralBoard')->forClass($classId);
+        }
 
         $this->json(['general' => array_map(function ($p) {
-            return ['id' => (int) $p->id, 'text' => $p->text, 'type' => $p->type, 'pinned' => (bool) $p->pinned, 'audience' => $p->audience, 'postedAt' => $p->posted_at];
+            return ['id' => (int) $p->id, 'text' => $p->text, 'type' => $p->type, 'pinned' => (bool) $p->pinned, 'audience' => $p->audience,
+                    'postedAt' => $p->posted_at, 'postedWhen' => $p->posted_when, 'eventDate' => \App\Models\TeacherStudent\ClassBoard::eventDate($p->event_date)];
         }, $general), 'posts' => array_map(function ($p) use ($access, $teacherId, &$canManage) {
             // uma consulta por disciplina da turma, não uma por aviso
             $dc = (int) $p->discipline_class_id;
@@ -113,8 +119,13 @@ class TeacherClassController extends Action
                 'type' => $p->type,
                 'pinned' => (bool) $p->pinned,
                 'discipline' => $p->discipline,
+                'classId' => (int) ($p->class_id ?? 0),
+                'classLabel' => $p->class_label ?? null,
                 'teacher' => $p->teacher,
+                'teacherPhoto' => $p->teacher_photo ?: null,
                 'postedAt' => $p->posted_at,
+                'postedWhen' => $p->posted_when,
+                'eventDate' => \App\Models\TeacherStudent\ClassBoard::eventDate($p->event_date),
                 'readTotal' => (int) $p->read_total,
                 'canManage' => $canManage[$dc],
             ];
@@ -157,6 +168,8 @@ class TeacherClassController extends Action
         }
         if ($text === '' || mb_strlen($text) > 2000) return $this->json(['error' => 'texto-invalido'], 422);
         if (!isset(\App\Models\TeacherStudent\ClassBoard::TYPES[$type])) return $this->json(['error' => 'tipo-invalido'], 422);
+        $eventDate = \App\Models\TeacherStudent\ClassBoard::validEventDate($type, $input['eventDate'] ?? '');
+        if ($eventDate === false) return $this->json(['error' => 'data-invalida'], 422);
 
         $Board = Container::getModel('TeacherStudent\\ClassBoard');
         $db = \App\Connection::getDb();
@@ -167,7 +180,7 @@ class TeacherClassController extends Action
             $db->beginTransaction();
             foreach ($targets as $dc) {
                 $current = $dc;
-                $ids[] = $Board->post($dc, $this->teacherId(), $text, $pinned, $type);
+                $ids[] = $Board->post($dc, $this->teacherId(), $text, $pinned, $type, $eventDate);
             }
             $db->commit();
         } catch (\PDOException $e) {
@@ -250,6 +263,7 @@ class TeacherClassController extends Action
                     'guideMaterial' => $e->guide_material,
                     'guideStatus' => $status[(int) $e->id] ?? null,
                     'recovery' => (bool) $e->recovery,
+                    'final' => (bool) $e->final,
                     'types' => array_values(array_filter(explode(',', $e->types))),
                     'graded' => (int) $e->graded,
                 ];
@@ -259,6 +273,8 @@ class TeacherClassController extends Action
             'perBimester' => $own['perBimester'],
             'examTypes' => $own['examTypes'],
             'passing' => $rule['passing'],
+            // a recuperação final entra no último bimestre
+            'lastUnit' => $rule['units'],
         ]);
     }
 
@@ -275,7 +291,7 @@ class TeacherClassController extends Action
 
     /**
      * Apaga uma avaliação e as notas dela (lançamento errado). Só quem edita a disciplina, só com o bimestre aberto.
-     * A recuperação depende das regulares: se o bimestre já tem recuperação, ela sai primeiro.
+     * A recuperação depende das regulares: se o bimestre já tem recuperação (ou, no último, a recuperação final), ela sai primeiro.
      */
     public function examDelete()
     {
@@ -286,7 +302,9 @@ class TeacherClassController extends Action
 
         if (!$exam || !$this->canEdit($exam->discipline_class_id)) return $this->deny('avaliacoes', $input['exam'] ?? null, 'exclusão de avaliação');
         if (!in_array((int) $exam->unity, $this->openUnits(), true)) return $this->json(['error' => 'unidade-fechada'], 422);
-        if (!$exam->recovery && $Gradebook->examCount($exam->discipline_class_id, $exam->unity)['recovery']) {
+        $count = $Gradebook->examCount($exam->discipline_class_id, $exam->unity);
+        $last = Container::getModel('Student\StudentPerformance')->rule()['units'];
+        if (!$exam->recovery && ($count['recovery'] || ($count['final'] && (int) $exam->unity === $last))) {
             return $this->json(['error' => 'recuperacao-antes'], 422);
         }
 
@@ -297,7 +315,8 @@ class TeacherClassController extends Action
 
 
     /**
-     * Cria avaliação de 0 a 10 (até o limite da disciplina por bimestre) ou a recuperação do bimestre; com "exam", atualiza só os tipos.
+     * Cria avaliação de 0 a 10 (até o limite da disciplina por bimestre), a recuperação do bimestre ou a recuperação final
+     * (no último bimestre); com "exam", atualiza só os tipos.
      * O roteiro é escrito na aba Roteiro de Avaliações (guideSave).
      */
     public function examSave()
@@ -343,27 +362,32 @@ class TeacherClassController extends Action
 
         $unity = (int) ($input['unity'] ?? 0);
         $date = trim((string) ($input['date'] ?? ''));
-        $recovery = !empty($input['recovery']);
+        $final = !empty($input['final']);
+        $recovery = !empty($input['recovery']) && !$final;
 
         $count = $Gradebook->examCount($disciplineClassId, $unity);
         $perBimester = $Gradebook->disciplineRule($disciplineClassId)['perBimester'];
+        $lastUnit = Container::getModel('Student\StudentPerformance')->rule()['units'];
 
         $error = null;
         if (!in_array($unity, $this->openUnits(), true)) $error = ['error' => 'unidade-fechada'];
         elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $error = ['error' => 'data-invalida'];
+        elseif ($final && $unity !== $lastUnit) $error = ['error' => 'final-no-ultimo-bimestre'];
+        elseif ($final && $count['final']) $error = ['error' => 'recuperacao-final-ja-existe'];
+        elseif ($final && $count['regular'] < $perBimester) $error = ['error' => 'recuperacao-antes-das-avaliacoes', 'max' => $perBimester];
         elseif ($recovery && $count['recovery']) $error = ['error' => 'recuperacao-ja-existe'];
         elseif ($recovery && $count['regular'] < $perBimester) $error = ['error' => 'recuperacao-antes-das-avaliacoes', 'max' => $perBimester];
-        elseif (!$recovery && $count['regular'] >= $perBimester) $error = ['error' => 'limite-avaliacoes', 'max' => $perBimester];
+        elseif (!$recovery && !$final && $count['regular'] >= $perBimester) $error = ['error' => 'limite-avaliacoes', 'max' => $perBimester];
 
         if ($error) {
             $this->json($error, 422);
             return null;
         }
 
-        // nome fixo: "1ª avaliação", "2ª avaliação"… ou "Recuperação"
-        $description = $recovery ? 'Recuperação' : ($count['regular'] + 1) . 'ª avaliação';
+        // nome fixo: "1ª avaliação", "2ª avaliação"…, "Recuperação" ou "Recuperação final"
+        $description = $final ? 'Recuperação final' : ($recovery ? 'Recuperação' : ($count['regular'] + 1) . 'ª avaliação');
 
-        $id = $Gradebook->createExam($disciplineClassId, $unity, $description, $date, [], $recovery);
+        $id = $Gradebook->createExam($disciplineClassId, $unity, $description, $date, [], $recovery, $final);
         $Gradebook->saveTypes($id, $types);
 
         return $id;
@@ -438,7 +462,7 @@ class TeacherClassController extends Action
         $rule = $Gradebook->examRule($exam);
 
         $this->json([
-            'exam' => ['id' => (int) $exam->id, 'value' => (float) $exam->value, 'unity' => (int) $exam->unity, 'description' => $exam->description, 'recovery' => (bool) $exam->recovery],
+            'exam' => ['id' => (int) $exam->id, 'value' => (float) $exam->value, 'unity' => (int) $exam->unity, 'description' => $exam->description, 'recovery' => (bool) $exam->recovery, 'final' => (bool) $exam->final],
             'editable' => in_array((int) $exam->unity, $this->openUnits(), true),
             'passing' => $rule['passing'],
             'perBimester' => $rule['perBimester'],
@@ -450,6 +474,7 @@ class TeacherClassController extends Action
                     'photo' => $s->photo,
                     'grade' => $s->grade === null ? null : (float) $s->grade,
                     'bimesterAverage' => $s->bimester_average === null ? null : round((float) $s->bimester_average, 2),
+                    'annualAverage' => isset($s->annual_average) ? round((float) $s->annual_average, 2) : null,
                     // demais avaliações do bimestre (para mostrar a média ao vivo e quanto falta)
                     'othersSum' => $s->others_sum === null ? 0 : round((float) $s->others_sum, 2),
                     'othersCount' => (int) $s->others_count,

@@ -19,6 +19,7 @@ require __DIR__ . '/../../config/variables.php';
 	<link rel="stylesheet" href="<?= asset('/assets/css/stylesheet.css') ?>">
 	<link rel="stylesheet" href="<?= asset('/assets/css/mater.css') ?>">
 	<link rel="stylesheet" href="<?= asset('/assets/css/edu.css') ?>">
+	<link rel="stylesheet" href="<?= asset('/assets/css/admin.css') ?>">
 	<link rel = "shortcut icon" type = "imagem/x-icon" href = "<?= $app_url ?>/assets/img/logo-components/logo.png"/>
 </head>
 
@@ -101,6 +102,8 @@ require __DIR__ . '/../../config/variables.php';
 <script src="<?= asset('/assets/js/main.js') ?>"></script>
 
 <script src="<?= asset('/assets/js/mater.js') ?>"></script>
+
+<script src="<?= asset('/assets/js/adminSearch.js') ?>" defer></script>
 
 <script src="<?= asset('/assets/js/utilities/Bulletin.js') ?>"></script>
 

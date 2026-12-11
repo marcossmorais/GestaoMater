@@ -39,8 +39,9 @@ h1 { margin: 0; font-size: 18px; }
 
 /* Boletim: matéria larga, notas iguais */
 .sheet-bulletin th, .sheet-bulletin td { text-align: center; }
-.sheet-bulletin th:first-child, .sheet-bulletin td:first-child { width: 24%; text-align: left; }
-.sheet-bulletin th:last-child { width: 15%; }
+.sheet-bulletin th, .sheet-bulletin td { padding-left: 3px; padding-right: 3px; font-size: 11px; }
+.sheet-bulletin thead tr:first-child th:first-child, .sheet-bulletin td:first-child { width: 20%; text-align: left; }
+.sheet-bulletin thead tr:first-child th:last-child { width: 11%; }
 .sheet-bulletin .low { font-weight: 700; color: var(--bad); }
 
 /* Horários: coluna do horário fixa, dias iguais */

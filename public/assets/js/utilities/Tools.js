@@ -73,6 +73,43 @@ class Tools {
 
     }
 
+    // Botão ocupado: spinner no lugar do texto, sem clique duplo (on = false volta ao normal)
+
+    busy(button, on = true) {
+
+        if (!button) return
+        button.classList.toggle('is-loading', on)
+        button.disabled = on
+        if (on) button.setAttribute('aria-busy', 'true')
+        else button.removeAttribute('aria-busy')
+
+    }
+
+    // Confirmação no próprio botão: fica verde com o texto por alguns segundos (o toast confirma também)
+
+    flashSaved(button, text = 'Salvo', delay = 2500) {
+
+        if (!button) return
+        clearTimeout(button._materFlash)
+        if (button._materHtml === undefined) button._materHtml = button.innerHTML
+        button.classList.add('is-saved')
+        button.innerHTML = `<i class="fas fa-check-circle mr-2" aria-hidden="true"></i><span>${text}</span>`
+        button._materFlash = setTimeout(() => {
+            button.classList.remove('is-saved')
+            button.innerHTML = button._materHtml
+            button._materHtml = undefined
+        }, delay)
+
+    }
+
+    // Toast que sobrevive a um recarregamento da página (ex.: "Aviso publicado" e reload)
+
+    toastAfterReload(description, background = 'bg-success') {
+
+        try { sessionStorage.setItem('mater-toast', JSON.stringify([description, background])) } catch (e) { }
+
+    }
+
     // Caso nenhuma data de início ou de fim seja preenchida na criação de um ano letivo, essa função vai definir de forma automática 
 
     automaticDate() {

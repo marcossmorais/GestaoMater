@@ -1,13 +1,13 @@
 <?php
+$h = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES); };
+
 $tab = $this->view->tab;
-$unity = $this->view->unity;
-$guides = $this->view->guides;
+$counts = $this->view->counts;
 $requests = $this->view->requests;
-$typeLabels = function ($types) { return \App\Models\TeacherStudent\Gradebook::typeLabels($types); };
-$newGuides = count(array_filter($guides, function ($g) { return !$g->seen; }));
-$pending = count(array_filter($requests, function ($r) { return $r->status === 'pendente'; }));
 $certificates = $this->view->certificates;
-$pendingCertificates = count(array_filter($certificates, function ($c) { return $c->status === 'Pendente'; }));
+$waitingPlans = $this->view->waitingPlans;
+$gradeRequests = $this->view->gradeRequests;
+$newGuides = (int) ($counts['guides'] ?? 0);
 ?>
 
 <section id="adminPedagogical" class="m-att">
@@ -18,59 +18,40 @@ $pendingCertificates = count(array_filter($certificates, function ($c) { return 
 
             <div class="m-page-head">
                 <div>
-                    <h5>Recebidos dos professores</h5>
-                    <p>Roteiros de avaliação, pedidos de ocorrência e atestados para analisar.</p>
+                    <h5>Pendências</h5>
                 </div>
             </div>
 
-            <div class="card m-att-toolbar">
-                <div class="m-att-field">
-                    <span class="m-att-label">Ver</span>
-                    <div class="m-seg m-class-tabs">
-                        <a href="?ver=roteiros&unidade=<?= (int) $unity ?>" role="button" class="btn <?= $tab === 'roteiros' ? 'is-active' : '' ?>"><i class="fas fa-route mr-2"></i>Roteiros<?= $newGuides ? ' (' . $newGuides . ')' : '' ?></a>
-                        <a href="?ver=ocorrencias" role="button" class="btn <?= $tab === 'ocorrencias' ? 'is-active' : '' ?>"><i class="fas fa-flag mr-2"></i>Ocorrências<?= $pending ? ' (' . $pending . ')' : '' ?></a>
-                        <a href="?ver=atestados" role="button" class="btn <?= $tab === 'atestados' ? 'is-active' : '' ?>"><i class="fas fa-notes-medical mr-2"></i>Atestados<?= $pendingCertificates ? ' (' . $pendingCertificates . ')' : '' ?></a>
-                    </div>
-                </div>
-                <?php if ($tab === 'roteiros') { ?>
-                    <div class="m-att-field">
-                        <span class="m-att-label">Bimestre</span>
-                        <div class="m-seg">
-                            <a href="?ver=roteiros" role="button" class="btn <?= $unity === 0 ? 'is-active' : '' ?>">Todos</a>
-                            <?php for ($u = 1; $u <= 4; $u++) { ?>
-                                <a href="?ver=roteiros&unidade=<?= $u ?>" role="button" class="btn <?= $unity === $u ? 'is-active' : '' ?>"><?= $u ?>º</a>
-                            <?php } ?>
+            <?php if ($newGuides > 0) { ?>
+                <div class="card m-panel m-inbox-guides mb-3">
+                    <div class="m-inbox-guides-row">
+                        <div>
+                            <strong><i class="fas fa-route mr-2" aria-hidden="true"></i><?= $newGuides ?> roteiro<?= $newGuides === 1 ? '' : 's' ?> novo<?= $newGuides === 1 ? '' : 's' ?></strong>
                         </div>
+                        <a class="btn btn-primary" href="/admin/avaliacoes?situacao=roteiro-novo"><i class="fas fa-arrow-right mr-2" aria-hidden="true"></i>Ver em Avaliações</a>
                     </div>
-                <?php } ?>
-            </div>
-
-            <?php if ($tab === 'roteiros') { ?>
-
-                <?php if (!$guides) { ?><div class="card m-panel m-empty">Nenhum roteiro recebido<?= $unity ? ' neste bimestre' : '' ?>.</div><?php } ?>
-
-                <div class="m-inbox">
-                    <?php foreach ($guides as $g) { ?>
-                        <article class="card m-panel m-inbox-item <?= $g->seen ? '' : 'is-new' ?>" data-guide="<?= (int) $g->id ?>">
-                            <div class="m-inbox-head">
-                                <strong><?= htmlspecialchars($g->class_label . ' · ' . $g->discipline) ?></strong>
-                                <span class="m-pill <?= $g->seen ? 'm-pill-ok' : 'm-pill-warn' ?>" data-guide-pill><?= $g->seen ? 'Visto' : 'Novo' ?></span>
-                            </div>
-                            <small><?= htmlspecialchars($g->description) ?> · <?= (int) $g->unity ?>º bimestre · avaliação em <?= htmlspecialchars($g->date) ?><?= $g->types ? ' · ' . htmlspecialchars($typeLabels($g->types)) : '' ?></small>
-                            <small><?= htmlspecialchars($g->teacher) ?> · enviado em <?= htmlspecialchars($g->sent_at) ?></small>
-                            <?php if ($g->topics) { ?>
-                                <ul class="m-inbox-topics">
-                                    <?php foreach (explode("\n", $g->topics) as $topic) { ?><li><?= htmlspecialchars($topic) ?></li><?php } ?>
-                                </ul>
-                            <?php } ?>
-                            <?php if ($g->material) { ?><p><b>Material:</b> <?= htmlspecialchars($g->material) ?></p><?php } ?>
-                            <?php if ($g->notes) { ?><p><b>Observações:</b> <?= nl2br(htmlspecialchars($g->notes)) ?></p><?php } ?>
-                            <?php if (!$g->seen) { ?><div><button type="button" class="btn btn-light" data-guide-seen><i class="fas fa-check mr-2"></i>Marcar como visto</button></div><?php } ?>
-                        </article>
-                    <?php } ?>
                 </div>
+            <?php } ?>
 
-            <?php } elseif ($tab === 'atestados') { ?>
+            <nav class="m-obs-tabs" aria-label="Categorias de pendências">
+                <a href="/admin/pedagogico?ver=ocorrencias" class="<?= $tab === 'ocorrencias' ? 'is-active' : '' ?>"<?= $tab === 'ocorrencias' ? ' aria-current="page"' : '' ?>>
+                    <i class="fas fa-flag" aria-hidden="true"></i>Pedidos de ocorrência<?= $counts['occurrences'] ? ' <span class="m-pill m-pill-warn">' . (int) $counts['occurrences'] . '</span>' : '' ?>
+                </a>
+                <a href="/admin/pedagogico?ver=atestados" class="<?= $tab === 'atestados' ? 'is-active' : '' ?>"<?= $tab === 'atestados' ? ' aria-current="page"' : '' ?>>
+                    <i class="fas fa-notes-medical" aria-hidden="true"></i>Atestados<?= $counts['certificates'] ? ' <span class="m-pill m-pill-warn">' . (int) $counts['certificates'] . '</span>' : '' ?>
+                </a>
+                <a href="/admin/pedagogico?ver=planos" class="<?= $tab === 'planos' ? 'is-active' : '' ?>"<?= $tab === 'planos' ? ' aria-current="page"' : '' ?>>
+                    <i class="fas fa-clipboard-check" aria-hidden="true"></i>Planos aguardando revisão<?= $counts['plans'] ? ' <span class="m-pill m-pill-info">' . (int) $counts['plans'] . '</span>' : '' ?>
+                </a>
+                <a href="/admin/pedagogico?ver=notas" class="<?= $tab === 'notas' ? 'is-active' : '' ?>"<?= $tab === 'notas' ? ' aria-current="page"' : '' ?>>
+                    <i class="fas fa-marker" aria-hidden="true"></i>Notas pedidas<?= $counts['gradeRequests'] ? ' <span class="m-pill m-pill-warn">' . (int) $counts['gradeRequests'] . '</span>' : '' ?>
+                </a>
+                <a href="/admin/ocorrencias">
+                    <i class="fas fa-clipboard-list" aria-hidden="true"></i>Ocorrências
+                </a>
+            </nav>
+
+            <?php if ($tab === 'atestados') { ?>
 
                 <?php if (!$certificates) { ?><div class="card m-panel m-empty">Nenhum atestado ou justificativa enviados pelos alunos.</div><?php } ?>
 
@@ -81,14 +62,14 @@ $pendingCertificates = count(array_filter($certificates, function ($c) { return 
                     ?>
                         <article class="card m-panel m-inbox-item <?= $c->status === 'Pendente' ? 'is-new' : '' ?>" data-certificate="<?= (int) $c->id ?>">
                             <div class="m-inbox-head">
-                                <strong><?= htmlspecialchars($c->student) ?> · <?= htmlspecialchars($c->class_label) ?></strong>
-                                <span class="m-pill <?= htmlspecialchars((string) $pill[0]) ?>"><?= htmlspecialchars((string) $pill[1]) ?></span>
+                                <strong><?= $h($c->student) ?> · <?= $h($c->class_label) ?></strong>
+                                <span class="m-pill <?= $h($pill[0]) ?>"><?= $h($pill[1]) ?></span>
                             </div>
-                            <small><?= htmlspecialchars(\App\Models\Student\StudentAttendance::TYPES[$c->type] ?? $c->type) ?> · falta em <?= htmlspecialchars($period) ?> · enviado em <?= htmlspecialchars($c->sent_at) ?></small>
-                            <p><?= htmlspecialchars($c->reason) ?></p>
+                            <small><?= $h(\App\Models\Student\StudentAttendance::TYPES[$c->type] ?? $c->type) ?> · falta em <?= $h($period) ?> · enviado em <?= $h($c->sent_at) ?></small>
+                            <p><?= $h($c->reason) ?></p>
                             <?php if ($c->has_file) { ?><div><a class="btn btn-light" href="/admin/pedagogico/atestado/anexo?id=<?= (int) $c->id ?>" target="_blank" rel="noopener"><i class="fas fa-paperclip mr-2"></i>Ver arquivo</a></div><?php } ?>
                             <?php if ($c->status === 'Aprovado') { ?><p class="m-muted-note mb-0"><?= (int) $c->excused ?> falta<?= (int) $c->excused === 1 ? '' : 's' ?> abonada<?= (int) $c->excused === 1 ? '' : 's' ?></p><?php } ?>
-                            <?php if ($c->answer) { ?><p class="m-muted-note mb-0">Resposta: <?= htmlspecialchars($c->answer) ?></p><?php } ?>
+                            <?php if ($c->answer) { ?><p class="m-muted-note mb-0">Resposta: <?= $h($c->answer) ?></p><?php } ?>
                             <?php if ($c->status === 'Pendente') { ?>
                                 <label class="m-att-field">
                                     <span class="m-att-label">Observação ou motivo da recusa</span>
@@ -103,6 +84,49 @@ $pendingCertificates = count(array_filter($certificates, function ($c) { return 
                     <?php } ?>
                 </div>
 
+            <?php } elseif ($tab === 'planos') { ?>
+
+                <?php if (!$waitingPlans) { ?>
+                    <div class="card m-panel m-empty">Nenhum plano de aula aguardando revisão.</div>
+                <?php } else { ?>
+                    <div class="m-inbox">
+                        <?php foreach ($waitingPlans as $wp) { ?>
+                            <article class="card m-panel m-inbox-item is-new">
+                                <div class="m-inbox-head">
+                                    <strong><?= $h($wp->name) ?></strong>
+                                    <span class="m-pill m-pill-info"><?= (int) $wp->waiting ?> plano<?= (int) $wp->waiting === 1 ? '' : 's' ?></span>
+                                </div>
+                                <small>Mais antigo: aula de <?= $h($wp->oldest_br) ?></small>
+                                <div class="m-actions mt-2">
+                                    <a class="btn btn-primary" href="/admin/observabilidade/professor?id=<?= (int) $wp->id ?>&amp;aba=planejamento&amp;ver=aguardando"><i class="fas fa-clipboard-check mr-2" aria-hidden="true"></i>Revisar planos</a>
+                                </div>
+                            </article>
+                        <?php } ?>
+                    </div>
+                <?php } ?>
+
+            <?php } elseif ($tab === 'notas') { ?>
+
+                <?php if (!$gradeRequests) { ?>
+                    <div class="card m-panel m-empty">Nenhum pedido de alteração de nota em aberto.</div>
+                <?php } else { ?>
+                    <div class="m-inbox">
+                        <?php foreach ($gradeRequests as $gr) { ?>
+                            <article class="card m-panel m-inbox-item is-new">
+                                <div class="m-inbox-head">
+                                    <strong><?= $h($gr->description . ' · ' . $gr->discipline . ' (' . $gr->class_label . ')') ?></strong>
+                                    <span class="m-pill m-pill-warn">Aguardando professor</span>
+                                </div>
+                                <small><?= $h($gr->teacher) ?> · <?= (int) $gr->unity ?>º bimestre · pedido em <?= $h($gr->created_br) ?><?= $gr->admin ? ' por ' . $h($gr->admin) : '' ?></small>
+                                <p><?= nl2br($h($gr->text)) ?></p>
+                                <div class="m-actions">
+                                    <a class="btn btn-primary" href="/admin/avaliacoes/avaliacao?id=<?= (int) $gr->exam_id ?>"><i class="fas fa-marker mr-2" aria-hidden="true"></i>Abrir avaliação</a>
+                                </div>
+                            </article>
+                        <?php } ?>
+                    </div>
+                <?php } ?>
+
             <?php } else { ?>
 
                 <?php if (!$requests) { ?><div class="card m-panel m-empty">Nenhuma solicitação de ocorrência.</div><?php } ?>
@@ -113,13 +137,13 @@ $pendingCertificates = count(array_filter($certificates, function ($c) { return 
                     ?>
                         <article class="card m-panel m-inbox-item <?= $r->status === 'pendente' ? 'is-new' : '' ?>" data-request="<?= (int) $r->id ?>">
                             <div class="m-inbox-head">
-                                <strong><?= htmlspecialchars($r->student) ?> · <?= htmlspecialchars($r->title) ?></strong>
-                                <span class="m-pill <?= htmlspecialchars((string) $pill[0]) ?>"><?= htmlspecialchars((string) $pill[1]) ?></span>
+                                <strong><?= $h($r->student) ?> · <?= $h($r->title) ?></strong>
+                                <span class="m-pill <?= $h($pill[0]) ?>"><?= $h($pill[1]) ?></span>
                             </div>
-                            <small><?= htmlspecialchars($r->category) ?><?= $r->category === 'Elogio' ? '' : ' · gravidade ' . htmlspecialchars($r->severity) ?> · fato em <?= htmlspecialchars($r->date) ?></small>
-                            <small><?= htmlspecialchars($r->teacher) ?> · <?= htmlspecialchars($r->class_label . ' · ' . $r->discipline) ?></small>
-                            <p><?= nl2br(htmlspecialchars($r->description)) ?></p>
-                            <?php if ($r->answer) { ?><p class="m-muted-note mb-0">Resposta: <?= htmlspecialchars($r->answer) ?></p><?php } ?>
+                            <small><?= $h($r->category) ?><?= $r->category === 'Elogio' ? '' : ' · gravidade ' . $h($r->severity) ?> · fato em <?= $h($r->date) ?></small>
+                            <small><?= $h($r->teacher) ?> · <?= $h($r->class_label . ' · ' . $r->discipline) ?></small>
+                            <p><?= nl2br($h($r->description)) ?></p>
+                            <?php if ($r->answer) { ?><p class="m-muted-note mb-0">Resposta: <?= $h($r->answer) ?></p><?php } ?>
                             <?php if ($r->status === 'pendente') { ?>
                                 <label class="m-att-field">
                                     <span class="m-att-label">Medida tomada ou motivo da recusa</span>
@@ -156,12 +180,11 @@ $pendingCertificates = count(array_filter($certificates, function ($c) { return 
         const messages = { 'motivo-obrigatorio': 'Escreva o motivo da recusa.', 'ja-analisada': 'Esta solicitação já foi analisada.' };
 
         root.addEventListener('click', async (event) => {
-            const seen = event.target.closest('[data-guide-seen]');
             const action = event.target.closest('[data-request-action]');
             const certificate = event.target.closest('[data-certificate-action]');
-            if (!seen && !action && !certificate) return;
+            if (!action && !certificate) return;
 
-            const button = seen || action || certificate;
+            const button = action || certificate;
             button.disabled = true;
             try {
                 if (certificate) {
@@ -171,8 +194,6 @@ $pendingCertificates = count(array_filter($certificates, function ($c) { return 
                         accept: certificate.dataset.certificateAction === 'accept',
                         answer: card.querySelector('[data-certificate-answer]').value.trim()
                     });
-                } else if (seen) {
-                    await post('/admin/pedagogico/roteiro/visto', { id: parseInt(button.closest('[data-guide]').dataset.guide, 10) });
                 } else {
                     const card = button.closest('[data-request]');
                     await post('/admin/pedagogico/solicitacao/responder', {

@@ -13,7 +13,6 @@ $active = count(array_filter($phrases, function ($p) { return $p->active; }));
             <div class="m-page-head">
                 <div>
                     <h5>Frases prontas</h5>
-                    <p>Aparecem como sugestão enquanto o professor escreve o resumo da aula ou o diário do dia. Frase de uma disciplina só aparece no registro dela; frase geral aparece em todos.</p>
                 </div>
             </div>
 

@@ -43,6 +43,15 @@
     }
 
     root.addEventListener('click', (event) => {
+        const occJump = event.target.closest('[data-open-occurrences]');
+        if (occJump) {
+            event.preventDefault();
+            openTab('observacoes');
+            const target = document.getElementById('student-occurrences');
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+
         const tab = event.target.closest('[data-tab]');
         if (tab) return openTab(tab.dataset.tab);
 
@@ -199,6 +208,12 @@
     if (chartData) MATER_CHART.onThemeChange(() => { if (canvas.offsetParent) drawChart(chartUnit); });
 
     const startTab = new URLSearchParams(window.location.search).get('aba');
-    openTab(['notas', 'observacoes'].includes(startTab) ? startTab : 'resumo');
+    if (window.location.hash === '#student-occurrences') {
+        openTab('observacoes');
+        const target = document.getElementById('student-occurrences');
+        if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    } else {
+        openTab(['notas', 'observacoes'].includes(startTab) ? startTab : 'resumo');
+    }
 
 })();

@@ -1,0 +1,857 @@
+/* ==========================================================================
+   Mater — Visual limpo do Portal Admin / Coordenação
+   Carregado depois de stylesheet.css, mater.css e edu.css somente no Admin.
+   Profundidade por contraste de superfície + sombra difusa suave (sem bordas grossas 2px nem degrau 3D).
+   ========================================================================== */
+
+html body#admin {
+  --m-bg: #F6F8FC;
+  --m-surface: #FFFFFF;
+  --m-surface-2: #F1F5FB;
+  --m-border: rgba(15, 23, 42, .07);
+  --m-border-strong: #E2E8F0;
+  --m-shadow: 0 2px 12px rgba(15, 23, 42, .045);
+  --m-shadow-hover: 0 8px 24px rgba(15, 23, 42, .08);
+  --m-radius: 16px;
+  --m-radius-md: 12px;
+  --m-radius-sm: 10px;
+  --m-side-bg: #FFFFFF;
+  --m-nav-bg: rgba(255, 255, 255, .92);
+  --m-table-head: #F2F6FC;
+  --m-row-hover: #F8FAFE;
+  background: var(--m-bg) !important;
+}
+
+html.nightMode body#admin {
+  --m-bg: #0D1117;
+  --m-surface: #161B22;
+  --m-surface-2: #1E2530;
+  --m-border: rgba(255, 255, 255, .08);
+  --m-border-strong: #2B3442;
+  --m-shadow: 0 2px 14px rgba(0, 0, 0, .28);
+  --m-shadow-hover: 0 8px 24px rgba(0, 0, 0, .42);
+  --m-side-bg: #12171E;
+  --m-nav-bg: rgba(18, 23, 30, .92);
+  --m-table-head: #1C2330;
+  --m-row-hover: rgba(255, 255, 255, .03);
+}
+
+html body#admin #pagina { background: var(--m-bg) !important; }
+
+/* ---------- Cartões suaves: sem borda 2px, profundidade por sombra difusa e respiro uniforme */
+html body#admin .card:not(.m-post),
+html body#admin .card.m-panel,
+html body#admin .card.m-kpi,
+html body#admin .card.m-att-toolbar,
+html body#admin .card.m-shortcut,
+html body#admin .card.m-obs-group,
+html body#admin .card.m-inbox-item,
+html body#admin .card.m-board-post,
+html body#admin .card.m-occ-stat,
+html body#admin .m-profile-card {
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
+  border-radius: var(--m-radius) !important;
+  box-shadow: var(--m-shadow) !important;
+}
+
+html body#admin .m-kpi-link:hover,
+html body#admin .card.m-shortcut:hover,
+html body#admin .card.m-obs-stage-card:hover {
+  border-color: rgba(47, 111, 237, .24) !important;
+  box-shadow: var(--m-shadow-hover) !important;
+  transform: none !important;
+}
+
+/* Respiro garantido entre cartões empilhados (corrige cards colados) */
+html body#admin .card.m-panel { margin-bottom: 18px; padding: 20px !important; }
+html body#admin .m-home-main > .card.m-panel,
+html body#admin .m-grid > .card.m-panel,
+html body#admin .m-obs-stage-cards > .card.m-panel,
+html body#admin .m-shortcuts > .card.m-shortcut,
+html body#admin .m-kpis > .card.m-kpi { margin-bottom: 0; }
+html body#admin .m-kpis,
+html body#admin .m-grid,
+html body#admin .m-obs-stage-cards,
+html body#admin .m-home-main,
+html body#admin .m-home-charts,
+html body#admin .m-obs-charts-v2,
+html body#admin .card.m-att-toolbar { margin-bottom: 18px !important; gap: 18px; }
+html body#admin .m-inbox { display: flex; flex-direction: column; gap: 14px; }
+html body#admin .m-inbox .card.m-panel { margin-bottom: 0; }
+html body#admin .card.m-obs-group { margin-bottom: 14px; }
+
+/* ---------- Botões, campos e selects planos (remove efeito degrau 3D do edu.css no Admin) */
+html body#admin .btn {
+  box-shadow: none !important;
+  border-width: 1px !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  transform: none !important;
+  transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s;
+}
+html body#admin .btn-primary {
+  background: var(--m-primary) !important;
+  border-color: var(--m-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(47, 111, 237, .22) !important;
+}
+html body#admin .btn-primary:hover {
+  filter: brightness(.95);
+  box-shadow: 0 4px 12px rgba(47, 111, 237, .28) !important;
+}
+html body#admin .btn-light,
+html body#admin .btn-white {
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border-strong) !important;
+  color: var(--m-text) !important;
+}
+html body#admin .btn-light:hover,
+html body#admin .btn-white:hover {
+  background: var(--m-surface-2) !important;
+  border-color: rgba(47, 111, 237, .28) !important;
+}
+html body#admin .btn-outline-primary { border-width: 1px !important; }
+html body#admin .form-control,
+html body#admin .custom-select,
+html body#admin select.form-control {
+  border: 1px solid var(--m-border-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  background-color: var(--m-surface) !important;
+}
+html body#admin .form-control:focus,
+html body#admin .custom-select:focus {
+  border-color: var(--m-primary) !important;
+  box-shadow: 0 0 0 3px rgba(47, 111, 237, .14) !important;
+}
+
+/* Remove borda grossa de controles segmentados, tipos e filtros */
+html body#admin .m-seg {
+  border: 1px solid var(--m-border-strong) !important;
+  background: var(--m-surface-2) !important;
+  box-shadow: none !important;
+  border-radius: 11px !important;
+  padding: 3px;
+}
+html body#admin .m-seg .btn,
+html body#admin .m-seg button,
+html body#admin .m-seg a {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+html body#admin .m-seg .is-active {
+  background: var(--m-surface) !important;
+  color: var(--m-primary) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .08) !important;
+}
+html body#admin .m-board-type { border-width: 1px !important; box-shadow: none !important; }
+
+/* ---------- Sidebar limpa (pílula pastel no item ativo, compacta no desktop para não gerar scroll) */
+html body#admin #left-panel #sidebar {
+  background: var(--m-side-bg) !important;
+  border-right: 1px solid var(--m-border) !important;
+  box-shadow: 2px 0 16px rgba(15, 23, 42, .03) !important;
+  display: flex;
+  flex-direction: column;
+}
+html body#admin #left-panel #sidebar .sidebar-lists {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+html body#admin #left-panel #sidebar .sidebar-lists > li {
+  margin: 1px 10px !important;
+  border-radius: 10px !important;
+}
+html body#admin #left-panel #sidebar .sidebar-lists > li > a {
+  min-height: 34px;
+  padding: 0 11px !important;
+  gap: 10px !important;
+  font-size: 13.5px;
+  font-weight: 600 !important;
+}
+html body#admin #left-panel #sidebar .sidebar-lists li a > i:first-child {
+  font-size: 14px !important;
+  width: 18px !important;
+  height: 18px !important;
+}
+html body#admin #left-panel #sidebar .sidebar-lists .link-active {
+  background: #E8F2FF !important;
+}
+html.nightMode body#admin #left-panel #sidebar .sidebar-lists .link-active {
+  background: rgba(47, 111, 237, .18) !important;
+}
+html body#admin #left-panel #sidebar .sidebar-lists .link-active .link-name,
+html body#admin #left-panel #sidebar .sidebar-lists .link-active a > i:first-child {
+  color: var(--m-primary) !important;
+  font-weight: 700 !important;
+}
+@media (min-width: 768px) {
+  html body#admin #left-panel #sidebar {
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+  html body#admin #left-panel #sidebar::-webkit-scrollbar { display: none; }
+  html body#admin #left-panel #sidebar .logo {
+    padding: 8px 14px 10px !important;
+    margin: 0 !important;
+  }
+  html body#admin #left-panel #sidebar .logo .logo-light,
+  html body#admin #left-panel #sidebar .logo .logo-dark {
+    max-height: 68px !important;
+    width: 174px !important;
+    max-width: 174px !important;
+    height: auto !important;
+    object-fit: contain;
+  }
+  html body#admin #left-panel #sidebar .sidebar-lists .m-side-group {
+    margin: 7px 14px 3px !important;
+    padding: 0 !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+  html body#admin #left-panel #sidebar .sidebar-lists .footer-panel {
+    margin-top: auto !important;
+    padding-top: 6px !important;
+    border-top: 1px solid var(--m-border);
+  }
+  html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li {
+    margin: 1px 10px !important;
+    border-radius: 10px !important;
+  }
+  html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li a {
+    min-height: 34px !important;
+    padding: 0 11px !important;
+    font-size: 13.5px !important;
+  }
+}
+@media (min-width: 768px) and (max-height: 760px) {
+  html body#admin #left-panel #sidebar .sidebar-lists > li > a,
+  html body#admin #left-panel #sidebar .sidebar-lists .footer-panel li a {
+    min-height: 30px !important;
+    font-size: 13px !important;
+  }
+  html body#admin #left-panel #sidebar .sidebar-lists .m-side-group {
+    margin: 5px 14px 2px !important;
+  }
+}
+
+/* ---------- Topbar limpa com busca global à esquerda */
+html body#admin #navbar-top {
+  background: var(--m-nav-bg) !important;
+  border-bottom: 1px solid var(--m-border) !important;
+  box-shadow: 0 1px 8px rgba(15, 23, 42, .03) !important;
+}
+html body#admin .m-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html body#admin .m-topbar-left .m-gsearch { flex: 0 1 360px; width: 100%; }
+html body#admin .m-topbar-left .m-gsearch input {
+  width: 100%;
+  height: 38px;
+  background: var(--m-surface-2);
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  padding-left: 36px;
+}
+html body#admin .m-topbar-left .m-gsearch input:focus {
+  background: var(--m-surface);
+  border-color: var(--m-primary) !important;
+}
+html body#admin .m-topbar-left .m-gsearch-menu { left: 0; right: auto; }
+@media (max-width: 767.98px) {
+  html body#admin .m-topbar-left { flex: 0 0 auto; }
+  html body#admin .m-topbar-left .m-gsearch:not(.is-open) { display: none; }
+  html body#admin .m-topbar-left .m-gsearch.is-open {
+    display: block !important;
+    position: fixed;
+    top: 60px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    z-index: 1070;
+    background: var(--m-surface);
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid var(--m-border-strong);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .22);
+  }
+  html body#admin .m-topbar-left .m-gsearch.is-open input { width: 100%; height: 44px; font-size: 16px; }
+  html body#admin .m-topbar-left .m-gsearch.is-open > i { left: 22px; top: 30px; transform: translateY(-50%); }
+  html body#admin .m-topbar-left .m-gsearch.is-open .m-gsearch-menu {
+    position: static;
+    width: 100%;
+    margin-top: 6px;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    max-height: 60vh;
+  }
+  html body#admin .m-gsearch-trigger { display: inline-flex; min-width: 44px; min-height: 44px; }
+}
+
+/* ---------- Abas em pílula: SEM barra de scroll feia no desktop */
+html body#admin .m-obs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-x: visible;
+  margin-bottom: 18px;
+  padding-bottom: 0;
+}
+html body#admin .m-obs-tabs a {
+  background: var(--m-surface);
+  border: 1px solid var(--m-border-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  font-weight: 600;
+  color: var(--m-muted);
+}
+html body#admin .m-obs-tabs a:hover {
+  border-color: rgba(47, 111, 237, .3);
+  color: var(--m-text);
+}
+html body#admin .m-obs-tabs a.is-active {
+  background: var(--m-primary);
+  border-color: var(--m-primary);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(47, 111, 237, .24);
+}
+html body#admin .m-obs-tabs a.is-active .m-pill {
+  background: rgba(255, 255, 255, .22);
+  color: #fff;
+}
+@media (max-width: 767.98px) {
+  html body#admin .m-obs-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html body#admin .m-obs-tabs::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- Tabelas unificadas estilo SchoolHub (faixa azul-gelo, fotos 100% alinhadas à esquerda) */
+html body#admin .m-obs-table,
+html body#admin #student-table,
+html body#admin #teacher-table,
+html body#admin #admin-table,
+html body#admin #classe-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+html body#admin .m-obs-table thead th,
+html body#admin #student-table thead th,
+html body#admin #teacher-table thead th,
+html body#admin #admin-table thead th,
+html body#admin #classe-table thead th {
+  background: var(--m-table-head);
+  border: 0 !important;
+  color: var(--m-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding: 12px 12px;
+  text-align: left !important;
+  vertical-align: middle;
+}
+html body#admin .m-obs-table thead th:first-child,
+html body#admin #student-table thead th:first-child,
+html body#admin #teacher-table thead th:first-child,
+html body#admin #admin-table thead th:first-child,
+html body#admin #classe-table thead th:first-child { border-radius: 10px 0 0 10px; }
+html body#admin .m-obs-table thead th:last-child,
+html body#admin #student-table thead th:last-child,
+html body#admin #teacher-table thead th:last-child,
+html body#admin #admin-table thead th:last-child,
+html body#admin #classe-table thead th:last-child { border-radius: 0 10px 10px 0; }
+
+html body#admin .m-obs-table tbody td,
+html body#admin #student-table tbody td,
+html body#admin #teacher-table tbody td,
+html body#admin #admin-table tbody td,
+html body#admin #classe-table tbody td {
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--m-border) !important;
+  padding: 12px 12px;
+  vertical-align: middle;
+  text-align: left !important;
+}
+html body#admin .m-obs-table tbody tr:last-child td { border-bottom: 0 !important; }
+html body#admin .m-obs-table tbody tr:hover td,
+html body#admin #student-table tbody tr:hover td,
+html body#admin #teacher-table tbody tr:hover td,
+html body#admin #admin-table tbody tr:hover td,
+html body#admin #classe-table tbody tr:hover td { background: var(--m-row-hover); }
+
+/* Alinhamento rígido à esquerda para foto + nome + e-mail (corrige fotos tortas) */
+html body#admin .m-person-cell,
+html body#admin .m-teacher-cell {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  text-align: left !important;
+  text-decoration: none;
+}
+html body#admin .m-person-cell:hover { text-decoration: none; }
+html body#admin .m-person-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+html body#admin .m-person-name { font-weight: 700; color: var(--m-text); font-size: 14px; }
+html body#admin a.m-person-cell:hover .m-person-name { color: var(--m-primary); }
+html body#admin .m-person-meta { font-size: 12px; color: var(--m-muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+html body#admin .m-teacher-avatar,
+html body#admin .m-person-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  flex: none;
+  border: 1px solid var(--m-border);
+}
+html body#admin .m-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+html body#admin .m-row-actions .btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--m-muted) !important;
+}
+html body#admin .m-row-actions .btn-icon:hover {
+  color: var(--m-primary) !important;
+  background: var(--m-surface-2) !important;
+}
+html body#admin .m-obs-table th.is-actions,
+html body#admin .m-obs-table td.is-actions,
+html body#admin #student-table th.text-right,
+html body#admin #student-table td.text-right,
+html body#admin #teacher-table th.text-right,
+html body#admin #teacher-table td.text-right,
+html body#admin #classe-table th.text-right,
+html body#admin #classe-table td.text-right { text-align: right !important; }
+
+/* Largura útil total no Admin para todas as tabelas caberem sem scroll horizontal */
+html body#admin .row.main-container > .col-lg-11 {
+  flex: 0 0 100%;
+  max-width: 100%;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+html body#admin .m-home-main { align-items: start !important; }
+html body#admin .m-obs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+html body#admin .m-obs-active-filter { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+html body#admin .m-obs-clear { font-size: 12.5px; font-weight: 700; color: var(--m-primary); text-decoration: none; }
+html body#admin .m-obs-clear:hover { text-decoration: underline; }
+@media (max-width: 991.98px) {
+  html body#admin .m-obs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) {
+  html body#admin .m-obs-scroll { overflow-x: visible !important; }
+  html body#admin .m-obs-scroll:has(.m-att-matrix) { overflow-x: auto !important; }
+}
+
+/* Tabelas densas ajustadas para caberem sem barra de rolagem horizontal (de 1024px em diante) */
+html body#admin .m-obs-table thead th,
+html body#admin .m-obs-table tbody td,
+html body#admin #student-table thead th,
+html body#admin #student-table tbody td,
+html body#admin #teacher-table thead th,
+html body#admin #teacher-table tbody td,
+html body#admin #classe-table thead th,
+html body#admin #classe-table tbody td {
+  padding: 10px 8px;
+  font-size: 13px;
+}
+html body#admin .m-person-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html body#admin .m-person-meta { max-width: 100%; }
+
+html body#admin .m-ind-table { table-layout: fixed; width: 100%; }
+html body#admin .m-ind-table thead th,
+html body#admin .m-ind-table tbody td { padding: 10px 5px; font-size: 12.5px; }
+html body#admin .m-ind-table th:nth-child(1),
+html body#admin .m-ind-table td:nth-child(1) { width: 31%; padding-left: 10px; }
+html body#admin .m-ind-table th:nth-child(2),
+html body#admin .m-ind-table td:nth-child(2) { width: 9%; }
+html body#admin .m-ind-table th:nth-child(3),
+html body#admin .m-ind-table td:nth-child(3) { width: 11%; }
+html body#admin .m-ind-table th:nth-child(4),
+html body#admin .m-ind-table td:nth-child(4) { width: 8%; }
+html body#admin .m-ind-table th:nth-child(5),
+html body#admin .m-ind-table td:nth-child(5) { width: 9%; }
+html body#admin .m-ind-table th:nth-child(6),
+html body#admin .m-ind-table td:nth-child(6) { width: 10%; }
+html body#admin .m-ind-table th:nth-child(7),
+html body#admin .m-ind-table td:nth-child(7) { width: 9%; }
+html body#admin .m-ind-table th:nth-child(8),
+html body#admin .m-ind-table td:nth-child(8) { width: 108px; padding-right: 10px; }
+html body#admin .m-ind-table .m-row-actions { gap: 4px; }
+html body#admin .m-ind-table .m-row-actions .btn-icon { width: 28px; height: 28px; font-size: 12px; }
+
+html body#admin .m-asm-table thead th,
+html body#admin .m-asm-table tbody td { padding: 10px 7px; font-size: 12.5px; }
+html body#admin .m-asm-table td { white-space: normal; }
+html body#admin .m-asm-table td:nth-child(2),
+html body#admin .m-asm-table td:nth-child(3),
+html body#admin .m-asm-table td:nth-child(4) { min-width: 0; }
+html body#admin .m-asm-table td:nth-child(7) { white-space: normal; }
+html body#admin .m-asm-table .m-pill { white-space: nowrap; font-size: 11px; }
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  html body#admin .m-obs-table thead th,
+  html body#admin .m-obs-table tbody td,
+  html body#admin .m-asm-table thead th,
+  html body#admin .m-asm-table tbody td,
+  html body#admin .m-ind-table thead th,
+  html body#admin .m-ind-table tbody td { padding: 8px 4px; font-size: 11.5px; }
+  html body#admin .m-ind-table thead th { font-size: 10px; letter-spacing: 0; }
+  html body#admin .m-asm-table { table-layout: fixed; width: 100%; }
+  html body#admin .m-asm-table .m-pill { white-space: normal; line-height: 1.25; }
+}
+html body#admin .m-board-detail .card.m-post { margin-bottom: 0; }
+html body#admin .m-board-detail .m-post-foot { gap: 10px; flex-wrap: wrap; }
+@media (max-width: 767.98px) {
+  html body#admin .m-board-filter { display: flex; flex-wrap: wrap; width: 100%; gap: 4px; }
+  html body#admin .m-board-filter .btn { flex: 1 0 auto; white-space: nowrap; padding: 6px 12px; }
+  html body#admin .m-ind-table { table-layout: auto; }
+  html body#admin .m-ind-table th,
+  html body#admin .m-ind-table td { width: auto !important; }
+}
+
+/* Cabeçalho de tabela com busca/filtros na mesma linha */
+html body#admin .m-table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+html body#admin .m-table-head h6 { margin: 0; font-size: 16px; font-weight: 700; }
+html body#admin .m-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+html body#admin .m-table-tools .form-control,
+html body#admin .m-table-tools .custom-select { height: 38px; min-height: 38px; font-size: 13px; width: auto; }
+html body#admin .m-table-tools input[type="search"] { min-width: 210px; }
+
+/* ---------- Mural em coluna única (cards ricos do feedPost, fixados primeiro) */
+html body#admin .m-board-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 860px;
+}
+html body#admin .m-board-feed .card.m-post { margin-bottom: 0; }
+html body#admin .m-board-feed .m-post-foot { gap: 10px; flex-wrap: wrap; }
+
+/* ---------- Matriz de Frequência da turma (Bloco C) */
+html body#admin .m-att-matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+html body#admin .m-att-matrix th,
+html body#admin .m-att-matrix td {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--m-border);
+  text-align: center;
+  vertical-align: middle;
+}
+html body#admin .m-att-matrix thead th {
+  background: var(--m-table-head);
+  color: var(--m-muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+html body#admin .m-att-matrix th:first-child,
+html body#admin .m-att-matrix td:first-child {
+  text-align: left !important;
+  padding-left: 12px;
+  padding-right: 12px;
+  position: sticky;
+  left: 0;
+  background: var(--m-surface);
+  z-index: 2;
+  min-width: 190px;
+}
+html body#admin .m-att-matrix thead th:first-child { background: var(--m-table-head); z-index: 3; border-radius: 10px 0 0 10px; }
+html body#admin .m-att-matrix thead th:last-child { border-radius: 0 10px 10px 0; }
+html body#admin .m-att-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+}
+html body#admin .m-att-dot.is-present { background: #E3F2FF; color: #1D70D8; }
+html body#admin .m-att-dot.is-absent { background: #FEE4E2; color: #D92D20; }
+html body#admin .m-att-dot.is-excused { background: #FEF3C7; color: #B45309; }
+html body#admin .m-att-dot.is-partial { width: auto; min-width: 26px; padding: 0 5px; border-radius: 12px; font-size: .68rem; font-weight: 800; background: #FFEDD5; color: #C2410C; }
+html body#admin .m-att-dot.is-none { color: var(--m-muted); opacity: .45; }
+html.nightMode body#admin .m-att-dot.is-present { background: rgba(47, 111, 237, .22); color: #7CC4FA; }
+html.nightMode body#admin .m-att-dot.is-absent { background: rgba(229, 72, 77, .22); color: #FF9EA1; }
+html.nightMode body#admin .m-att-dot.is-excused { background: rgba(245, 158, 11, .22); color: #FCD34D; }
+html.nightMode body#admin .m-att-dot.is-partial { background: rgba(249, 115, 22, .22); color: #FDBA74; }
+html body#admin .m-att-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--m-muted); margin-top: 12px; }
+html body#admin .m-att-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- Logo recolhida da sidebar (brasão transparente, sem quadrado azul) */
+html body#admin #left-panel #sidebar .logo .logo-mini { display: none !important; }
+@media (min-width: 768px) {
+  html body#admin.sidebar-responsive #left-panel #sidebar .logo .logo-mini-light {
+    display: block !important;
+    width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    object-fit: contain;
+    padding: 0 !important;
+    margin: 6px auto 10px;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html body#admin.sidebar-responsive #left-panel #sidebar .logo .logo-mini-dark { display: none !important; }
+  html.nightMode body#admin.sidebar-responsive #left-panel #sidebar .logo .logo-mini-light { display: none !important; }
+  html.nightMode body#admin.sidebar-responsive #left-panel #sidebar .logo .logo-mini-dark {
+    display: block !important;
+    width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    object-fit: contain;
+    padding: 0 !important;
+    margin: 6px auto 10px;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ---------- Banner de boas-vindas e cores dos KPIs do Painel inicial */
+html body#admin .m-home-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #2563EB 0%, #3B82F6 55%, #60A5FA 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, .18);
+}
+html.nightMode body#admin .m-home-hero {
+  background: linear-gradient(125deg, #1D4ED8 0%, #2563EB 60%, #3B82F6 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+html body#admin .m-home-hero-date {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  opacity: .88;
+  margin-bottom: 2px;
+}
+html body#admin .m-home-hero h5 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #FFFFFF !important;
+  line-height: 1.2;
+}
+html body#admin .m-home-hero p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, .9) !important;
+}
+html body#admin .m-home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html body#admin .m-hero-btn-ghost {
+  background: rgba(255, 255, 255, .16) !important;
+  border: 1px solid rgba(255, 255, 255, .28) !important;
+  color: #FFFFFF !important;
+}
+html body#admin .m-hero-btn-ghost:hover {
+  background: rgba(255, 255, 255, .26) !important;
+}
+html body#admin .m-hero-btn-solid {
+  background: #FFFFFF !important;
+  border: 1px solid #FFFFFF !important;
+  color: #1D4ED8 !important;
+}
+html body#admin .m-hero-btn-solid:hover {
+  background: #F0F6FF !important;
+}
+
+html body#admin .m-home-kpis-6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+@media (max-width: 991.98px) {
+  html body#admin .m-home-kpis-6 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+html body#admin .m-kpi-denom { font-size: 15px; font-weight: 700; color: var(--m-muted); margin-left: 2px; }
+html body#admin .m-kpi-value.is-ok { color: #15803D; }
+html.nightMode body#admin .m-kpi-value.is-ok { color: #4ADE80; }
+html body#admin .m-kpi-icon.is-blue { background: #E8F2FF !important; color: #2563EB !important; }
+html body#admin .m-kpi-icon.is-green { background: #E6F8EF !important; color: #15803D !important; }
+html body#admin .m-kpi-icon.is-teal { background: #E4F7F6 !important; color: #0F766E !important; }
+html body#admin .m-kpi-icon.is-coral { background: #FEECEB !important; color: #DC2626 !important; }
+html body#admin .m-kpi-icon.is-purple { background: #F1ECFE !important; color: #6D28D9 !important; }
+html body#admin .m-kpi-icon.is-amber { background: #FEF4DF !important; color: #B45309 !important; }
+html.nightMode body#admin .m-kpi-icon.is-blue { background: rgba(59, 130, 246, .2) !important; color: #93C5FD !important; }
+html.nightMode body#admin .m-kpi-icon.is-green { background: rgba(34, 197, 94, .2) !important; color: #86EFAC !important; }
+html.nightMode body#admin .m-kpi-icon.is-teal { background: rgba(20, 184, 166, .2) !important; color: #5EEAD4 !important; }
+html.nightMode body#admin .m-kpi-icon.is-coral { background: rgba(239, 68, 68, .2) !important; color: #FCA5A5 !important; }
+html.nightMode body#admin .m-kpi-icon.is-purple { background: rgba(139, 92, 246, .2) !important; color: #C4B5FD !important; }
+html.nightMode body#admin .m-kpi-icon.is-amber { background: rgba(245, 158, 11, .2) !important; color: #FCD34D !important; }
+
+/* ---------- Card de Mural no Painel inicial (largura total em grade 2 colunas) */
+html body#admin .m-home-board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+html body#admin .m-home-board-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+@media (max-width: 767.98px) {
+  html body#admin .m-home-board-grid { grid-template-columns: 1fr; gap: 8px; }
+}
+html body#admin .m-home-board-grid > li {
+  border: 1px solid var(--m-border);
+  border-radius: 12px;
+  background: var(--m-surface);
+}
+html body#admin .m-home-board-grid > li > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 12px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+  transition: background-color .15s, border-color .15s;
+}
+html body#admin .m-home-board-grid > li > a:hover { background: var(--m-row-hover); text-decoration: none; }
+html body#admin .m-home-board .m-board-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--m-surface-2);
+  color: var(--m-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-size: 13px;
+  margin-top: 2px;
+}
+html body#admin .m-home-board .m-board-icon.is-type-urgente { background: rgba(229, 72, 77, .12); color: var(--m-danger); }
+html body#admin .m-home-board .m-board-icon.is-type-prova { background: rgba(245, 158, 11, .14); color: #B45309; }
+html.nightMode body#admin .m-home-board .m-board-icon.is-type-prova { color: #FCD34D; }
+html body#admin .m-home-board-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html body#admin .m-home-board-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html body#admin .m-home-board-top strong { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body#admin .m-home-board-top small { font-size: 11px; color: var(--m-muted); flex: none; }
+html body#admin .m-home-board-text {
+  font-size: 12.5px;
+  color: var(--m-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html body#admin .m-home-board-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+html body#admin .m-home-board-meta .m-pill { font-size: 10.5px; padding: 1px 7px; }
+html body#admin .m-home-board-meta small { font-size: 11px; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Mobile (< 768px): remove hambúrguer do topo, barra inferior com 4 ações e drawer vindo da DIREITA */
+@media (max-width: 767.98px) {
+  html body#admin #navbar-top .bars-xs,
+  html body#admin #navbar-top .navbar-toggler,
+  html body#admin #navbar-top #bars { display: none !important; }
+
+  html body#admin .panel-side {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1090 !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0);
+    transition: background-color .22s ease;
+  }
+  html body#admin .panel-side #left-panel {
+    margin: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+  }
+  html body#admin .panel-side #left-panel #sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    bottom: 0 !important;
+    width: min(290px, 84vw) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 14px 0 84px !important;
+    overflow-y: auto !important;
+    border-right: 0 !important;
+    border-left: 1px solid var(--m-border) !important;
+    box-shadow: -8px 0 32px rgba(15, 23, 42, .22) !important;
+    transform: translateX(100%) !important;
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1) !important;
+    visibility: hidden;
+  }
+  html body#admin .panel-side #left-panel #sidebar #minimize { display: none !important; }
+  html body#admin .panel-side #left-panel #sidebar .sidebar-lists > li > a,
+  html body#admin .panel-side #left-panel #sidebar .sidebar-lists .footer-panel li a {
+    min-height: 44px !important;
+    font-size: 14.5px !important;
+  }
+  html body#admin.m-drawer-open { overflow: hidden; }
+  html body#admin.m-drawer-open .panel-side {
+    pointer-events: auto !important;
+    background: rgba(15, 23, 42, .42) !important;
+  }
+  html body#admin.m-drawer-open .panel-side #left-panel #sidebar {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+  }
+}
