@@ -96,7 +96,50 @@ $indexCard = function () use ($index, $tones) {
                 <button type="button" data-tab="observacoes"><i class="fas fa-comment-dots mr-2"></i>Observações</button>
             </div>
 
+            <?php
+            $certificates = $this->view->certificates ?? [];
+            $certTypes = \App\Models\Student\StudentAttendance::TYPES;
+            $pendingCerts = array_values(array_filter($certificates, function ($c) { return $c->status === 'Pendente'; }));
+            ?>
+
             <div data-tab-panel="resumo">
+
+            <?php if (!$admin && $pendingCerts) { ?>
+                <div class="card m-panel mb-3" data-student-certs>
+                    <div class="m-panel-head">
+                        <h6><i class="fas fa-notes-medical mr-2" aria-hidden="true"></i>Atestado pendente de análise</h6>
+                        <span class="m-pill m-pill-warn" data-student-certs-count><?= count($pendingCerts) ?> pendente<?= count($pendingCerts) > 1 ? 's' : '' ?></span>
+                    </div>
+                    <div class="m-pending-grid">
+                        <?php foreach ($pendingCerts as $c) {
+                            $period = $c->start_date === $c->end_date ? $c->start_date : $c->start_date . ' a ' . $c->end_date;
+                            $typeLabel = $certTypes[$c->type] ?? $c->type;
+                        ?>
+                            <article class="m-pending-card is-cert" data-certificate-card="<?= (int) $c->id ?>">
+                                <div class="m-pending-cert-top">
+                                    <div class="m-pending-cert-info">
+                                        <span class="m-pending-tag is-amber"><i class="fas fa-notes-medical mr-1" aria-hidden="true"></i><?= htmlspecialchars($typeLabel) ?></span>
+                                        <strong><?= htmlspecialchars($period) ?></strong>
+                                        <?php if (!empty($c->sent_at)) { ?><span class="m-pending-meta">enviado em <?= htmlspecialchars($c->sent_at) ?></span><?php } ?>
+                                    </div>
+                                    <?php if ($c->private_file && $c->has_file) { ?>
+                                        <div class="m-pending-cert-links">
+                                            <a class="btn btn-sm btn-light" href="/portal-docente/atestado/anexo?id=<?= (int) $c->id ?>" target="_blank" rel="noopener"><i class="fas fa-paperclip mr-1" aria-hidden="true"></i>Ver anexo</a>
+                                        </div>
+                                    <?php } ?>
+                                </div>
+                                <p class="m-pending-cert-reason"><?= htmlspecialchars($c->reason) ?><?= !empty($c->doctor) ? ' · ' . htmlspecialchars($c->doctor) : '' ?></p>
+                                <div class="m-pending-cert-actions" data-cert-controls>
+                                    <input type="text" class="form-control form-control-sm" maxlength="255" placeholder="Observação (opcional ao aceitar; obrigatória ao recusar)" aria-label="Observação ou motivo da recusa" data-cert-answer>
+                                    <button type="button" class="btn btn-sm btn-primary" data-cert-action="accept"><i class="fas fa-check mr-1" aria-hidden="true"></i>Aceitar e abonar</button>
+                                    <button type="button" class="btn btn-sm btn-light" data-cert-action="reject"><i class="fas fa-times mr-1" aria-hidden="true"></i>Recusar</button>
+                                </div>
+                                <div class="m-pending-cert-msg" data-cert-msg hidden></div>
+                            </article>
+                        <?php } ?>
+                    </div>
+                </div>
+            <?php } ?>
 
             <?= $indexCard() ?>
 
@@ -139,6 +182,40 @@ $indexCard = function () use ($index, $tones) {
                     <p class="m-muted-note mb-0">Barras coloridas: nota do aluno · cinza: média da turma · linha: média <?= $fmt($rule['passing']) ?></p>
                 </div>
             </div>
+
+            <?php if ($certificates) { ?>
+                <div class="card m-panel mt-3">
+                    <div class="m-panel-head">
+                        <h6><i class="fas fa-file-medical mr-2" aria-hidden="true"></i>Atestados e justificativas</h6>
+                        <span class="m-pill m-pill-info"><?= count($certificates) ?></span>
+                    </div>
+                    <ul class="m-requests">
+                        <?php foreach ($certificates as $c) {
+                            $period = $c->start_date === $c->end_date ? $c->start_date : $c->start_date . ' a ' . $c->end_date;
+                            $typeLabel = $certTypes[$c->type] ?? $c->type;
+                            $pill = ['Pendente' => ['m-pill-warn', 'Pendente'], 'Aprovado' => ['m-pill-ok', 'Aceito'], 'Recusado' => ['m-pill-bad', 'Recusado']][$c->status] ?? ['m-pill-info', $c->status];
+                            $fileUrl = ($admin ? '/admin/pedagogico/atestado/anexo?id=' : '/portal-docente/atestado/anexo?id=') . (int) $c->id;
+                        ?>
+                            <li>
+                                <div>
+                                    <strong><?= htmlspecialchars($typeLabel) ?> · <?= htmlspecialchars($period) ?></strong>
+                                    <span class="m-pill <?= htmlspecialchars($pill[0]) ?>"><?= htmlspecialchars($pill[1]) ?></span>
+                                </div>
+                                <small>
+                                    <?= !empty($c->doctor) ? htmlspecialchars($c->doctor) . ' · ' : '' ?>
+                                    <?= !empty($c->sent_at) ? 'enviado em ' . htmlspecialchars($c->sent_at) : '' ?>
+                                    <?php if ($c->status === 'Aprovado') { ?> · <?= (int) $c->excused ?> falta<?= (int) $c->excused === 1 ? '' : 's' ?> abonada<?= (int) $c->excused === 1 ? '' : 's' ?><?php } ?>
+                                </small>
+                                <p><?= htmlspecialchars($c->reason) ?></p>
+                                <?php if ($c->answer) { ?><p class="m-muted-note mb-0">Resposta: <?= htmlspecialchars($c->answer) ?></p><?php } ?>
+                                <?php if ($c->private_file && $c->has_file) { ?>
+                                    <div class="mt-2"><a class="btn btn-sm btn-light" href="<?= htmlspecialchars($fileUrl) ?>" target="_blank" rel="noopener"><i class="fas fa-paperclip mr-1" aria-hidden="true"></i>Ver anexo</a></div>
+                                <?php } ?>
+                            </li>
+                        <?php } ?>
+                    </ul>
+                </div>
+            <?php } ?>
 
             <script>window.MATER_STUDENT_CHART = <?= json_encode($chart, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 

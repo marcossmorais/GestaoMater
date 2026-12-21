@@ -57,9 +57,10 @@ class StudentAttendance extends Model
     {
 
         $stmt = $this->db->prepare(
-            "SELECT id_atestado AS id, tipo AS type, motivo AS reason, status, resposta AS answer, faltas_abonadas AS excused,
+            "SELECT id_atestado AS id, tipo AS type, motivo AS reason, medico_nome AS doctor, status, resposta AS answer, faltas_abonadas AS excused,
                     enviado_pelo_aluno AS sent_by_student, anexo_privado AS private_file, anexo_documento IS NOT NULL AS has_file,
-                    TO_CHAR(data_inicio, 'DD/MM/YYYY') AS start_date, TO_CHAR(data_fim, 'DD/MM/YYYY') AS end_date
+                    TO_CHAR(data_inicio, 'DD/MM/YYYY') AS start_date, TO_CHAR(data_fim, 'DD/MM/YYYY') AS end_date,
+                    TO_CHAR(criado_em, 'DD/MM/YYYY \"às\" HH24:MI') AS sent_at
              FROM atestado_medico
              WHERE fk_id_matricula = :enrollment
              ORDER BY criado_em DESC, id_atestado DESC"

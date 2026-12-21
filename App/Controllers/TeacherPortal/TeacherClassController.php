@@ -652,6 +652,7 @@ class TeacherClassController extends Action
         $Occurrence = Container::getModel('TeacherStudent\\Occurrence');
         $this->view->occurrences = $Occurrence->getSummaryByEnrollment($student->id);
         $this->view->requests = Container::getModel('TeacherStudent\\OccurrenceRequest')->forEnrollment($student->id);
+        $this->view->certificates = Container::getModel('Student\\StudentAttendance')->submissions($student->id);
 
         // índice pedagógico: todas as disciplinas, observações e ocorrências do aluno
         $grades = [];
