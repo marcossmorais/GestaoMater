@@ -7,6 +7,9 @@ $scheduleByDay = $this->view->scheduleByDay;
 $dayNames = $this->view->dayNames;
 $shortDayNames = $this->view->shortDayNames;
 $totalClasses = $this->view->totalClasses;
+$weekExamsByDay = $this->view->weekExamsByDay ?? array_fill(2, 5, []);
+$weekEventsByDay = $this->view->weekEventsByDay ?? array_fill(2, 5, []);
+$eventTypes = \App\Models\GeneralManagement\SchoolCalendar::TYPES;
 
 // semana mostrada: a atual (no fim de semana, a próxima); dia_semana 2 = segunda … 6 = sexta
 $tz = new DateTimeZone('America/Sao_Paulo');
@@ -18,7 +21,37 @@ $selected = $today ?? 2;
 $time = $now->format('H:i');
 
 $dates = [];
-for ($d = 2; $d <= 6; $d++) $dates[$d] = (clone $monday)->modify('+' . ($d - 2) . ' day')->format('d/m');
+$isoDates = [];
+for ($d = 2; $d <= 6; $d++) {
+    $dt = (clone $monday)->modify('+' . ($d - 2) . ' day');
+    $dates[$d] = $dt->format('d/m');
+    $isoDates[$d] = $dt->format('Y-m-d');
+}
+
+$agendaStrip = function ($d) use ($weekEventsByDay, $weekExamsByDay, $eventTypes, $isoDates) {
+    $events = $weekEventsByDay[$d] ?? [];
+    $exams = $weekExamsByDay[$d] ?? [];
+    if (!$events && !$exams) return '';
+    ob_start(); ?>
+    <div class="m-week-agenda">
+        <?php foreach ($events as $ev) {
+            $meta = $eventTypes[$ev->type] ?? $eventTypes['outro'];
+            $tone = in_array($ev->type, ['feriado', 'recesso', 'prova', 'reuniao', 'evento'], true) ? $ev->type : 'outro';
+        ?>
+            <a class="m-week-note is-<?= htmlspecialchars($tone) ?>" href="/portal-docente/diario?data=<?= htmlspecialchars($isoDates[$d]) ?>" title="<?= htmlspecialchars($meta['label'] . ': ' . $ev->title) ?>">
+                <i class="fas <?= htmlspecialchars($meta['icon']) ?>" aria-hidden="true"></i>
+                <span><strong><?= htmlspecialchars($ev->title) ?></strong><small><?= htmlspecialchars($meta['label']) ?><?= !empty($ev->class_label) ? ' · ' . htmlspecialchars($ev->class_label) : ' · Escola' ?></small></span>
+            </a>
+        <?php } ?>
+        <?php foreach ($exams as $ex) { ?>
+            <a class="m-week-note is-prova" href="/portal-docente/notas?turma=<?= (int) $ex->discipline_class_id ?>&avaliacao=<?= (int) $ex->id ?>" title="<?= htmlspecialchars($ex->description . ' · ' . $ex->discipline) ?>">
+                <i class="fas fa-file-alt" aria-hidden="true"></i>
+                <span><strong><?= htmlspecialchars($ex->description) ?></strong><small><?= htmlspecialchars(trim($ex->class_label . ' · ' . $ex->discipline, ' ·')) ?></small></span>
+            </a>
+        <?php } ?>
+    </div>
+    <?php return ob_get_clean();
+};
 
 // estado da aula de hoje: já foi, agora, próxima
 $state = function ($slot, $d) use ($today, $time) {
@@ -76,6 +109,7 @@ $slotCard = function ($slot, $d, $compact) use ($state, $today, $time, &$nextMar
                             <span><?= htmlspecialchars((string) $dates[$d]) ?></span>
                             <?php if ($d === $today) { ?><em>hoje</em><?php } ?>
                         </div>
+                        <?= $agendaStrip($d) ?>
                         <?php if (!$slots) { ?>
                             <div class="m-week-free"><i class="fas fa-mug-hot"></i>Livre</div>
                         <?php } ?>
@@ -87,9 +121,9 @@ $slotCard = function ($slot, $d, $compact) use ($state, $today, $time, &$nextMar
             <!-- Dia: abas e cartões com ações -->
             <div data-view="day" hidden>
                 <div class="m-day-chips" role="tablist">
-                    <?php for ($d = 2; $d <= 6; $d++) { $count = count($scheduleByDay[$d] ?? []); ?>
+                    <?php for ($d = 2; $d <= 6; $d++) { $count = count($scheduleByDay[$d] ?? []); $hasAgenda = !empty($weekEventsByDay[$d]) || !empty($weekExamsByDay[$d]); ?>
                         <button type="button" role="tab" class="m-day-chip <?= $d === $selected ? 'is-active' : '' ?>" data-day="<?= $d ?>" aria-selected="<?= $d === $selected ? 'true' : 'false' ?>">
-                            <strong><?= htmlspecialchars($shortDayNames[$d]) ?></strong>
+                            <strong><?= htmlspecialchars($shortDayNames[$d]) ?><?php if ($hasAgenda) { ?><span class="m-day-dot" aria-hidden="true"></span><?php } ?></strong>
                             <span><?= htmlspecialchars((string) $dates[$d]) ?></span>
                             <small><?= $count ?> aula<?= $count === 1 ? '' : 's' ?></small>
                         </button>
@@ -98,6 +132,7 @@ $slotCard = function ($slot, $d, $compact) use ($state, $today, $time, &$nextMar
 
                 <?php for ($d = 2; $d <= 6; $d++) { $slots = $scheduleByDay[$d] ?? []; ?>
                     <div class="m-day-list" data-day-panel="<?= $d ?>" <?= $d === $selected ? '' : 'hidden' ?>>
+                        <?= $agendaStrip($d) ?>
                         <?php if (!$slots) { ?>
                             <div class="card m-panel m-empty">
                                 <img src="<?= $app_url ?>/assets/img/illustrations/calendar.svg" alt="" style="max-width: 140px;">

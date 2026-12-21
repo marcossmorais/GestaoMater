@@ -55,38 +55,49 @@ require __DIR__ . '/components/classCards.php';
 
                     <p class="m-saved-banner" data-guide-status hidden></p>
 
-                    <div class="card m-panel m-lesson-form">
+                    <div class="m-guide-layout">
+                        <div class="card m-panel m-lesson-form">
 
-                        <div class="m-lesson-row">
+                            <div class="m-lesson-row">
+                                <label class="m-att-field">
+                                    <span class="m-att-label">Data da avaliação</span>
+                                    <input type="date" class="form-control" name="date" required>
+                                </label>
+                            </div>
+
+                            <div class="m-att-field">
+                                <span class="m-att-label">Tipo de avaliação <small>(marque um ou mais)</small></span>
+                                <div class="m-att-subjects-list" data-guide-types>
+                                    <?php foreach ($this->view->examTypes as $key => $label) { ?>
+                                        <button type="button" class="m-att-subject" data-type="<?= htmlspecialchars($key) ?>" aria-pressed="false"><i class="fas fa-square"></i><?= htmlspecialchars($label) ?></button>
+                                    <?php } ?>
+                                </div>
+                            </div>
+
                             <label class="m-att-field">
-                                <span class="m-att-label">Data da avaliação</span>
-                                <input type="date" class="form-control" name="date" required>
+                                <span class="m-att-label">Assuntos <small>(um por linha)</small></span>
+                                <textarea class="form-control" name="topics" rows="5" maxlength="2000" required placeholder="Leitura e interpretação de fábulas&#10;Uso de R e RR&#10;Produção de bilhete"></textarea>
+                            </label>
+
+                            <label class="m-att-field">
+                                <span class="m-att-label">Material de estudo</span>
+                                <input type="text" class="form-control" name="material" maxlength="500" placeholder="Livro págs. 42–55 · caderno e ficha de atividades">
+                            </label>
+
+                            <label class="m-att-field">
+                                <span class="m-att-label">Observações</span>
+                                <textarea class="form-control" name="notes" rows="2" maxlength="3000" placeholder="Trazer lápis de cor e régua"></textarea>
                             </label>
                         </div>
 
-                        <div class="m-att-field">
-                            <span class="m-att-label">Tipo de avaliação <small>(marque um ou mais)</small></span>
-                            <div class="m-att-subjects-list" data-guide-types>
-                                <?php foreach ($this->view->examTypes as $key => $label) { ?>
-                                    <button type="button" class="m-att-subject" data-type="<?= htmlspecialchars($key) ?>" aria-pressed="false"><i class="fas fa-square"></i><?= htmlspecialchars($label) ?></button>
-                                <?php } ?>
+                        <aside class="card m-panel m-guide-preview" aria-label="Pré-visualização do roteiro">
+                            <div class="m-panel-head">
+                                <h6><i class="fas fa-eye mr-2" aria-hidden="true"></i>Pré-visualização do bimestre</h6>
+                                <span class="m-pill m-pill-info" data-guide-preview-meta></span>
                             </div>
-                        </div>
-
-                        <label class="m-att-field">
-                            <span class="m-att-label">Assuntos <small>(um por linha)</small></span>
-                            <textarea class="form-control" name="topics" rows="5" maxlength="2000" required placeholder="Equação do 2º grau&#10;Fórmula de Bhaskara&#10;Problemas com área"></textarea>
-                        </label>
-
-                        <label class="m-att-field">
-                            <span class="m-att-label">Material de estudo</span>
-                            <input type="text" class="form-control" name="material" maxlength="500" placeholder="Livro cap. 4, p. 80–95 · lista 3">
-                        </label>
-
-                        <label class="m-att-field">
-                            <span class="m-att-label">Observações</span>
-                            <textarea class="form-control" name="notes" rows="2" maxlength="3000" placeholder="Trazer calculadora"></textarea>
-                        </label>
+                            <p class="m-muted-note mb-3">Assim o aluno e a coordenação veem as avaliações desta matéria no bimestre — útil para não repetir assuntos.</p>
+                            <div class="m-guide-preview-list" data-guide-preview aria-live="polite"></div>
+                        </aside>
                     </div>
 
                     <div class="m-att-bar">

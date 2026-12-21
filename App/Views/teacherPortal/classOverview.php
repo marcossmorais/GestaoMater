@@ -20,8 +20,8 @@ $daily = $this->view->daily;
 if ($daily) $tabs = array_slice($tabs, 0, 1, true) + ['diario' => ['fa-book-open', 'Diário do dia']] + array_slice($tabs, 1, null, true);
 $plainTab = in_array($tab, ['chamada', 'diario'], true); // sem bimestre nem busca de aluno
 $ownDisciplines = $this->view->ownDisciplines;
-$showDisciplines = $tab === 'chamada' && !$isDaily && count($ownDisciplines) > 1;
-$absenceLabel = $isDaily ? 'dias de falta no bimestre' : 'faltas no bimestre';
+$showDisciplines = $tab === 'chamada' && !$daily && count($ownDisciplines) > 1;
+$absenceLabel = $daily ? 'dias de falta no bimestre' : 'faltas no bimestre';
 ?>
 
 <section id="classOverview" class="m-att">
@@ -33,7 +33,7 @@ $absenceLabel = $isDaily ? 'dias de falta no bimestre' : 'faltas no bimestre';
             <div class="m-att-head">
                 <div class="m-att-head-title">
                     <h5><?= htmlspecialchars($this->view->classLabel) ?></h5>
-                    <p><?= $tab === 'notas' ? count($overview['students']) : count($roster) ?> alunos<?= $tab === 'alunos' ? ' · toque no aluno para abrir o perfil' : ($tab === 'chamada' ? ($isDaily ? ' · chamada do dia: todos começam presentes, toque em quem faltou' : ' · todos começam presentes, toque em quem faltou') : ($tab === 'diario' ? ' · um registro por dia para a turma; salvar de novo corrige' : '')) ?></p>
+                    <p><?= $tab === 'notas' ? count($overview['students']) : count($roster) ?> alunos<?= $tab === 'alunos' ? ' · toque no aluno para abrir o perfil' : ($tab === 'chamada' ? ($daily ? ' · chamada do dia: todos começam presentes, toque em quem faltou' : ' · todos começam presentes, toque em quem faltou') : ($tab === 'diario' ? ' · um registro por dia para a turma; salvar de novo corrige' : '')) ?></p>
                 </div>
             </div>
 

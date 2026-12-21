@@ -4,8 +4,9 @@ $rule = $this->view->rule;
 $rows = $this->view->rows;
 $fmt = function ($n) { return $n === null ? '–' : str_replace('.', ',', (string) round((float) $n, 1)); };
 $counts = function ($unit) { return $unit['closed'] && !$unit['needsRecovery']; };
-// Fund. 1: frequência em dias (chamada do titular), não por matéria
+// Fund. 1: frequência geral em dias (titular); se especialistas lançaram chamadas, mostra também a coluna Faltas
 $daily = $this->view->dailyAttendance ?? null;
+$showAbsenceCol = $daily === null || (bool) array_filter($rows, function ($d) { return (int) $d['lessons'] > 0 || (int) $d['absences'] > 0; });
 $pctText = function ($n) { return $n === null ? '–' : str_replace('.', ',', (string) round((float) $n, 1)) . '%'; };
 $status = [
     'aprovado' => ['Aprovado', 'm-pill-ok'],
@@ -44,7 +45,7 @@ $pending = '<small class="m-bul-pending">pendente</small>';
                         <th rowspan="2">Média do ano</th>
                         <th rowspan="2">Rec. final</th>
                         <th rowspan="2">Média final</th>
-                        <?php if ($daily === null) { ?><th rowspan="2">Faltas</th><?php } ?>
+                        <?php if ($showAbsenceCol) { ?><th rowspan="2">Faltas</th><?php } ?>
                         <th rowspan="2">Situação</th>
                     </tr>
                     <tr class="m-bul-sub">
@@ -70,11 +71,11 @@ $pending = '<small class="m-bul-pending">pendente</small>';
                             <td data-label="Média do ano" class="<?= $closedAll && $final['eligible'] ? 'is-low' : '' ?>"><strong><?= $closedAll ? $fmt($sim['average']) : '–' ?></strong></td>
                             <td data-label="Rec. final" class="m-bul-rec <?= $final['recovered'] ? 'is-rec' : ($final['taken'] ? 'is-low' : '') ?>"><?= $final['taken'] ? $fmt($final['recovery']) : ($final['needs'] ? $pending : '–') ?></td>
                             <td data-label="Média final" class="<?= $final['passed'] === false ? 'is-low' : '' ?>"><strong><?= $final['passed'] === null ? '–' : $fmt($final['grade']) ?></strong></td>
-                            <?php if ($daily === null) { ?><td data-label="Faltas"><?= (int) $d['absences'] ?><?= $d['excused'] ? ' <small>(' . (int) $d['excused'] . ' abon.)</small>' : '' ?></td><?php } ?>
+                            <?php if ($showAbsenceCol) { ?><td data-label="Faltas"><?= $daily !== null && (int) $d['lessons'] === 0 && (int) $d['absences'] === 0 ? '–' : ((int) $d['absences'] . ($d['excused'] ? ' <small>(' . (int) $d['excused'] . ' abon.)</small>' : '')) ?></td><?php } ?>
                             <td data-label="Situação"><span class="m-pill <?= $pill ?>"><?= $label ?></span></td>
                         </tr>
                         <tr class="m-bul-detail <?= \App\Tools\Subject::css($d['discipline']) ?>" hidden>
-                            <td colspan="<?= 2 * (int) $rule['units'] + ($daily === null ? 6 : 5) ?>">
+                            <td colspan="<?= 2 * (int) $rule['units'] + ($showAbsenceCol ? 6 : 5) ?>">
                                 <div data-perf='<?= htmlspecialchars(json_encode(['units' => array_map(function ($unit) use ($counts) { return $counts($unit) ? $unit['grade'] : null; }, $d['units'])]), ENT_QUOTES) ?>'>
                                     <table class="m-bul-exams">
                                         <thead>

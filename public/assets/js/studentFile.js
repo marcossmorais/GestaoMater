@@ -61,6 +61,85 @@
         root.querySelectorAll('[data-grades-panel]').forEach((panel) => { panel.hidden = panel.dataset.gradesPanel !== unit.dataset.unit; });
     });
 
+    // ---------- Análise de atestado pendente direto no perfil do aluno
+    const certBox = root.querySelector('[data-student-certs]');
+    if (certBox) {
+        const countPill = certBox.querySelector('[data-student-certs-count]');
+        let remaining = certBox.querySelectorAll('[data-certificate-card]').length;
+
+        certBox.addEventListener('click', async (event) => {
+            const btn = event.target.closest('[data-cert-action]');
+            if (!btn) return;
+            const card = btn.closest('[data-certificate-card]');
+            if (!card) return;
+
+            const accept = btn.dataset.certAction === 'accept';
+            const input = card.querySelector('[data-cert-answer]');
+            const msg = card.querySelector('[data-cert-msg]');
+            const controls = card.querySelector('[data-cert-controls]');
+            const answer = input ? input.value.trim() : '';
+
+            if (!accept && !answer) {
+                if (msg) {
+                    msg.hidden = false;
+                    msg.className = 'm-pending-cert-msg is-err';
+                    msg.textContent = 'Informe o motivo da recusa antes de recusar.';
+                }
+                if (input) input.focus();
+                return;
+            }
+
+            const buttons = Array.from(card.querySelectorAll('[data-cert-action]'));
+            buttons.forEach((b) => { b.disabled = true; });
+            if (msg) msg.hidden = true;
+
+            try {
+                const response = await fetch('/portal-docente/atestado/responder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ id: parseInt(card.dataset.certificateCard, 10), accept, answer })
+                });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const text = payload.error === 'motivo-obrigatorio'
+                        ? 'Informe o motivo da recusa.'
+                        : (payload.error === 'ja-analisada' ? 'Este atestado já foi analisado.' : 'Não foi possível salvar. Tente de novo.');
+                    throw new Error(text);
+                }
+
+                card.classList.add('is-resolved');
+                if (controls) controls.remove();
+                if (msg) {
+                    msg.hidden = false;
+                    if (accept) {
+                        const excused = parseInt(payload.excused || 0, 10);
+                        msg.className = 'm-pending-cert-msg is-ok';
+                        msg.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Atestado aceito${excused > 0 ? ` · ${excused} falta${excused > 1 ? 's' : ''} abonada${excused > 1 ? 's' : ''}` : ' · período coberto'}.`;
+                    } else {
+                        msg.className = 'm-pending-cert-msg is-err';
+                        msg.innerHTML = '<i class="fas fa-times-circle mr-1"></i>Atestado recusado.';
+                    }
+                }
+                remaining = Math.max(0, remaining - 1);
+                if (countPill) {
+                    if (remaining === 0) {
+                        countPill.className = 'm-pill m-pill-ok';
+                        countPill.textContent = 'Tudo em dia';
+                    } else {
+                        countPill.textContent = `${remaining} pendente${remaining > 1 ? 's' : ''}`;
+                    }
+                }
+            } catch (err) {
+                buttons.forEach((b) => { b.disabled = false; });
+                if (msg) {
+                    msg.hidden = false;
+                    msg.className = 'm-pending-cert-msg is-err';
+                    msg.textContent = err.message || 'Não foi possível salvar. Tente de novo.';
+                }
+            }
+        });
+    }
+
     // ---------- Filtro das observações por matéria (cabeçalhos de dia vazios somem)
     root.addEventListener('click', (event) => {
         const chipButton = event.target.closest('[data-notes-value]');

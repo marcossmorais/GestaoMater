@@ -548,13 +548,13 @@ class TeacherClassController extends Action
         $classFilter = [];
         foreach ($all as $c) $classFilter[(int) $c->class_id] = $c->series_acronym . ' ' . $c->ballot . ' · ' . $c->course . ' · ' . $c->shift;
 
-        // Fund. 1: a chamada é a diária, só do titular (ou do substituto no período); especialista não faz chamada
+        // Fund. 1: titular (ou substituto no período) faz a chamada diária; especialista faz a chamada normal da sua disciplina
         $Daily = Container::getModel('TeacherStudent\\DailyAttendance');
         // turma em que substitui sem ter disciplina nela também entra no filtro
         foreach ($Daily->homeroomClasses($this->teacherId()) as $h) $classFilter[(int) $h->class_id] ??= $h->label . ' · ' . $h->course . ' · ' . $h->shift;
         $isDaily = $Daily->isDaily($classId);
         $homeroom = $isDaily ? $Daily->homeroomFor($this->teacherId(), $classId) : null;
-        $canTakeAttendance = $isDaily ? $homeroom !== null : (bool) $own;
+        $canTakeAttendance = $homeroom !== null || (bool) $own;
 
         $tab = in_array($_GET['ver'] ?? '', ['alunos', 'notas', 'diario'], true) ? $_GET['ver'] : 'chamada';
         if ($tab === 'chamada' && !$canTakeAttendance) $tab = 'alunos';
@@ -601,8 +601,13 @@ class TeacherClassController extends Action
             // planos do dia nas disciplinas do titular: vêm prontos no diário (etapa 5)
             $this->view->dayPlans = Container::getModel('TeacherStudent\\LessonPlan')->forClassDay($classId, $date);
             $this->view->homeroomDisciplines = Container::getModel('TeacherStudent\\Phrase')->homeroomDisciplines($classId);
+            // dias pendentes para registrar: aviso informativo sem travar o diário de hoje
+            $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+            $this->view->pendingRecordDates = $homeroom->substitute_from === null
+                ? $Sequence->pendingRecordDates($Sequence->unitForClass($classId), date('Y-m-d'))
+                : [];
         }
-        $this->view->roster = $tab === 'notas' ? [] : Container::getModel('TeacherStudent\\StudentFile')->classRoster($classId, $ownIds, $unity);
+        $this->view->roster = $tab === 'notas' ? [] : Container::getModel('TeacherStudent\\StudentFile')->classRoster($classId, $ownIds, $unity, $homeroom !== null);
         $this->view->quickNotes = \App\Models\TeacherStudent\StudentFile::QUICK_NOTES;
         $this->view->quickDisciplines = array_map(function ($c) {
             return ['id' => (int) $c->discipline_class_id, 'name' => $c->discipline_name, 'subject' => \App\Tools\Subject::css($c->discipline_name)];
@@ -647,6 +652,7 @@ class TeacherClassController extends Action
         $Occurrence = Container::getModel('TeacherStudent\\Occurrence');
         $this->view->occurrences = $Occurrence->getSummaryByEnrollment($student->id);
         $this->view->requests = Container::getModel('TeacherStudent\\OccurrenceRequest')->forEnrollment($student->id);
+        $this->view->certificates = Container::getModel('Student\\StudentAttendance')->submissions($student->id);
 
         // índice pedagógico: todas as disciplinas, observações e ocorrências do aluno
         $grades = [];
@@ -735,6 +741,66 @@ class TeacherClassController extends Action
         ]);
 
         $this->json(['id' => $id]);
+    }
+
+
+    /**
+     * Atestado ou justificativa de aluno da turma do professor: aceitar abona as faltas do período; recusar pede motivo
+     */
+    public function certificateAnswer()
+    {
+        if (($input = $this->input()) === null) return;
+
+        $id = (int) ($input['id'] ?? 0);
+        $answer = trim((string) ($input['answer'] ?? ''));
+
+        if (mb_strlen($answer) > 255) return $this->json(['error' => 'texto-muito-longo'], 422);
+
+        $Attendance = Container::getModel('Student\\StudentAttendance');
+        $cert = $Attendance->findWithClass($id);
+
+        if (!$cert || !Container::getModel('Teacher\\TeacherAccess')->canViewClass($this->teacherId(), (int) $cert->class_id)) {
+            return $this->deny('atestado_medico', $id);
+        }
+
+        if (!empty($input['accept'])) {
+            $excused = $Attendance->approve($id, $answer);
+            if ($excused === null) return $this->json(['error' => 'ja-analisada'], 409);
+            return $this->json(['status' => 'success', 'excused' => $excused]);
+        }
+
+        if ($answer === '') return $this->json(['error' => 'motivo-obrigatorio'], 422);
+        if (!$Attendance->reject($id, $answer)) return $this->json(['error' => 'ja-analisada'], 409);
+
+        $this->json(['status' => 'success']);
+    }
+
+
+    /**
+     * Anexo privado de atestado/justificativa: só para professor da turma do aluno
+     */
+    public function certificateFile()
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+        $Attendance = Container::getModel('Student\\StudentAttendance');
+        $cert = $Attendance->findWithClass($id);
+
+        if (!$cert || !Container::getModel('Teacher\\TeacherAccess')->canViewClass($this->teacherId(), (int) $cert->class_id)) {
+            Audit::log(\App\Connection::getDb(), 'NEGADO', 'atestado_medico', $id);
+            http_response_code(403);
+            echo 'Sem permissão.';
+            return;
+        }
+
+        $file = $Attendance->privateFile($id);
+        if (!$file) {
+            http_response_code(404);
+            echo 'Arquivo não encontrado.';
+            return;
+        }
+
+        Audit::log(\App\Connection::getDb(), 'DOWNLOAD', 'atestado_medico', $id);
+        \App\Models\Student\StudentAttendance::sendFile($file);
     }
 
 }

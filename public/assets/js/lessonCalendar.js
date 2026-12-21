@@ -233,10 +233,12 @@
             const date = iso(day);
             const { pills } = dayPills(date);
             if (day.getMonth() === month) countPills(date, counts);
+            const shown = pills.slice(0, 3);
+            const extra = pills.length - shown.length;
             cells.push(`
                 <button type="button" class="m-cal-day${day.getMonth() !== month ? ' is-out' : dayKind(date)}${date === state.selected ? ' is-selected' : ''}" data-cal-date="${date}" aria-label="${weekdays[weekday(day) - 1]}, ${short(date)}${pills.length ? `: ${pills.length} registro${pills.length > 1 ? 's' : ''}` : ''}">
                     ${dayNumber(date, day)}
-                    <span class="m-cal-pills">${pills.join('')}</span>
+                    <span class="m-cal-pills">${shown.join('')}${extra > 0 ? `<span class="m-cal-more">+${extra} mais</span>` : ''}</span>
                     <span class="m-cal-dots" aria-hidden="true">${pills.slice(0, 6).map((p) => `<i class="${p.match(/is-\w+/)[0]}"></i>`).join('')}</span>
                 </button>`);
         }
@@ -676,8 +678,7 @@
     const planBncc = diary.bnccWidget(planForm.querySelector('.m-bncc'), {
         disciplineClass: () => parseInt(field('disciplineClass').value, 10),
         code: field('bnccCode'),
-        skill: field('bnccSkill'),
-        tag: planForm.querySelector('[data-plan-bncc-tag]')
+        skill: field('bnccSkill')
     });
 
     function openPlan(plan, copying) {
@@ -783,11 +784,11 @@
                 <div class="m-att-field m-bncc">
                     <label class="m-att-label">Habilidade BNCC <small>(busque por palavra ou código)</small></label>
                     <input type="search" class="form-control" data-bncc-search placeholder="Ex.: leitura, adição, EF03MA…" autocomplete="off" aria-label="Buscar habilidade BNCC de ${escapeHtml(c.discipline || '')}">
+                    <div class="m-bncc-picked" data-bncc-picked hidden></div>
                     <ul class="m-bncc-results" data-bncc-results hidden></ul>
                     <input type="hidden" name="bnccCode">
+                    <input type="hidden" name="bnccSkill">
                 </div>
-                <label class="m-att-field"><span class="m-att-label">Habilidade trabalhada <span class="m-lesson-code-tag" data-day-bncc-tag hidden></span></span>
-                    <textarea class="form-control" name="bnccSkill" rows="2" maxlength="1000"></textarea></label>
                 <div class="m-att-field"><span class="m-att-label">O que você vai fazer <small>(marque se quiser)</small></span>
                     <div class="m-att-subjects-list" data-day-activities>${acts}</div></div>
                 <details class="m-lesson-exception"><summary><i class="fas fa-list-ul mr-2"></i>Detalhar: objetivos, passo a passo, tarefa</summary>${more}</details>
@@ -829,8 +830,7 @@
             const widget = diary.bnccWidget(block.querySelector('.m-bncc'), {
                 disciplineClass: () => dc,
                 code: block.querySelector('[name="bnccCode"]'),
-                skill: block.querySelector('[name="bnccSkill"]'),
-                tag: block.querySelector('[data-day-bncc-tag]')
+                skill: block.querySelector('[name="bnccSkill"]')
             });
             widget.reset(plan ? plan.bnccCode : '', plan ? plan.bnccSkill || '' : '');
             if (plan && PLAN_TEXT.some(([name]) => plan[name])) block.querySelector('details').open = true;
@@ -847,8 +847,6 @@
             const dc = parseInt(subject.dataset.daySubject, 10);
             dayState.checked.has(dc) ? dayState.checked.delete(dc) : dayState.checked.add(dc);
             renderDaySubjects();
-            const block = dayForm.querySelector(`[data-day-block="${dc}"]`);
-            if (dayState.checked.has(dc)) block.querySelector('[name="title"]').focus();
             return;
         }
         const activity = event.target.closest('[data-day-activity]');

@@ -26,8 +26,27 @@ $className = function ($id) use ($classes) {
 };
 
 $now = (new DateTime('now', new DateTimeZone('America/Sao_Paulo')))->format('H:i');
-$pendingTotal = count($pending['lessons']) + count($pending['exams']) + count($pending['daily']);
 $homerooms = $this->view->homerooms;
+$certTypes = \App\Models\Student\StudentAttendance::TYPES;
+
+$pendingCounts = [
+    'planning' => count($pending['locked'] ?? []) + count($pending['planReviews'] ?? []),
+    'daily' => count($pending['daily'] ?? []) + count($pending['lessons'] ?? []),
+    'attendance' => count($pending['attendance'] ?? []),
+    'certificates' => count($pending['certificates'] ?? []),
+    'exams' => count($pending['exams'] ?? []) + count($pending['gradeRequests'] ?? []),
+    'guides' => count($pending['guides'] ?? []),
+];
+$pendingTotal = array_sum($pendingCounts);
+
+$pendingTabs = [
+    ['key' => 'planning', 'label' => 'Planejamento e travas', 'icon' => 'fa-lock', 'tone' => 'coral'],
+    ['key' => 'daily', 'label' => 'Diário', 'icon' => 'fa-book-open', 'tone' => 'blue'],
+    ['key' => 'attendance', 'label' => 'Frequência', 'icon' => 'fa-clipboard-check', 'tone' => 'green'],
+    ['key' => 'certificates', 'label' => 'Atestados', 'icon' => 'fa-notes-medical', 'tone' => 'amber'],
+    ['key' => 'exams', 'label' => 'Avaliações', 'icon' => 'fa-marker', 'tone' => 'sky'],
+    ['key' => 'guides', 'label' => 'Roteiros', 'icon' => 'fa-route', 'tone' => 'purple'],
+];
 ?>
 
 <section id="home">
@@ -102,6 +121,161 @@ $homerooms = $this->view->homerooms;
                     });
                 </script>
             <?php } ?>
+
+            <section class="card m-panel m-pending-hub" data-pending-hub aria-labelledby="teacherPendingTitle">
+                <div class="m-panel-head m-pending-head">
+                    <div class="m-pending-title-wrap">
+                        <h6 id="teacherPendingTitle"><i class="fas fa-tasks mr-2" aria-hidden="true"></i>Pendências</h6>
+                        <span class="m-pill <?= $pendingTotal ? 'm-pill-warn' : 'm-pill-ok' ?>" data-pending-total><?= $pendingTotal ? $pendingTotal . ' pendente' . ($pendingTotal > 1 ? 's' : '') : 'Tudo em dia' ?></span>
+                    </div>
+                    <div class="m-pending-head-actions">
+                        <button type="button" class="btn btn-sm btn-light" data-pending-reset hidden>Ver todas</button>
+                    </div>
+                </div>
+
+                <div class="m-pending-strip" role="tablist" aria-label="Filtrar pendências por categoria">
+                    <?php foreach ($pendingTabs as $t) { $cnt = $pendingCounts[$t['key']]; ?>
+                        <button type="button"
+                            class="m-pending-tile is-tone-<?= $t['tone'] ?><?= $cnt > 0 ? ' has-items' : '' ?>"
+                            data-pending-filter="<?= $t['key'] ?>"
+                            aria-pressed="false">
+                            <span class="m-pending-tile-ico" aria-hidden="true"><i class="fas <?= $t['icon'] ?>"></i></span>
+                            <span class="m-pending-tile-body">
+                                <strong data-pending-count="<?= $t['key'] ?>"><?= (int) $cnt ?></strong>
+                                <small><?= htmlspecialchars($t['label']) ?></small>
+                            </span>
+                        </button>
+                    <?php } ?>
+                </div>
+
+                <?php if (!$pendingTotal) { ?>
+                    <div class="m-empty"><i class="fas fa-check-circle mr-2" aria-hidden="true"></i>Tudo em dia nas suas turmas.</div>
+                <?php } else { ?>
+                    <div class="m-pending-grid" data-pending-grid>
+
+                        <?php foreach (($pending['certificates'] ?? []) as $c) {
+                            $period = $c->start_date === $c->end_date ? $c->start_date : $c->start_date . ' a ' . $c->end_date;
+                            $typeLabel = $certTypes[$c->type] ?? $c->type;
+                        ?>
+                            <article class="m-pending-card is-cert" data-pending-item="certificates" data-certificate-card="<?= (int) $c->id ?>">
+                                <div class="m-pending-cert-top">
+                                    <div class="m-pending-cert-info">
+                                        <span class="m-pending-tag is-amber"><i class="fas fa-notes-medical mr-1" aria-hidden="true"></i><?= htmlspecialchars($typeLabel) ?></span>
+                                        <strong><?= htmlspecialchars($c->student) ?></strong>
+                                        <span class="m-pending-meta"><?= htmlspecialchars($c->class_label) ?> · <?= htmlspecialchars($period) ?> · enviado em <?= htmlspecialchars($c->sent_at) ?></span>
+                                    </div>
+                                    <div class="m-pending-cert-links">
+                                        <?php if ($c->has_file) { ?>
+                                            <a class="btn btn-sm btn-light" href="/portal-docente/atestado/anexo?id=<?= (int) $c->id ?>" target="_blank" rel="noopener"><i class="fas fa-paperclip mr-1" aria-hidden="true"></i>Ver anexo</a>
+                                        <?php } ?>
+                                        <a class="btn btn-sm btn-light" href="/portal-docente/aluno?id=<?= (int) $c->enrollment_id ?>"><i class="fas fa-user mr-1" aria-hidden="true"></i>Ficha</a>
+                                    </div>
+                                </div>
+                                <p class="m-pending-cert-reason"><?= htmlspecialchars($c->reason) ?><?= !empty($c->doctor) ? ' · ' . htmlspecialchars($c->doctor) : '' ?></p>
+                                <div class="m-pending-cert-actions" data-cert-controls>
+                                    <input type="text" class="form-control form-control-sm" maxlength="255" placeholder="Observação (opcional ao aceitar; obrigatória ao recusar)" aria-label="Observação ou motivo da recusa" data-cert-answer>
+                                    <button type="button" class="btn btn-sm btn-primary" data-cert-action="accept"><i class="fas fa-check mr-1" aria-hidden="true"></i>Aceitar e abonar</button>
+                                    <button type="button" class="btn btn-sm btn-light" data-cert-action="reject"><i class="fas fa-times mr-1" aria-hidden="true"></i>Recusar</button>
+                                </div>
+                                <div class="m-pending-cert-msg" data-cert-msg hidden></div>
+                            </article>
+                        <?php } ?>
+
+                        <?php foreach (($pending['locked'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="planning" href="<?= htmlspecialchars($p->url) ?>">
+                                <span class="m-pending-ico is-coral"><i class="fas fa-lock" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Planejamento travado · <?= $shortDate($p->date) ?></strong><span class="m-pending-tag is-coral">Trava</span></span>
+                                    <small><?= htmlspecialchars($p->label) ?> · planeje este dia para liberar a sequência</small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['planReviews'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="planning" href="/portal-docente/diario?data=<?= htmlspecialchars($p->date) ?>">
+                                <span class="m-pending-ico is-coral"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Plano para ajustar · <?= $shortDate($p->date) ?></strong><span class="m-pending-tag is-coral">Coordenação</span></span>
+                                    <small><?= htmlspecialchars($className($p->discipline_class_id)) ?><?= $p->review_note ? ' · “' . htmlspecialchars($p->review_note) . '”' : '' ?></small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['attendance'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="attendance" href="<?= htmlspecialchars($p->url) ?>">
+                                <span class="m-pending-ico is-green"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Chamada de hoje pendente</strong><span class="m-pending-tag is-green">Frequência</span></span>
+                                    <small><?= htmlspecialchars($p->label) ?> · <?= htmlspecialchars($p->detail) ?></small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['daily'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="daily" href="/portal-docente/turma?id=<?= (int) $p->class_id ?>&ver=diario&data=<?= htmlspecialchars($p->date) ?>">
+                                <span class="m-pending-ico is-blue"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Diário do dia <?= $shortDate($p->date) ?></strong><span class="m-pending-tag is-blue">Diário</span></span>
+                                    <small><?= htmlspecialchars($homerooms[(int) $p->class_id] ?? '') ?> · dia sem registro no diário</small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['lessons'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="daily" href="/portal-docente/diario?turma=<?= (int) $p->discipline_class_id ?>&data=<?= htmlspecialchars($p->date) ?>">
+                                <span class="m-pending-ico is-blue"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Registro de aula · <?= $shortDate($p->date) ?></strong><span class="m-pending-tag is-blue">Diário</span></span>
+                                    <small><?= htmlspecialchars($className($p->discipline_class_id)) ?> · chamada feita, aula sem registro</small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['gradeRequests'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="exams" href="/portal-docente/notas?turma=<?= (int) $p->discipline_class_id ?>&avaliacao=<?= (int) $p->exam_id ?>">
+                                <span class="m-pending-ico is-sky"><i class="fas fa-comment-dots" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Revisão de nota · <?= htmlspecialchars($p->description) ?></strong><span class="m-pending-tag is-sky">Coordenação</span></span>
+                                    <small><?= htmlspecialchars($className($p->discipline_class_id)) ?> · <?= htmlspecialchars($p->text) ?></small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['exams'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="exams" href="/portal-docente/notas?turma=<?= (int) $p->discipline_class_id ?>&avaliacao=<?= (int) $p->id ?>">
+                                <span class="m-pending-ico is-sky"><i class="fas fa-marker" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Notas da <?= htmlspecialchars($p->description) ?></strong><span class="m-pending-tag is-sky">Avaliação</span></span>
+                                    <small><?= htmlspecialchars($className($p->discipline_class_id)) ?> · <?= (int) $p->graded ?> de <?= (int) $p->students ?> lançadas</small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                        <?php foreach (($pending['guides'] ?? []) as $p) { ?>
+                            <a class="m-pending-card" data-pending-item="guides" href="/portal-docente/roteiros?turma=<?= (int) $p->discipline_class_id ?>">
+                                <span class="m-pending-ico is-purple"><i class="fas fa-route" aria-hidden="true"></i></span>
+                                <span class="m-pending-body">
+                                    <span class="m-pending-head-line"><strong>Roteiro sem enviar · <?= (int) $p->unity ?>º bimestre</strong><span class="m-pending-tag is-purple"><?= (int) $p->missing_count ?> aval.</span></span>
+                                    <small><?= htmlspecialchars($className($p->discipline_class_id)) ?> · <?= $p->has_draft ? 'rascunho salvo, falta enviar à coordenação' : 'preencher e enviar roteiro' ?></small>
+                                </span>
+                                <span class="m-pending-go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+                            </a>
+                        <?php } ?>
+
+                    </div>
+                    <div class="m-pending-empty" data-pending-empty hidden>Nenhuma pendência nesta categoria.</div>
+                    <div class="m-pending-foot" data-pending-foot hidden>
+                        <button type="button" class="btn btn-sm btn-light" data-pending-more></button>
+                    </div>
+                <?php } ?>
+            </section>
 
             <?php
             $charts = $this->view->charts;
@@ -268,41 +442,6 @@ $homerooms = $this->view->homerooms;
                             <?php } ?>
                         </ul>
                     <?php } ?>
-                </div>
-
-                <div class="m-stack">
-
-                    <div class="card m-panel">
-                        <div class="m-panel-head">
-                            <h6>Pendências</h6>
-                            <?php if ($pendingTotal) { ?><span class="m-pill m-pill-warn"><?= $pendingTotal ?></span><?php } ?>
-                        </div>
-                        <?php if (!$pendingTotal) { ?>
-                            <div class="m-empty"><i class="fas fa-check-circle mr-2"></i>Tudo em dia.</div>
-                        <?php } else { ?>
-                            <ul class="m-todo">
-                                <?php foreach ($pending['daily'] as $p) { ?>
-                                    <li><a href="/portal-docente/turma?id=<?= (int) $p->class_id ?>&ver=diario&data=<?= htmlspecialchars($p->date) ?>">
-                                        <i class="fas fa-book-open"></i>
-                                        <span><strong>Diário do dia <?= $shortDate($p->date) ?></strong><small><?= htmlspecialchars($homerooms[(int) $p->class_id] ?? '') ?> · chamada feita, dia sem registro</small></span>
-                                    </a></li>
-                                <?php } ?>
-                                <?php foreach ($pending['lessons'] as $p) { ?>
-                                    <li><a href="/portal-docente/diario?turma=<?= (int) $p->discipline_class_id ?>&data=<?= htmlspecialchars($p->date) ?>">
-                                        <i class="fas fa-book-open"></i>
-                                        <span><strong>Diário de <?= $shortDate($p->date) ?></strong><small><?= htmlspecialchars($className($p->discipline_class_id)) ?> · chamada feita, aula sem registro</small></span>
-                                    </a></li>
-                                <?php } ?>
-                                <?php foreach ($pending['exams'] as $p) { ?>
-                                    <li><a href="/portal-docente/notas?turma=<?= (int) $p->discipline_class_id ?>&avaliacao=<?= (int) $p->id ?>">
-                                        <i class="fas fa-marker"></i>
-                                        <span><strong>Notas da <?= htmlspecialchars($p->description) ?></strong><small><?= htmlspecialchars($className($p->discipline_class_id)) ?> · <?= (int) $p->graded ?> de <?= (int) $p->students ?> lançadas</small></span>
-                                    </a></li>
-                                <?php } ?>
-                            </ul>
-                        <?php } ?>
-                    </div>
-
                 </div>
 
             </div>

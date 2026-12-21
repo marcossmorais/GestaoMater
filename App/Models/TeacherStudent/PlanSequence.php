@@ -236,6 +236,23 @@ class PlanSequence extends Model
 
 
     /**
+     * Dias exigidos até $until que ainda não têm registro, em ordem cronológica
+     *
+     * @return string[] datas (Y-m-d)
+     */
+    public function pendingRecordDates($unit, $until)
+    {
+        if (!$unit) return [];
+
+        $recorded = array_flip($this->recorded($unit));
+
+        return array_values(array_filter($unit->required, function ($d) use ($until, $recorded) {
+            return $d <= $until && !isset($recorded[$d]);
+        }));
+    }
+
+
+    /**
      * Próximo dia a planejar e primeiro dia (até hoje) sem registro
      */
     public function status($unit, $today)

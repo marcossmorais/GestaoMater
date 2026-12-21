@@ -154,14 +154,54 @@
     }
     text.addEventListener('input', () => { state.dirty = true; });
 
+    function navigateTo(url) {
+        state.dirty = false;
+        window.location.href = url;
+    }
+
+    function showSequenceBanner(data) {
+        const prev = root.querySelector('[data-dlog-seq-banner]');
+        if (prev) prev.remove();
+        if (!data || (data.error !== 'registro-fora-de-ordem' && data.error !== 'sem-planejamento')) return;
+
+        const isOrder = data.error === 'registro-fora-de-ordem' && data.pending;
+        const day = isOrder ? data.pending.split('-').reverse().slice(0, 2).join('/') : '';
+        const textMsg = isOrder
+            ? `Registre antes o dia ${day}: o registro vai dia a dia, na ordem.`
+            : 'Planeje este dia antes de registrar o diário.';
+        const target = isOrder ? link(data.pending) : `/portal-docente/diario?data=${encodeURIComponent(root.dataset.date)}`;
+        const cta = isOrder ? `Ir para ${day}` : 'Ir para o planejamento';
+
+        root.insertAdjacentHTML('afterbegin', `
+            <div class="m-saved-banner m-sub-banner" data-dlog-seq-banner>
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                <span><strong>Registro bloqueado.</strong> ${escapeHtml(textMsg)}</span>
+                <a href="${escapeHtml(target)}" data-dlog-jump>${escapeHtml(cta)}</a>
+            </div>`);
+        root.querySelector('[data-dlog-jump]').addEventListener('click', (ev) => {
+            ev.preventDefault();
+            navigateTo(target);
+        });
+    }
+
     $('[data-dlog-date]').addEventListener('change', (event) => {
         const date = event.target.value;
-        if (!date) return;
+        if (!date || date === root.dataset.date) return;
         if (state.dirty && !window.confirm('Há alterações não salvas neste dia. Trocar de dia mesmo assim?')) {
             event.target.value = root.dataset.date;
             return;
         }
-        window.location.href = link(date);
+        navigateTo(link(date));
+    });
+
+    root.addEventListener('click', (event) => {
+        const item = event.target.closest('.m-todo a[href], [data-dlog-pending-cta]');
+        if (!item) return;
+        if (state.dirty && !window.confirm('Há alterações não salvas neste dia. Trocar de dia mesmo assim?')) {
+            event.preventDefault();
+            return;
+        }
+        state.dirty = false;
     });
 
     window.addEventListener('beforeunload', (event) => {
@@ -191,7 +231,10 @@
                 body: JSON.stringify(body)
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw Object.assign(new Error(data.error || 'falha-ao-salvar'), { text: sequenceText(data) });
+            if (!response.ok) {
+                showSequenceBanner(data);
+                throw Object.assign(new Error(data.error || 'falha-ao-salvar'), { text: sequenceText(data) });
+            }
 
             state.dirty = false;
             try { sessionStorage.setItem('mater-diario-salvo', data.corrected ? 'Diário corrigido' : 'Diário salvo'); } catch (e) { /* sem armazenamento: só recarrega */ }

@@ -32,6 +32,7 @@ class Attendance extends Model
                 turma.id_turma AS class_id,
                 curso.etapa AS stage,
                 (turma_disciplina.fk_id_professor = :teacherId) AS own,
+                (turma.fk_id_professor_titular = :teacherId) AS is_homeroom,
                 disciplina.nome_disciplina AS discipline_name,
                 disciplina.id_disciplina AS discipline_id,
                 disciplina.sigla_disciplina AS discipline_acronym,

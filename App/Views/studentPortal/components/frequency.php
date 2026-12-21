@@ -5,11 +5,15 @@ use App\Tools\Subject;
 
 $rows = $this->view->performance ?? [];
 $missed = $this->view->missedDays ?? [];
+$specialistMissed = $this->view->specialistMissedDays ?? [];
 $submissions = $this->view->submissions ?? [];
 $pct = function ($n) { return $n === null ? '–' : str_replace('.', ',', (string) round((float) $n, 1)) . '%'; };
 
-// Fund. 1: frequência em dias (chamada diária do titular); demais etapas: por matéria
+// Fund. 1: frequência em dias (chamada diária do titular) + matérias dos especialistas com chamada lançada
 $daily = $this->view->dailyAttendance ?? null;
+$specialistRows = $daily !== null
+    ? array_values(array_filter($rows, function ($d) { return (int) $d['lessons'] > 0 || (int) $d['absences'] > 0; }))
+    : [];
 
 if ($daily !== null) {
     $absences = $daily['absences'];
@@ -29,6 +33,8 @@ $monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julh
 $weekNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 $byDay = [];
 foreach ($missed as $m) $byDay[$m->date][] = $m;
+foreach ($specialistMissed as $m) $byDay[$m->date][] = $m;
+krsort($byDay);
 $certificate = [
     'Aprovado' => ['m-pill-ok', 'Abonada'],
     'Pendente' => ['m-pill-info', 'Em análise'],
@@ -125,11 +131,11 @@ $submissionStatus = [
                 <?php } ?>
             </div>
 
-            <?php if ($daily === null) { ?>
+            <?php $subjectRows = $daily === null ? $rows : $specialistRows; if ($subjectRows) { ?>
             <div class="card m-panel">
-                <div class="m-panel-head"><h6><i class="fas fa-chart-pie mr-2"></i>Por matéria</h6></div>
+                <div class="m-panel-head"><h6><i class="fas fa-chart-pie mr-2"></i><?= $daily === null ? 'Por matéria' : 'Por matéria (especialistas)' ?></h6></div>
                 <ul class="m-freq-list">
-                    <?php foreach ($rows as $d) { $low = $d['attendance'] !== null && $d['attendance'] < $minimum; ?>
+                    <?php foreach ($subjectRows as $d) { $low = $d['attendance'] !== null && $d['attendance'] < $minimum; ?>
                         <li class="<?= Subject::css($d['discipline']) ?>">
                             <div><strong><?= htmlspecialchars($d['discipline']) ?></strong><span class="<?= $low ? 'is-low' : '' ?>"><?= $pct($d['attendance']) ?></span></div>
                             <i class="m-index-track"><i style="width:<?= (int) ($d['attendance'] ?? 0) ?>%"></i></i>
@@ -164,9 +170,13 @@ $submissionStatus = [
                     <li class="m-freq-day">
                         <span class="m-freq-date"><strong><?= $day->format('d') ?></strong><small><?= htmlspecialchars((string) $weekNames[(int) $day->format('w')]) ?></small></span>
                         <span class="m-freq-subjects">
-                            <?php if ($daily !== null) { ?>
-                                <span>Faltou no dia</span>
-                            <?php } else { foreach ($items as $m) { ?><span><?= htmlspecialchars($m->discipline) ?> <small>(<?= (int) $m->lessons ?> aula<?= (int) $m->lessons === 1 ? '' : 's' ?>)</small></span><?php } } ?>
+                            <?php foreach ($items as $m) { ?>
+                                <?php if (!isset($m->discipline)) { ?>
+                                    <span>Faltou no dia</span>
+                                <?php } else { ?>
+                                    <span><?= htmlspecialchars($m->discipline) ?> <small>(<?= (int) $m->lessons ?> aula<?= (int) $m->lessons === 1 ? '' : 's' ?>)</small></span>
+                                <?php } ?>
+                            <?php } ?>
                         </span>
                         <?php if ($state && $items[0]->certificate !== 'Recusado') { ?>
                             <span class="m-pill <?= htmlspecialchars((string) $state[0]) ?>"><?= htmlspecialchars((string) $state[1]) ?></span>

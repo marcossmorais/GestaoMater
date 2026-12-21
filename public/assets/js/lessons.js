@@ -126,31 +126,54 @@
         chip(button, state.activities.has(key));
     });
 
-    // ---------- Busca de habilidade BNCC (filtrada pela série e disciplina da turma); usada no registro e no plano
+    // ---------- Busca de habilidade BNCC (filtrada pela série e disciplina da turma); um único bloco que vira card ao selecionar
     function bnccWidget(box, fields) {
         const input = box.querySelector('[data-bncc-search]');
         const results = box.querySelector('[data-bncc-results]');
+        const picked = box.querySelector('[data-bncc-picked]');
         let timer = null;
         let skills = [];
 
+        function renderPicked(code, text) {
+            const hasValue = !!(code || text);
+            if (picked) {
+                picked.hidden = !hasValue;
+                picked.innerHTML = hasValue
+                    ? `<div class="m-bncc-picked-body">${code ? `<span class="m-lesson-code-tag">${escapeHtml(code)}</span>` : ''}${escapeHtml(text || '')}</div>
+                       <button type="button" class="m-icon-btn m-bncc-clear" data-bncc-clear aria-label="Remover ou trocar habilidade" title="Remover ou trocar habilidade"><i class="fas fa-times"></i></button>`
+                    : '';
+                input.hidden = hasValue;
+            }
+            if (fields.tag) {
+                fields.tag.hidden = !code;
+                fields.tag.textContent = code || '';
+            }
+        }
+
         function set(code, text) {
-            fields.code.value = code || '';
-            fields.tag.hidden = !code;
-            fields.tag.textContent = code || '';
-            if (text !== undefined) fields.skill.value = text;
+            const cleanCode = code || '';
+            const cleanText = text !== undefined ? text : fields.skill.value;
+            fields.code.value = cleanCode;
+            if (text !== undefined) fields.skill.value = cleanText;
+            renderPicked(cleanCode, cleanText);
         }
 
         async function search() {
             const disciplineClass = fields.disciplineClass();
             if (!disciplineClass) return;
+            const query = input.value.trim();
             try {
-                const response = await fetch(`/portal-docente/bncc?turma=${disciplineClass}&q=${encodeURIComponent(input.value.trim())}`,
+                const response = await fetch(`/portal-docente/bncc?turma=${disciplineClass}&q=${encodeURIComponent(query)}`,
                     { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                 const data = await response.json();
                 skills = data.skills || [];
-                results.innerHTML = skills.length
-                    ? skills.map((s, i) => `<li><button type="button" data-bncc-pick="${i}"><span class="m-lesson-code-tag">${escapeHtml(s.code)}</span> ${escapeHtml(s.text)}</button></li>`).join('')
-                    : '<li class="m-empty">Nenhuma habilidade encontrada para esta turma.</li>';
+                const items = skills.length
+                    ? skills.map((s, i) => `<li><button type="button" data-bncc-pick="${i}"><span class="m-lesson-code-tag">${escapeHtml(s.code)}</span> ${escapeHtml(s.text)}</button></li>`)
+                    : ['<li class="m-empty">Nenhuma habilidade encontrada para esta turma.</li>'];
+                if (query.length >= 3) {
+                    items.push(`<li><button type="button" class="m-bncc-custom" data-bncc-custom><i class="fas fa-pen mr-2" aria-hidden="true"></i>Usar com suas palavras: “${escapeHtml(query)}”</button></li>`);
+                }
+                results.innerHTML = items.join('');
                 results.hidden = false;
             } catch (e) {
                 results.hidden = true;
@@ -165,6 +188,14 @@
         input.addEventListener('keydown', (event) => { if (event.key === 'Escape') results.hidden = true; });
 
         results.addEventListener('click', (event) => {
+            const custom = event.target.closest('[data-bncc-custom]');
+            if (custom) {
+                const text = input.value.trim();
+                if (text) set('', text);
+                input.value = '';
+                results.hidden = true;
+                return;
+            }
             const pick = event.target.closest('[data-bncc-pick]');
             if (!pick) return;
             const skill = skills[parseInt(pick.dataset.bnccPick, 10)];
@@ -173,20 +204,25 @@
             results.hidden = true;
         });
 
+        if (picked) {
+            picked.addEventListener('click', (event) => {
+                if (!event.target.closest('[data-bncc-clear]')) return;
+                set('', '');
+                input.value = '';
+                results.innerHTML = '';
+                results.hidden = true;
+                input.focus({ preventScroll: true });
+            });
+        }
+
         document.addEventListener('click', (event) => {
             if (!box.contains(event.target)) results.hidden = true;
-        });
-
-        // texto da habilidade editado à mão deixa de ser a habilidade oficial escolhida
-        fields.skill.addEventListener('input', () => {
-            const picked = skills.find((s) => s.code === fields.code.value);
-            if (picked && picked.text !== fields.skill.value) set('');
         });
 
         return {
             set,
             reset(code, text) {
-                set(code || '', text);
+                set(code || '', text || '');
                 input.value = '';
                 skills = [];
                 results.innerHTML = '';
@@ -198,8 +234,7 @@
     const bncc = bnccWidget(form.querySelector('.m-bncc'), {
         disciplineClass: () => (state.cls ? state.cls.id : 0),
         code: form.querySelector('[name="bnccCode"]'),
-        skill: form.querySelector('[name="bnccSkill"]'),
-        tag: $('[data-bncc-tag]')
+        skill: form.querySelector('[name="bnccSkill"]')
     });
 
     // ---------- Plano do dia (etapa 5): cartão só leitura; o lápis abre os campos. O plano não muda com o registro.
@@ -244,7 +279,8 @@
         button.remove();
         planCard.classList.add('is-editing');
         planCard.querySelector('[data-ls-plan-foot]').textContent = 'Ajuste abaixo o que foi dado de fato. Só o registro muda; o plano continua como estava.';
-        details.querySelector('[data-bncc-search]').focus();
+        const focusTarget = details.querySelector('[data-bncc-search]:not([hidden]), [data-bncc-clear]');
+        if (focusTarget) focusTarget.focus();
     });
 
     // preenche o registro com o plano (habilidade e atividades); o resumo fica para o professor

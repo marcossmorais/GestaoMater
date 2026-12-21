@@ -55,7 +55,7 @@ class StudentFile extends Model
      *
      * @param int[] $disciplineClassIds disciplinas do professor na turma
      */
-    public function classRoster($classId, array $disciplineClassIds, $unity)
+    public function classRoster($classId, array $disciplineClassIds, $unity, $useDaily = null)
     {
 
         $ids = implode(',', array_map('intval', $disciplineClassIds)) ?: '0';
@@ -74,9 +74,9 @@ class StudentFile extends Model
         $stmt->execute([':class' => (int) $classId, ':unity' => (int) $unity]);
         $roster = $stmt->fetchAll(\PDO::FETCH_OBJ);
 
-        // Fund. 1: faltas em dias (chamada diária do titular), iguais para todos os professores da turma
+        // Fund. 1: faltas em dias para o titular (chamada diária) e por disciplina para o especialista
         $Daily = new DailyAttendance($this->db);
-        if ($Daily->isDaily($classId)) {
+        if ($useDaily === null ? $Daily->isDaily($classId) : (bool) $useDaily) {
             $days = $Daily->absencesByEnrollment([(int) $classId], $unity);
             foreach ($roster as $s) $s->absences = $days[(int) $s->id] ?? 0;
         }

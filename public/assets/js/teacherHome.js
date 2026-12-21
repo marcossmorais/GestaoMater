@@ -173,3 +173,179 @@
     MATER_CHART.onThemeChange(draw);
 
 })();
+
+// Mater — Painel horizontal de pendências e análise de atestados pelo docente
+(function () {
+
+    const hub = document.querySelector('[data-pending-hub]');
+    if (!hub) return;
+
+    const filterBtns = Array.from(hub.querySelectorAll('[data-pending-filter]'));
+    const resetBtn = hub.querySelector('[data-pending-reset]');
+    const grid = hub.querySelector('[data-pending-grid]');
+    const emptyMsg = hub.querySelector('[data-pending-empty]');
+    const foot = hub.querySelector('[data-pending-foot]');
+    const moreBtn = hub.querySelector('[data-pending-more]');
+    const totalPill = hub.querySelector('[data-pending-total]');
+
+    const INITIAL_LIMIT = 6;
+    let activeFilter = 'all';
+    let expanded = false;
+
+    function allItems() {
+        return grid ? Array.from(grid.querySelectorAll('[data-pending-item]')) : [];
+    }
+
+    function applyFilter() {
+        if (!grid) return;
+        const items = allItems();
+        let shown = 0;
+        let matching = 0;
+
+        items.forEach((el) => {
+            const cat = el.dataset.pendingItem;
+            const match = activeFilter === 'all' || cat === activeFilter;
+            if (!match) {
+                el.hidden = true;
+                return;
+            }
+            matching++;
+            const isCert = el.classList.contains('is-cert');
+            if (activeFilter === 'all' && !expanded && !isCert && shown >= INITIAL_LIMIT) {
+                el.hidden = true;
+                return;
+            }
+            el.hidden = false;
+            if (!isCert) shown++;
+        });
+
+        filterBtns.forEach((btn) => {
+            const on = btn.dataset.pendingFilter === activeFilter;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (resetBtn) resetBtn.hidden = activeFilter === 'all';
+        if (emptyMsg) emptyMsg.hidden = matching > 0;
+
+        const hiddenCount = activeFilter === 'all' ? items.filter((el) => el.hidden).length : 0;
+        if (foot && moreBtn) {
+            if (activeFilter === 'all' && (hiddenCount > 0 || expanded && items.length > INITIAL_LIMIT)) {
+                foot.hidden = false;
+                moreBtn.textContent = hiddenCount > 0 ? `Mostrar mais ${hiddenCount} pendência${hiddenCount > 1 ? 's' : ''}` : 'Mostrar menos';
+            } else {
+                foot.hidden = true;
+            }
+        }
+    }
+
+    filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.pendingFilter;
+            activeFilter = activeFilter === key ? 'all' : key;
+            expanded = false;
+            applyFilter();
+        });
+    });
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            activeFilter = 'all';
+            expanded = false;
+            applyFilter();
+        });
+    }
+
+    if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+            expanded = !expanded;
+            applyFilter();
+        });
+    }
+
+    function decrementCounters(cat) {
+        const countEl = hub.querySelector(`[data-pending-count="${cat}"]`);
+        if (countEl) {
+            const next = Math.max(0, (parseInt(countEl.textContent, 10) || 0) - 1);
+            countEl.textContent = String(next);
+            const tile = countEl.closest('.m-pending-tile');
+            if (tile && next === 0) tile.classList.remove('has-items');
+        }
+        if (totalPill) {
+            const sum = Array.from(hub.querySelectorAll('[data-pending-count]')).reduce((acc, el) => acc + (parseInt(el.textContent, 10) || 0), 0);
+            if (sum <= 0) {
+                totalPill.className = 'm-pill m-pill-ok';
+                totalPill.textContent = 'Tudo em dia';
+            } else {
+                totalPill.className = 'm-pill m-pill-warn';
+                totalPill.textContent = `${sum} pendente${sum > 1 ? 's' : ''}`;
+            }
+        }
+    }
+
+    hub.addEventListener('click', async (event) => {
+        const btn = event.target.closest('[data-cert-action]');
+        if (!btn) return;
+        const card = btn.closest('[data-certificate-card]');
+        if (!card) return;
+
+        const accept = btn.dataset.certAction === 'accept';
+        const input = card.querySelector('[data-cert-answer]');
+        const msg = card.querySelector('[data-cert-msg]');
+        const controls = card.querySelector('[data-cert-controls]');
+        const answer = input ? input.value.trim() : '';
+
+        if (!accept && !answer) {
+            if (msg) {
+                msg.hidden = false;
+                msg.className = 'm-pending-cert-msg is-err';
+                msg.textContent = 'Informe o motivo da recusa antes de recusar.';
+            }
+            if (input) input.focus();
+            return;
+        }
+
+        const buttons = Array.from(card.querySelectorAll('[data-cert-action]'));
+        buttons.forEach((b) => { b.disabled = true; });
+        if (msg) msg.hidden = true;
+
+        try {
+            const response = await fetch('/portal-docente/atestado/responder', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ id: parseInt(card.dataset.certificateCard, 10), accept, answer })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const text = payload.error === 'motivo-obrigatorio'
+                    ? 'Informe o motivo da recusa.'
+                    : (payload.error === 'ja-analisada' ? 'Este atestado já foi analisado.' : 'Não foi possível salvar. Tente de novo.');
+                throw new Error(text);
+            }
+
+            card.classList.add('is-resolved');
+            if (controls) controls.remove();
+            if (msg) {
+                msg.hidden = false;
+                if (accept) {
+                    const excused = parseInt(payload.excused || 0, 10);
+                    msg.className = 'm-pending-cert-msg is-ok';
+                    msg.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Atestado aceito${excused > 0 ? ` · ${excused} falta${excused > 1 ? 's' : ''} abonada${excused > 1 ? 's' : ''}` : ' · período coberto'}.`;
+                } else {
+                    msg.className = 'm-pending-cert-msg is-err';
+                    msg.innerHTML = '<i class="fas fa-times-circle mr-1"></i>Atestado recusado.';
+                }
+            }
+            decrementCounters('certificates');
+        } catch (err) {
+            buttons.forEach((b) => { b.disabled = false; });
+            if (msg) {
+                msg.hidden = false;
+                msg.className = 'm-pending-cert-msg is-err';
+                msg.textContent = err.message || 'Não foi possível salvar. Tente de novo.';
+            }
+        }
+    });
+
+    applyFilter();
+
+})();
