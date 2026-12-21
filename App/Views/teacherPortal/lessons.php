@@ -129,14 +129,11 @@ require __DIR__ . '/components/classCards.php';
                     <div class="m-att-field m-bncc">
                         <label class="m-att-label" for="bnccSearch">Habilidade BNCC <small>(busque por palavra ou código)</small></label>
                         <input type="search" id="bnccSearch" class="form-control" data-bncc-search placeholder="Ex.: função, equação, EM13MAT…" autocomplete="off" aria-controls="bnccResults">
+                        <div class="m-bncc-picked" data-bncc-picked hidden></div>
                         <ul class="m-bncc-results" id="bnccResults" data-bncc-results hidden></ul>
                         <input type="hidden" name="bnccCode">
+                        <input type="hidden" name="bnccSkill">
                     </div>
-
-                    <label class="m-att-field">
-                        <span class="m-att-label">Habilidade trabalhada <span class="m-lesson-code-tag" data-bncc-tag hidden></span></span>
-                        <textarea class="form-control" name="bnccSkill" rows="2" maxlength="1000" placeholder="Escolha na busca acima ou escreva com suas palavras"></textarea>
-                    </label>
 
                     <div class="m-att-field">
                         <span class="m-att-label">Atividades realizadas</span>
@@ -239,14 +236,11 @@ require __DIR__ . '/components/classCards.php';
                     <div class="m-att-field m-bncc">
                         <label class="m-att-label" for="planBnccSearch">Habilidade BNCC <small>(busque por palavra ou código)</small></label>
                         <input type="search" id="planBnccSearch" class="form-control" data-bncc-search placeholder="Ex.: função, equação, EM13MAT…" autocomplete="off" aria-controls="planBnccResults">
+                        <div class="m-bncc-picked" data-bncc-picked hidden></div>
                         <ul class="m-bncc-results" id="planBnccResults" data-bncc-results hidden></ul>
                         <input type="hidden" name="bnccCode">
+                        <input type="hidden" name="bnccSkill">
                     </div>
-
-                    <label class="m-att-field">
-                        <span class="m-att-label">Habilidade trabalhada <span class="m-lesson-code-tag" data-plan-bncc-tag hidden></span></span>
-                        <textarea class="form-control" name="bnccSkill" rows="2" maxlength="1000" placeholder="Escolha na busca acima ou escreva com suas palavras"></textarea>
-                    </label>
 
                     <label class="m-att-field">
                         <span class="m-att-label">Objetivos <small>(o que o aluno deve aprender)</small></span>
