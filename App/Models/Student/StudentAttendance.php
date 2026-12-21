@@ -158,17 +158,12 @@ class StudentAttendance extends Model
                 return null;
             }
 
-            // Fund. 1: frequência em dias; o abono é calculado pelo atestado aprovado, aqui só se conta quantos dias cobre
+            // Fund. 1: conta os dias abonados na chamada diária (titular) e também abona faltas lançadas por especialistas
             $Daily = new \App\Models\TeacherStudent\DailyAttendance($this->db);
             $class = $this->db->prepare("SELECT fk_id_turma_matricula FROM matricula WHERE id_matricula = :enrollment");
             $class->execute([':enrollment' => $certificate->fk_id_matricula]);
-
-            if ($Daily->isDaily((int) $class->fetchColumn())) {
-                $total = $Daily->absentDaysBetween($certificate->fk_id_matricula, $certificate->data_inicio, $certificate->data_fim);
-                $this->finish($id, 'Aprovado', $answer, $total);
-                $this->db->commit();
-                return $total;
-            }
+            $isDaily = $Daily->isDaily((int) $class->fetchColumn());
+            $dailyTotal = $isDaily ? $Daily->absentDaysBetween($certificate->fk_id_matricula, $certificate->data_inicio, $certificate->data_fim) : 0;
 
             $absences = $this->db->prepare(
                 "SELECT fk_id_turma_disciplina AS dc, fk_id_unidade AS unity, SUM(quantidade_aulas) AS lessons
@@ -187,7 +182,7 @@ class StudentAttendance extends Model
                 "UPDATE falta_aluno SET faltas_abonadas = faltas_abonadas + :quantity, data_postagem = CURRENT_TIMESTAMP WHERE id_falta = :id"
             );
 
-            $total = 0;
+            $total = $dailyTotal;
             foreach ($absences->fetchAll(\PDO::FETCH_OBJ) as $a) {
                 $left = (int) $a->lessons;
                 $launched->execute([':enrollment' => $certificate->fk_id_matricula, ':dc' => $a->dc, ':unity' => $a->unity]);

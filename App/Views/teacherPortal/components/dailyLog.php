@@ -14,10 +14,29 @@ $phraseDisciplines = $dayPlans
     : ($this->view->homeroomDisciplines ?? []);
 $weekdayNames = [1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta', 5 => 'sexta', 6 => 'sábado', 7 => 'domingo'];
 $logLink = function ($date) { return '/portal-docente/turma?id=' . (int) $this->view->classId . '&ver=diario&data=' . rawurlencode($date); };
+// dias pendentes (outros dias além do que já está aberto na tela)
+$pendingRecordDates = array_values(array_filter($this->view->pendingRecordDates ?? [], function ($d) use ($logDate) { return $d !== $logDate; }));
+$shortPending = array_map(function ($d) { return date('d/m', strtotime($d)); }, $pendingRecordDates);
 ?>
 
 <div class="m-dlog" data-dlog data-class-id="<?= (int) $this->view->classId ?>" data-date="<?= htmlspecialchars($logDate) ?>"
      data-codes="<?= htmlspecialchars(json_encode($log ? $log->codes : $planCodes)) ?>">
+
+    <?php if ($pendingRecordDates) {
+        $firstPending = $pendingRecordDates[0];
+        $shown = array_slice($shortPending, 0, 5);
+        $extra = count($shortPending) - count($shown);
+        $datesText = implode(', ', $shown) . ($extra > 0 ? " e mais {$extra}" : '');
+    ?>
+        <div class="m-saved-banner m-sub-banner" data-dlog-pending>
+            <i class="fas fa-clock" aria-hidden="true"></i>
+            <span>
+                <strong>Você tem <?= count($pendingRecordDates) === 1 ? '1 dia em pendência' : count($pendingRecordDates) . ' dias em pendência' ?> para registrar:</strong>
+                <?= htmlspecialchars($datesText) ?>.
+            </span>
+            <a class="btn btn-primary btn-sm" href="<?= htmlspecialchars($logLink($firstPending)) ?>" data-dlog-pending-cta>Registre agora</a>
+        </div>
+    <?php } ?>
 
     <form class="card m-panel m-lesson-form" data-dlog-form novalidate>
 

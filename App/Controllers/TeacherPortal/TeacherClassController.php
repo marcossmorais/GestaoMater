@@ -548,13 +548,13 @@ class TeacherClassController extends Action
         $classFilter = [];
         foreach ($all as $c) $classFilter[(int) $c->class_id] = $c->series_acronym . ' ' . $c->ballot . ' · ' . $c->course . ' · ' . $c->shift;
 
-        // Fund. 1: a chamada é a diária, só do titular (ou do substituto no período); especialista não faz chamada
+        // Fund. 1: titular (ou substituto no período) faz a chamada diária; especialista faz a chamada normal da sua disciplina
         $Daily = Container::getModel('TeacherStudent\\DailyAttendance');
         // turma em que substitui sem ter disciplina nela também entra no filtro
         foreach ($Daily->homeroomClasses($this->teacherId()) as $h) $classFilter[(int) $h->class_id] ??= $h->label . ' · ' . $h->course . ' · ' . $h->shift;
         $isDaily = $Daily->isDaily($classId);
         $homeroom = $isDaily ? $Daily->homeroomFor($this->teacherId(), $classId) : null;
-        $canTakeAttendance = $isDaily ? $homeroom !== null : (bool) $own;
+        $canTakeAttendance = $homeroom !== null || (bool) $own;
 
         $tab = in_array($_GET['ver'] ?? '', ['alunos', 'notas', 'diario'], true) ? $_GET['ver'] : 'chamada';
         if ($tab === 'chamada' && !$canTakeAttendance) $tab = 'alunos';
@@ -601,8 +601,13 @@ class TeacherClassController extends Action
             // planos do dia nas disciplinas do titular: vêm prontos no diário (etapa 5)
             $this->view->dayPlans = Container::getModel('TeacherStudent\\LessonPlan')->forClassDay($classId, $date);
             $this->view->homeroomDisciplines = Container::getModel('TeacherStudent\\Phrase')->homeroomDisciplines($classId);
+            // dias pendentes para registrar: aviso informativo sem travar o diário de hoje
+            $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+            $this->view->pendingRecordDates = $homeroom->substitute_from === null
+                ? $Sequence->pendingRecordDates($Sequence->unitForClass($classId), date('Y-m-d'))
+                : [];
         }
-        $this->view->roster = $tab === 'notas' ? [] : Container::getModel('TeacherStudent\\StudentFile')->classRoster($classId, $ownIds, $unity);
+        $this->view->roster = $tab === 'notas' ? [] : Container::getModel('TeacherStudent\\StudentFile')->classRoster($classId, $ownIds, $unity, $homeroom !== null);
         $this->view->quickNotes = \App\Models\TeacherStudent\StudentFile::QUICK_NOTES;
         $this->view->quickDisciplines = array_map(function ($c) {
             return ['id' => (int) $c->discipline_class_id, 'name' => $c->discipline_name, 'subject' => \App\Tools\Subject::css($c->discipline_name)];

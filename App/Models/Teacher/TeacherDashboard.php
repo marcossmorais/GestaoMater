@@ -52,8 +52,8 @@ class TeacherDashboard extends Model
                 serie.sigla || ' ' || cedula_turma.cedula AS label,
                 curso.sigla AS course,
                 turno.nome_turno AS shift,
-                -- Fund. 1: vale a chamada do dia da turma (titular)
-                CASE WHEN curso.etapa = '" . DailyAttendance::STAGE . "'
+                -- Fund. 1: para o titular vale a chamada do dia; para o especialista vale a chamada da disciplina
+                CASE WHEN curso.etapa = '" . DailyAttendance::STAGE . "' AND t.fk_id_professor_titular = td.fk_id_professor
                     THEN (SELECT TO_CHAR(cd.atualizado_em, 'HH24:MI') FROM chamada_diaria cd WHERE cd.fk_id_turma = t.id_turma AND cd.data_aula = :date)
                     ELSE (SELECT TO_CHAR(MAX(c.criado_em), 'HH24:MI') FROM chamada c
                           WHERE c.fk_id_turma_disciplina = gh.fk_id_turma_disciplina AND c.data_aula = :date)
@@ -342,7 +342,9 @@ class TeacherDashboard extends Model
     {
         $result = [];
         foreach ($disciplineClasses as $dc) {
-            if ($dc->stage === DailyAttendance::STAGE && !isset($result[(int) $dc->class_id])) $result[(int) $dc->class_id] = (int) $dc->discipline_class_id;
+            if ($dc->stage === DailyAttendance::STAGE && !empty($dc->is_homeroom) && !isset($result[(int) $dc->class_id])) {
+                $result[(int) $dc->class_id] = (int) $dc->discipline_class_id;
+            }
         }
         return $result;
     }

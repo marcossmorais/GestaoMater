@@ -148,7 +148,7 @@ class StudentPortalController extends Action
         $StudentAttendance = Container::getModel('Student\\StudentAttendance');
         $this->view->submissions = $StudentAttendance->submissions($_SESSION['Student']['enrollmentId']);
 
-        // Fund. 1: frequência em dias (chamada diária); demais etapas: por matéria
+        // Fund. 1: frequência geral em dias (chamada diária do titular) + faltas por disciplina dos especialistas
         $Daily = Container::getModel('TeacherStudent\\DailyAttendance');
         $this->view->dailyAttendance = $Daily->isDaily($_SESSION['Student']['classId'])
             ? $Daily->summary($_SESSION['Student']['enrollmentId'], $_SESSION['Student']['classId'])
@@ -156,6 +156,9 @@ class StudentPortalController extends Action
         $this->view->missedDays = $this->view->dailyAttendance !== null
             ? $Daily->missedDays($_SESSION['Student']['enrollmentId'])
             : $StudentAttendance->missedDays($_SESSION['Student']['enrollmentId']);
+        $this->view->specialistMissedDays = $this->view->dailyAttendance !== null
+            ? $StudentAttendance->missedDays($_SESSION['Student']['enrollmentId'])
+            : [];
 
         $this->render("pages/home", "SimpleLayout", "studentPortal");
     }

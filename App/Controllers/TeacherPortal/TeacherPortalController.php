@@ -329,8 +329,9 @@ class TeacherPortalController extends Action
             return;
         }
 
-        // Fund. 1 conta a frequência por dia: a chamada é a diária, do titular
-        if ($disciplineClass->stage === \App\Models\TeacherStudent\DailyAttendance::STAGE) {
+        // Fund. 1: o titular (ou substituto) usa a chamada diária; especialistas fazem chamada normal da própria disciplina
+        if ($disciplineClass->stage === \App\Models\TeacherStudent\DailyAttendance::STAGE
+            && Container::getModel('TeacherStudent\\DailyAttendance')->homeroomFor($_SESSION['Teacher']['id'], $disciplineClass->class_id) !== null) {
             http_response_code(422);
             echo json_encode(['error' => 'chamada-diaria']);
             return;
@@ -414,8 +415,9 @@ class TeacherPortalController extends Action
 
         $disciplineClass = $targets[0];
 
-        // Fund. 1 conta a frequência por dia: falta por disciplina deixaria a frequência em duas contas
-        if ($disciplineClass->stage === \App\Models\TeacherStudent\DailyAttendance::STAGE) {
+        // Fund. 1: o titular (ou substituto) usa a chamada diária; especialistas lançam normalmente na própria disciplina
+        if ($disciplineClass->stage === \App\Models\TeacherStudent\DailyAttendance::STAGE
+            && Container::getModel('TeacherStudent\\DailyAttendance')->homeroomFor($teacherId, $disciplineClass->class_id) !== null) {
             http_response_code(422);
             echo json_encode(['error' => 'chamada-diaria']);
             return;
@@ -737,8 +739,7 @@ class TeacherPortalController extends Action
 
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date) || $date > date('Y-m-d')) return $fail('data-invalida');
 
-        // sequência: só registra dia planejado, na ordem (o substituto cobre o titular e fica de fora da trava)
-        if ($class->substitute_from === null && ($this->recordBlocked(Container::getModel('TeacherStudent\\PlanSequence')->unitForClass($classId), $date))) return;
+        // Fund. 1: o diário do dia não bloqueia o salvamento (os dias pendentes aparecem no aviso da tela)
 
         $text = trim(str_replace("\r\n", "\n", (string) ($input['text'] ?? '')));
         if ($text === '') return $fail('diario-vazio');

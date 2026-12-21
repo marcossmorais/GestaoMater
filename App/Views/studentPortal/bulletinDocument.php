@@ -7,8 +7,9 @@ $rows = $this->view->rows;
 $fmt = function ($n) { return $n === null ? '–' : str_replace('.', ',', (string) round((float) $n, 1)); };
 $statusText = ['aprovado' => 'Média atingida', 'possivel' => 'Em andamento', 'impossivel' => 'Abaixo da média',
                'recuperacao' => 'Em recuperação', 'recFinal' => 'Recuperação final', 'abaixo' => 'Abaixo da média'];
-// Fund. 1: frequência em dias (chamada do titular), não por disciplina
+// Fund. 1: frequência geral em dias (titular); com chamadas de especialistas, mostra também a coluna Faltas
 $daily = $this->view->dailyAttendance ?? null;
+$showAbsenceCol = $daily === null || (bool) array_filter($rows, function ($d) { return (int) $d['lessons'] > 0 || (int) $d['absences'] > 0; });
 
 $docTitle = 'Boletim — ' . $enrollment->name;
 $docHeading = 'Boletim escolar · ' . $enrollment->school_year;
@@ -35,7 +36,7 @@ require __DIR__ . '/documentHead.php';
                         <th rowspan="2">Média do ano</th>
                         <th rowspan="2">Rec. final</th>
                         <th rowspan="2">Média final</th>
-                        <?php if ($daily === null) { ?><th rowspan="2">Faltas (abonadas)</th><?php } ?>
+                        <?php if ($showAbsenceCol) { ?><th rowspan="2">Faltas (abonadas)</th><?php } ?>
                         <th rowspan="2">Situação</th>
                     </tr>
                     <tr>
@@ -53,7 +54,7 @@ require __DIR__ . '/documentHead.php';
                             <td><?= $d['simulation']['missing'] ? '–' : $fmt($d['simulation']['average']) ?></td>
                             <td><?= $d['final']['taken'] ? $fmt($d['final']['recovery']) : '–' ?></td>
                             <td class="<?= $d['final']['passed'] === false ? 'low' : '' ?>"><?= $d['final']['passed'] === null ? '–' : $fmt($d['final']['grade']) ?></td>
-                            <?php if ($daily === null) { ?><td><?= (int) $d['absences'] ?> (<?= (int) $d['excused'] ?>)</td><?php } ?>
+                            <?php if ($showAbsenceCol) { ?><td><?= $daily !== null && (int) $d['lessons'] === 0 && (int) $d['absences'] === 0 ? '–' : ((int) $d['absences'] . ' (' . (int) $d['excused'] . ')') ?></td><?php } ?>
                             <td><?= $statusText[$d['situation']] ?></td>
                         </tr>
                     <?php } ?>
