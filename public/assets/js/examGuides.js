@@ -24,7 +24,53 @@
         'falha': 'Não foi possível salvar. Tente de novo.'
     };
 
-    const state = { dc: 0, unity: 0, exams: [], units: {}, perBimester: 3, lastUnit: 4, slot: null, types: new Set(), busy: false };
+    const state = { dc: 0, unity: 0, exams: [], units: {}, perBimester: 3, lastUnit: 4, slot: null, types: new Set(), examTypes: {}, busy: false };
+
+    function escapeHtml(text) {
+        return String(text || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function formatDate(iso) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : 'Data a definir';
+    }
+
+    function renderPreview() {
+        const box = $('[data-guide-preview]');
+        if (!box) return;
+        const select = $('[data-guide-class]');
+        const meta = $('[data-guide-preview-meta]');
+        const classText = select && select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
+        if (meta) meta.textContent = `${state.unity}º bimestre`;
+
+        const list = slots();
+        box.innerHTML = list.map((s) => {
+            const editing = s.key === state.slot;
+            const exam = s.exam;
+            const date = editing ? field('date').value : (exam ? exam.date : '');
+            const rawTopics = editing ? field('topics').value : (exam && exam.guideTopics ? exam.guideTopics : '');
+            const topics = rawTopics.split(/\r?\n/).map((t) => t.trim()).filter(Boolean);
+            const material = (editing ? field('material').value : (exam && exam.guideMaterial ? exam.guideMaterial : '')).trim();
+            const notes = (editing ? field('notes').value : (exam && exam.guide ? exam.guide : '')).trim();
+            const typeKeys = editing ? Array.from(state.types) : (exam ? exam.types : []);
+            const typeLabels = typeKeys.map((k) => state.examTypes[k] || k);
+            const title = s.recovery ? s.label : `${s.label} avaliação`;
+            const empty = !topics.length && !material && !notes && !typeLabels.length;
+
+            return `
+                <article class="m-guide-pv-item${editing ? ' is-editing' : ''}${s.disabled ? ' is-disabled' : ''}" data-preview-slot="${escapeHtml(s.key)}">
+                    <header class="m-guide-pv-head">
+                        <strong>${escapeHtml(title)}</strong>
+                        <span class="m-guide-pv-date">${escapeHtml(formatDate(date))}</span>
+                        ${editing ? '<span class="m-pill m-pill-info">Editando</span>' : (hasGuide(exam) ? '<span class="m-pill m-pill-ok">Salvo</span>' : '')}
+                    </header>
+                    ${typeLabels.length ? `<div class="m-guide-pv-tags">${typeLabels.map((l) => `<span>${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+                    ${topics.length ? `<ul class="m-guide-pv-topics">${topics.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : `<p class="m-guide-pv-empty">${empty ? (s.disabled ? 'Liberada após as anteriores.' : 'Sem roteiro preenchido ainda.') : 'Nenhum assunto listado.'}</p>`}
+                    ${material ? `<p class="m-guide-pv-line"><b>Onde estudar:</b> ${escapeHtml(material)}</p>` : ''}
+                    ${notes ? `<p class="m-guide-pv-line"><b>Obs.:</b> ${escapeHtml(notes)}</p>` : ''}
+                </article>`;
+        }).join('');
+        if (classText) box.setAttribute('data-class-title', classText);
+    }
 
     function toast(message, type) {
         if (typeof tools !== 'undefined' && typeof tools.showToast === 'function') tools.showToast(message, type === 'error' ? 'bg-danger' : 'bg-success');
@@ -87,6 +133,7 @@
             chip.setAttribute('aria-pressed', active);
             chip.querySelector('i').className = `fas ${active ? 'fa-check-square' : 'fa-square'}`;
         });
+        renderPreview();
     }
 
     function fill(slot) {
@@ -106,6 +153,7 @@
 
         $('[data-guide-hint]').textContent = exam ? (info ? 'Ao salvar de novo, a coordenação recebe a nova versão' : 'Avaliação já criada, ainda sem envio') : 'A avaliação será criada ao salvar';
         $('[data-guide-save]').disabled = !slot;
+        renderPreview();
     }
 
     async function load() {
@@ -118,7 +166,10 @@
             state.units = data.units;
             state.perBimester = data.perBimester;
             state.lastUnit = data.lastUnit || 4;
-            if (data.examTypes) renderTypeChips(data.examTypes);
+            if (data.examTypes) {
+                state.examTypes = data.examTypes;
+                renderTypeChips(data.examTypes);
+            }
             renderSlots();
         } catch (e) {
             toast(errors[e.message] || errors.falha, 'error');
@@ -154,6 +205,22 @@
         types.has(chip.dataset.type) ? types.delete(chip.dataset.type) : types.add(chip.dataset.type);
         setTypes(Array.from(types));
     });
+
+    ['date', 'topics', 'material', 'notes'].forEach((name) => {
+        field(name).addEventListener('input', renderPreview);
+        field(name).addEventListener('change', renderPreview);
+    });
+
+    const previewBox = $('[data-guide-preview]');
+    if (previewBox) {
+        previewBox.addEventListener('click', (event) => {
+            const item = event.target.closest('[data-preview-slot]');
+            if (!item || item.classList.contains('is-disabled')) return;
+            if (item.dataset.previewSlot === state.slot) return;
+            state.slot = item.dataset.previewSlot;
+            renderSlots();
+        });
+    }
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

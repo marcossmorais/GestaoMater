@@ -1331,6 +1331,25 @@ html body .m-overview td a { color: inherit !important; font-weight: 600; }
 .m-bncc-picked-body { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--m-text); }
 .m-bncc-picked-body .m-lesson-code-tag { margin-right: 6px; }
 .m-bncc-clear { flex-shrink: 0; width: 36px; height: 36px; min-width: 44px; min-height: 44px; margin: -6px -6px -6px 0; border-radius: 10px; }
+/* roteiro de avaliações: formulário + pré-visualização do bimestre lado a lado no desktop */
+.m-guide-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr); gap: 18px; align-items: start; }
+.m-guide-preview { position: sticky; top: 82px; }
+.m-guide-preview-list { display: flex; flex-direction: column; gap: 10px; }
+.m-guide-pv-item { padding: 12px 14px; border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-surface-2, #f8fafc); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.m-guide-pv-item:hover:not(.is-disabled) { border-color: var(--m-primary); }
+.m-guide-pv-item.is-editing { border-color: var(--m-primary); background: var(--m-primary-soft, rgba(37, 99, 235, .06)); box-shadow: inset 3px 0 0 var(--m-primary); cursor: default; }
+.m-guide-pv-item.is-disabled { opacity: .6; cursor: not-allowed; }
+.m-guide-pv-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; font-size: 13.5px; }
+.m-guide-pv-date { font-size: 12px; font-weight: 700; color: var(--m-muted); margin-right: auto; }
+.m-guide-pv-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.m-guide-pv-tags span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--m-surface); border: 1px solid var(--m-border); color: var(--m-text); }
+.m-guide-pv-topics { margin: 0 0 6px; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--m-text); }
+.m-guide-pv-line { margin: 4px 0 0; font-size: 12.5px; color: var(--m-text); line-height: 1.4; }
+.m-guide-pv-empty { margin: 0; font-size: 12.5px; color: var(--m-muted); font-style: italic; }
+@media (max-width: 991px) {
+  .m-guide-layout { grid-template-columns: 1fr; }
+  .m-guide-preview { position: static; }
+}
 .m-saved-banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 16px; border-radius: var(--m-radius-md, 12px); background: rgba(22, 163, 74, .12); color: var(--m-text); }
 .m-saved-banner > i { color: var(--m-success); font-size: 20px; }
 .m-saved-banner > span { flex: 1; font-size: 13px; }
