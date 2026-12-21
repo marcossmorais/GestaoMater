@@ -1414,6 +1414,19 @@ class Route extends Bootstrap
 			'method' => 'POST'
 		);
 
+		$routes['teacherCertificateAnswer'] = array(
+			'route' => '/portal-docente/atestado/responder',
+			'controller' => 'TeacherPortal\\TeacherClassController',
+			'action' => 'certificateAnswer',
+			'method' => 'POST'
+		);
+
+		$routes['teacherCertificateFile'] = array(
+			'route' => '/portal-docente/atestado/anexo',
+			'controller' => 'TeacherPortal\\TeacherClassController',
+			'action' => 'certificateFile'
+		);
+
 		$routes['studentCertificateSend'] = array(
 			'route' => '/portal-aluno/frequencia/atestado',
 			'controller' => 'StudentPortal\\StudentPortalController',

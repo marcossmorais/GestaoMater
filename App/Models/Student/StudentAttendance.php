@@ -139,6 +139,59 @@ class StudentAttendance extends Model
 
 
     /**
+     * Atestados e justificativas pendentes nas turmas do professor (para o painel do docente)
+     *
+     * @param int[] $classIds
+     */
+    public function pendingForClasses(array $classIds, $limit = 30)
+    {
+
+        $classIds = array_values(array_unique(array_filter(array_map('intval', $classIds))));
+        if (!$classIds) return [];
+
+        $ids = implode(',', $classIds);
+
+        $stmt = $this->db->query(
+            "SELECT a.id_atestado AS id, a.fk_id_matricula AS enrollment_id, matricula.fk_id_turma_matricula AS class_id,
+                    a.tipo AS type, a.motivo AS reason, a.medico_nome AS doctor, a.status,
+                    (a.anexo_privado AND a.anexo_documento IS NOT NULL) AS has_file,
+                    TO_CHAR(a.data_inicio, 'DD/MM/YYYY') AS start_date, TO_CHAR(a.data_fim, 'DD/MM/YYYY') AS end_date,
+                    TO_CHAR(a.criado_em, 'DD/MM/YYYY \"às\" HH24:MI') AS sent_at,
+                    aluno.nome_aluno AS student, serie.sigla || ' ' || cedula_turma.cedula AS class_label
+             FROM atestado_medico a
+             INNER JOIN matricula ON (a.fk_id_matricula = matricula.id_matricula AND matricula.fk_id_situacao_aluno = 1)
+             INNER JOIN aluno ON (matricula.fk_id_aluno = aluno.id_aluno)
+             INNER JOIN turma ON (matricula.fk_id_turma_matricula = turma.id_turma)
+             INNER JOIN serie ON (turma.fk_id_serie = serie.id_serie)
+             INNER JOIN cedula_turma ON (turma.fk_id_cedula = cedula_turma.id_cedula_turma)
+             WHERE matricula.fk_id_turma_matricula IN ($ids) AND a.status = 'Pendente'
+             ORDER BY a.criado_em DESC, a.id_atestado DESC
+             LIMIT " . (int) $limit
+        );
+
+        return $stmt->fetchAll(\PDO::FETCH_OBJ);
+    }
+
+
+    /**
+     * Busca o atestado com a turma da matrícula, para validar permissão do professor no servidor
+     */
+    public function findWithClass($id)
+    {
+
+        $stmt = $this->db->prepare(
+            "SELECT a.id_atestado AS id, a.status, matricula.fk_id_turma_matricula AS class_id
+             FROM atestado_medico a
+             INNER JOIN matricula ON (a.fk_id_matricula = matricula.id_matricula)
+             WHERE a.id_atestado = :id"
+        );
+        $stmt->execute([':id' => (int) $id]);
+
+        return $stmt->fetch(\PDO::FETCH_OBJ) ?: null;
+    }
+
+
+    /**
      * Aceita o pendente e abona as faltas das chamadas do período, sem passar do total lançado
      *
      * @return int|null faltas abonadas; null se já foi analisado

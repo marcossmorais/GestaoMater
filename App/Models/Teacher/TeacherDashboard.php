@@ -95,15 +95,23 @@ class TeacherDashboard extends Model
 
 
     /**
-     * O que o professor ainda precisa fazer: chamada sem diário (últimos 14 dias) e avaliações já aplicadas sem todas as notas
+     * O que o professor ainda precisa fazer: chamada sem diário (últimos 14 dias), avaliações já aplicadas sem todas as notas,
+     * pedidos de revisão de nota, planos devolvidos pela coordenação e roteiros de avaliação ainda não enviados.
      *
      * @param int[] $disciplineClassIds
      * @param int[] $openUnits
      */
-    public function pending(array $disciplineClassIds, array $openUnits)
+    public function pending(array $disciplineClassIds, array $openUnits, $teacherId = 0)
     {
 
-        if (!$disciplineClassIds) return ['lessons' => [], 'exams' => []];
+        $empty = [
+            'lessons' => [],
+            'exams' => [],
+            'gradeRequests' => [],
+            'planReviews' => [],
+            'guides' => [],
+        ];
+        if (!$disciplineClassIds) return $empty;
 
         $ids = implode(',', array_map('intval', $disciplineClassIds));
         $units = implode(',', array_map('intval', $openUnits ?: [0]));
@@ -134,7 +142,54 @@ class TeacherDashboard extends Model
              LIMIT 20"
         )->fetchAll(\PDO::FETCH_OBJ);
 
-        return ['lessons' => $lessons, 'exams' => $exams];
+        $gradeRequests = [];
+        if ((int) $teacherId > 0) {
+            $stmt = $this->db->prepare(
+                "SELECT n.id_notificacao AS id, n.fk_id_avaliacao AS exam_id, n.texto AS text,
+                        TO_CHAR(n.criado_em, 'DD/MM') AS created_short,
+                        av.descricao_avaliacao AS description, av.fk_id_turma_disciplina_avaliacao AS discipline_class_id,
+                        av.fk_id_unidade_avaliacao AS unity
+                 FROM notificacao n
+                 INNER JOIN avaliacoes av ON (n.fk_id_avaliacao = av.id_avaliacao)
+                 WHERE n.fk_id_professor = :teacher AND n.tipo = 'nota_solicitacao'
+                   AND n.lida_em IS NULL AND av.fk_id_turma_disciplina_avaliacao IN ($ids)
+                 ORDER BY n.criado_em DESC
+                 LIMIT 10"
+            );
+            $stmt->execute([':teacher' => (int) $teacherId]);
+            $gradeRequests = $stmt->fetchAll(\PDO::FETCH_OBJ);
+        }
+
+        $planReviews = $this->db->query(
+            "SELECT id_plano AS id, fk_id_turma_disciplina AS discipline_class_id,
+                    TO_CHAR(data_aula, 'YYYY-MM-DD') AS date, titulo AS title, revisao_nota AS review_note
+             FROM plano_aula
+             WHERE fk_id_turma_disciplina IN ($ids) AND revisao = 'pendencia'
+             ORDER BY data_aula ASC, id_plano ASC
+             LIMIT 15"
+        )->fetchAll(\PDO::FETCH_OBJ);
+
+        // roteiros de avaliação não enviados nos bimestres abertos, agrupados por turma/disciplina e bimestre
+        $guides = $this->db->query(
+            "SELECT a.fk_id_turma_disciplina_avaliacao AS discipline_class_id, a.fk_id_unidade_avaliacao AS unity,
+                    COUNT(*)::int AS missing_count,
+                    MIN(TO_CHAR(a.data_realizada, 'YYYY-MM-DD')) AS next_date,
+                    BOOL_OR(COALESCE(TRIM(a.roteiro_assuntos), '') <> '') AS has_draft
+             FROM avaliacoes a
+             WHERE a.fk_id_turma_disciplina_avaliacao IN ($ids) AND a.fk_id_unidade_avaliacao IN ($units)
+               AND a.roteiro_enviado_em IS NULL
+             GROUP BY a.fk_id_turma_disciplina_avaliacao, a.fk_id_unidade_avaliacao
+             ORDER BY a.fk_id_unidade_avaliacao, MIN(a.data_realizada), a.fk_id_turma_disciplina_avaliacao
+             LIMIT 20"
+        )->fetchAll(\PDO::FETCH_OBJ);
+
+        return [
+            'lessons' => $lessons,
+            'exams' => $exams,
+            'gradeRequests' => $gradeRequests,
+            'planReviews' => $planReviews,
+            'guides' => $guides,
+        ];
     }
 
 

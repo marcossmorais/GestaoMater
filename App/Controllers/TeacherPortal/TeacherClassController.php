@@ -742,4 +742,64 @@ class TeacherClassController extends Action
         $this->json(['id' => $id]);
     }
 
+
+    /**
+     * Atestado ou justificativa de aluno da turma do professor: aceitar abona as faltas do período; recusar pede motivo
+     */
+    public function certificateAnswer()
+    {
+        if (($input = $this->input()) === null) return;
+
+        $id = (int) ($input['id'] ?? 0);
+        $answer = trim((string) ($input['answer'] ?? ''));
+
+        if (mb_strlen($answer) > 255) return $this->json(['error' => 'texto-muito-longo'], 422);
+
+        $Attendance = Container::getModel('Student\\StudentAttendance');
+        $cert = $Attendance->findWithClass($id);
+
+        if (!$cert || !Container::getModel('Teacher\\TeacherAccess')->canViewClass($this->teacherId(), (int) $cert->class_id)) {
+            return $this->deny('atestado_medico', $id);
+        }
+
+        if (!empty($input['accept'])) {
+            $excused = $Attendance->approve($id, $answer);
+            if ($excused === null) return $this->json(['error' => 'ja-analisada'], 409);
+            return $this->json(['status' => 'success', 'excused' => $excused]);
+        }
+
+        if ($answer === '') return $this->json(['error' => 'motivo-obrigatorio'], 422);
+        if (!$Attendance->reject($id, $answer)) return $this->json(['error' => 'ja-analisada'], 409);
+
+        $this->json(['status' => 'success']);
+    }
+
+
+    /**
+     * Anexo privado de atestado/justificativa: só para professor da turma do aluno
+     */
+    public function certificateFile()
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+        $Attendance = Container::getModel('Student\\StudentAttendance');
+        $cert = $Attendance->findWithClass($id);
+
+        if (!$cert || !Container::getModel('Teacher\\TeacherAccess')->canViewClass($this->teacherId(), (int) $cert->class_id)) {
+            Audit::log(\App\Connection::getDb(), 'NEGADO', 'atestado_medico', $id);
+            http_response_code(403);
+            echo 'Sem permissão.';
+            return;
+        }
+
+        $file = $Attendance->privateFile($id);
+        if (!$file) {
+            http_response_code(404);
+            echo 'Arquivo não encontrado.';
+            return;
+        }
+
+        Audit::log(\App\Connection::getDb(), 'DOWNLOAD', 'atestado_medico', $id);
+        \App\Models\Student\StudentAttendance::sendFile($file);
+    }
+
 }

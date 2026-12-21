@@ -101,23 +101,121 @@ class TeacherPortalController extends Action
         $this->view->today = $today;
         $this->view->lessonsDate = $lessonsDate;
         $this->view->lessons = $lessons;
-        $pending = $Dashboard->pending(array_map(function ($c) { return (int) $c->discipline_class_id; }, $disciplineClasses), $openUnits);
-        // Fund. 1: dia com chamada e sem diário do dia, nas turmas em que é titular
+        $dcIds = array_map(function ($c) { return (int) $c->discipline_class_id; }, $disciplineClasses);
+        $pending = $Dashboard->pending($dcIds, $openUnits, $teacherId);
+
+        // Fund. 1: turmas em que é titular ou substituto hoje
+        $homeroomRows = Container::getModel('TeacherStudent\\DailyAttendance')->homeroomClasses($teacherId);
         $homerooms = [];
-        foreach (Container::getModel('TeacherStudent\\DailyAttendance')->homeroomClasses($teacherId) as $h) $homerooms[(int) $h->class_id] = $h->label . ' · ' . $h->course . ' · ' . $h->shift;
+        foreach ($homeroomRows as $h) {
+            $homerooms[(int) $h->class_id] = $h->label . ' · ' . $h->course . ' · ' . $h->shift;
+        }
         $pending['daily'] = Container::getModel('TeacherStudent\\DailyLog')->missing(array_keys($homerooms));
+
+        // Frequência (chamada de hoje pendente): diária do titular + por disciplina (especialista / Fund. 2 / EM)
+        $pending['attendance'] = [];
+        if ((int) date('N', strtotime($today)) <= 5) {
+            foreach ($homeroomRows as $h) {
+                if ($h->done_today_at === null) {
+                    $pending['attendance'][] = (object) [
+                        'kind' => 'daily',
+                        'class_id' => (int) $h->class_id,
+                        'label' => $h->label . ' · ' . $h->course . ' · ' . $h->shift,
+                        'detail' => 'Chamada diária de hoje ainda não registrada',
+                        'url' => '/portal-docente/turma?id=' . (int) $h->class_id . '&ver=chamada',
+                    ];
+                }
+            }
+            if ($lessonsDate === $today) {
+                $seenAtt = [];
+                foreach ($lessons as $l) {
+                    $dcId = (int) $l->discipline_class_id;
+                    if ($l->attendance_at || isset($homerooms[(int) $l->class_id]) || isset($seenAtt[$dcId])) continue;
+                    $seenAtt[$dcId] = true;
+                    $pending['attendance'][] = (object) [
+                        'kind' => 'discipline',
+                        'discipline_class_id' => $dcId,
+                        'label' => $l->label . ' · ' . $l->discipline,
+                        'detail' => 'Aula de hoje (' . $l->start . '–' . $l->finish . ') sem chamada',
+                        'url' => '/portal-docente/chamada?turma=' . $dcId,
+                    ];
+                }
+            }
+        }
+
+        // Trava de planejamento sequencial (dias travados/em atraso até hoje) + dias atrasados do diário do dia
+        $pending['locked'] = [];
+        $Sequence = Container::getModel('TeacherStudent\\PlanSequence');
+        if ($Sequence->enabled()) {
+            $dailyIndex = [];
+            foreach ($pending['daily'] as $d) $dailyIndex[(int) $d->class_id . ':' . $d->date] = true;
+
+            foreach ($homeroomRows as $h) {
+                $unit = $Sequence->unitForClass((int) $h->class_id);
+                if (!$unit) continue;
+                $st = $Sequence->status($unit, $today);
+                if ($st['nextPlan'] && $st['nextPlan'] <= $today) {
+                    $pending['locked'][] = (object) [
+                        'kind' => 'homeroom',
+                        'class_id' => (int) $h->class_id,
+                        'label' => $h->label . ' · ' . $h->course . ' · ' . $h->shift,
+                        'date' => $st['nextPlan'],
+                        'url' => '/portal-docente/diario?data=' . $st['nextPlan'],
+                    ];
+                }
+                foreach ($Sequence->pendingRecordDates($unit, $today) as $missingDate) {
+                    if ($missingDate >= $today) continue;
+                    $key = (int) $h->class_id . ':' . $missingDate;
+                    if (isset($dailyIndex[$key])) continue;
+                    $dailyIndex[$key] = true;
+                    $pending['daily'][] = (object) ['class_id' => (int) $h->class_id, 'date' => $missingDate];
+                }
+            }
+            usort($pending['daily'], function ($a, $b) { return strcmp($b->date, $a->date); });
+
+            foreach ($disciplineClasses as $dc) {
+                if (!empty($dc->is_homeroom)) continue;
+                $unit = $Sequence->unitFor((int) $dc->discipline_class_id);
+                if (!$unit) continue;
+                $st = $Sequence->status($unit, $today);
+                if ($st['nextPlan'] && $st['nextPlan'] <= $today) {
+                    $pending['locked'][] = (object) [
+                        'kind' => 'discipline',
+                        'discipline_class_id' => (int) $dc->discipline_class_id,
+                        'label' => $dc->series_acronym . ' ' . $dc->ballot . ' · ' . $dc->discipline_name,
+                        'date' => $st['nextPlan'],
+                        'url' => '/portal-docente/diario?turma=' . (int) $dc->discipline_class_id . '&data=' . $st['nextPlan'],
+                    ];
+                }
+            }
+        }
+
+        // Atestados e justificativas pendentes dos alunos das turmas do professor
+        $allClassIds = array_values(array_unique(array_merge(
+            array_keys($homerooms),
+            array_map(function ($c) { return (int) $c->class_id; }, $disciplineClasses)
+        )));
+        $pending['certificates'] = Container::getModel('Student\\StudentAttendance')->pendingForClasses($allClassIds);
+
         $this->view->pending = $pending;
         $this->view->homerooms = $homerooms;
         $this->view->atRisk = $Dashboard->atRisk($disciplineClasses, max($openUnits), $rule);
         $this->view->topAbsences = $Dashboard->topAbsences($disciplineClasses, max($openUnits));
         $this->view->charts = $Dashboard->charts($disciplineClasses, max($openUnits), $rule, $this->view->atRisk);
-        $this->view->activity = $Dashboard->activity(array_map(function ($c) { return (int) $c->discipline_class_id; }, $disciplineClasses));
+        $this->view->activity = $Dashboard->activity($dcIds);
         $this->view->rule = $rule;
-        // avisos da coordenação para os professores: fixados e os ainda não lidos
-        $this->view->notices = array_values(array_filter(
-            Container::getModel('TeacherStudent\\GeneralBoard')->forTeacher($teacherId),
-            function ($n) { return $n->pinned || !$n->read_by_me; }
-        ));
+        // avisos da coordenação para os professores: fixados, não lidos e últimos lidos (mantém o preview do mural na home)
+        $allNotices = Container::getModel('TeacherStudent\\GeneralBoard')->forTeacher($teacherId);
+        $activeNotices = array_values(array_filter($allNotices, function ($n) { return $n->pinned || !$n->read_by_me; }));
+        if (count($activeNotices) < 2) {
+            $seenNotices = array_flip(array_map(function ($n) { return (int) $n->id; }, $activeNotices));
+            foreach ($allNotices as $n) {
+                if (isset($seenNotices[(int) $n->id])) continue;
+                $activeNotices[] = $n;
+                if (count($activeNotices) >= 3) break;
+            }
+        }
+        $this->view->notices = $activeNotices;
 
         $this->render('home', 'TeacherPortalLayout', 'teacherPortal');
     }
@@ -846,6 +944,51 @@ class TeacherPortalController extends Action
         $this->view->totalClasses = count($schedule);
         $this->view->dayNames = \App\Models\GeneralManagement\ClassSchedule::dayNames();
         $this->view->shortDayNames = \App\Models\GeneralManagement\ClassSchedule::shortDayNames();
+
+        // Previsão da semana no Horário: avaliações marcadas e eventos do cronograma escolar (escola + turmas do professor)
+        $tz = new \DateTimeZone('America/Sao_Paulo');
+        $now = new \DateTime('now', $tz);
+        $wd = (int) $now->format('N');
+        $monday = (clone $now)->modify($wd > 5 ? 'next monday' : 'monday this week');
+        $weekFrom = $monday->format('Y-m-d');
+        $weekTo = (clone $monday)->modify('+4 day')->format('Y-m-d');
+
+        $weekExamsByDay = array_fill(2, 5, []);
+        $weekEventsByDay = array_fill(2, 5, []);
+
+        $dcMap = [];
+        $teacherClassIds = [];
+        foreach ($classes as $c) {
+            $dcMap[(int) $c->discipline_class_id] = $c;
+            $teacherClassIds[(int) $c->class_id] = true;
+        }
+        foreach ($this->view->homerooms as $h) {
+            $teacherClassIds[(int) $h->class_id] = true;
+        }
+
+        if ($dcMap) {
+            foreach (Container::getModel('TeacherStudent\\LessonPlan')->examsBetween(array_keys($dcMap), $weekFrom, $weekTo) as $ex) {
+                $dayIso = (int) date('N', strtotime($ex->date));
+                if ($dayIso < 1 || $dayIso > 5) continue;
+                $dc = $dcMap[(int) $ex->discipline_class_id] ?? null;
+                $ex->discipline = $dc ? $dc->discipline_name : '';
+                $ex->class_label = $dc ? ($dc->series_acronym . ' ' . $dc->ballot) : '';
+                $weekExamsByDay[$dayIso + 1][] = $ex;
+            }
+        }
+
+        foreach (Container::getModel('GeneralManagement\\SchoolCalendar')->between($weekFrom, $weekTo) as $ev) {
+            if ($ev->class_id !== null && !isset($teacherClassIds[(int) $ev->class_id])) continue;
+            for ($d = 2; $d <= 6; $d++) {
+                $dayStr = (clone $monday)->modify('+' . ($d - 2) . ' day')->format('Y-m-d');
+                if ($dayStr >= $ev->start && $dayStr <= $ev->finish) {
+                    $weekEventsByDay[$d][] = $ev;
+                }
+            }
+        }
+
+        $this->view->weekExamsByDay = $weekExamsByDay;
+        $this->view->weekEventsByDay = $weekEventsByDay;
 
         $this->render('lessons', 'TeacherPortalLayout', 'teacherPortal');
     }
